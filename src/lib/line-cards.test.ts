@@ -5,6 +5,7 @@ import {
   buildGuestAttendanceConfirmedGroupFlex,
   buildGuestBindErrorFlex,
   buildGuestDepositReleasedFlex,
+  buildGuestMyBookingFlex,
   buildGuestDepositReminderFlex,
   buildGuestPaymentApprovedFlex,
   buildGuestPaymentPendingFlex,
@@ -203,6 +204,14 @@ describe("line-cards LINE API shape", () => {
     const legacyJson = JSON.stringify(legacy);
     expect(legacyJson).toContain("code=ABC123");
     expect(legacyJson).not.toContain("token=");
+  });
+
+  it("my-booking card shows 預先點餐 only when a pre-order link is given", () => {
+    const base = { roomName: "A", bookingCode: "ABC123", pending: false, queryUrl: "https://x/book/query?token=t", ...times };
+    expect(JSON.stringify(buildGuestMyBookingFlex(base))).not.toContain("預先點餐");
+    const json = JSON.stringify(buildGuestMyBookingFlex({ ...base, preorderUrl: "https://x/book/preorder?id=1&token=t" }));
+    expect(json).toContain("預先點餐");
+    expect(json).toContain("https://x/book/preorder?id=1&token=t");
   });
 
   it("attendance confirmed Flex prefers lookup token for 查看訂位詳情", () => {

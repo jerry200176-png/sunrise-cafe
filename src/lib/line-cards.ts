@@ -215,6 +215,8 @@ export function buildGuestMyBookingFlex(params: {
   /** 待確認（尚未成立）的訂位 */
   pending: boolean;
   queryUrl: string;
+  /** 有值才顯示「預先點餐」按鈕（提前選餐已開放且能簽出連結時） */
+  preorderUrl?: string;
 }): LineFlexContainer {
   const rows = dateTimeRows(params.startTime, params.endTime);
   if (params.roomName) rows.push({ label: "包廂", value: params.roomName });
@@ -225,6 +227,7 @@ export function buildGuestMyBookingFlex(params: {
     accentColor: params.pending ? LINE_BRAND.warning : LINE_BRAND.success,
     rows,
     primaryAction: { label: "查看／改期／取消", uri: params.queryUrl },
+    secondaryAction: params.preorderUrl ? { label: "預先點餐", uri: params.preorderUrl } : undefined,
   });
 }
 

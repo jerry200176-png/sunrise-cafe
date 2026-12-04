@@ -18,6 +18,7 @@ import { branchCustomerBots } from "@/lib/customer-line-bots";
 import { flexBubble, LINE_QUERY_URL, LINE_SITE_URL } from "@/lib/line-flex";
 import { buildGuestMyBookingFlex } from "@/lib/line-cards";
 import { isLookupSigningConfigured, signLookupToken } from "@/lib/lookup-token";
+import { isReservationPreorderEnabled } from "@/lib/reservation-preorder";
 import {
   branchChoiceMessage,
   confirmMessage,
@@ -75,23 +76,26 @@ async function myBookings(ctx: Ctx): Promise<LineMessage> {
     return menuMessage("這個 LINE 帳號目前沒有接下來的訂位。\n若用別的方式訂過，請傳「訂位代號」給我們綁定。");
   }
   const signed = isLookupSigningConfigured();
+  const preorder = signed && isReservationPreorderEnabled();
   return {
     type: "flex",
     altText: `您有 ${rows.length} 筆訂位`,
     contents: {
       type: "carousel",
-      contents: rows.map((r) =>
-        buildGuestMyBookingFlex({
+      contents: rows.map((r) => {
+        const token = signed ? encodeURIComponent(signLookupToken(r.id)) : "";
+        return buildGuestMyBookingFlex({
           roomName: r.room?.name ?? null,
           startTime: r.start_time,
           endTime: r.end_time,
           bookingCode: r.booking_code,
           pending: r.status === "pending",
           queryUrl: signed
-            ? `${LINE_QUERY_URL}?token=${encodeURIComponent(signLookupToken(r.id))}`
+            ? `${LINE_QUERY_URL}?token=${token}`
             : r.booking_code ? `${LINE_QUERY_URL}?code=${encodeURIComponent(r.booking_code)}` : LINE_QUERY_URL,
-        })
-      ),
+          preorderUrl: preorder ? `${LINE_SITE_URL}/book/preorder?id=${encodeURIComponent(r.id)}&token=${token}` : undefined,
+        });
+      }),
     },
   };
 }
