@@ -18,6 +18,7 @@ vi.mock("@/lib/cron-alert", () => ({
 vi.mock("@/lib/ops-log", () => ({ logOps: mocks.logOps }));
 vi.mock("@/lib/deploy-alert", () => ({ recordDeployMismatch: mocks.recordMismatch }));
 vi.mock("@/lib/cron-request-auth", () => ({ authorizeCronGet: () => ({ ok: true }) }));
+vi.mock("@/lib/admin-api-auth", () => ({ requirePermissionUnlessCron: vi.fn(async () => null) }));
 
 import { GET, POST } from "./route";
 import { NextResponse } from "next/server";
@@ -35,7 +36,7 @@ describe("deployment health messaging", () => {
   });
 
   it.each(["GET", "POST"] as const)("%s records mismatches without messaging the group", async (method) => {
-    const res = method === "GET" ? await GET(request()) : await POST();
+    const res = method === "GET" ? await GET(request()) : await POST(request());
     expect(await res.json()).toMatchObject({ ok: false, sha_parity: false, alerted: false });
     expect(mocks.recordMismatch).toHaveBeenCalledOnce();
     expect(mocks.send).not.toHaveBeenCalled();
@@ -45,7 +46,7 @@ describe("deployment health messaging", () => {
 
   it.each(["GET", "POST"] as const)("%s records source failures without a cron group alert", async (method) => {
     mocks.fetchHead.mockResolvedValue(null);
-    const res = method === "GET" ? await GET(request()) : await POST();
+    const res = method === "GET" ? await GET(request()) : await POST(request());
     expect(res.status).toBe(503);
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.notifyFailure).not.toHaveBeenCalled();
