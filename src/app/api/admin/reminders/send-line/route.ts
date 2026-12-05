@@ -1,3 +1,4 @@
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 import { NextRequest } from "next/server";
 import { runCronJob } from "@/lib/job-runs";
 import { authorizeCronGet } from "@/lib/cron-request-auth";
@@ -27,6 +28,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requirePermissionUnlessCron(request, "reservations:message_send");
+  if (denied) return denied;
   const trigger_source = resolveReminderTriggerSource(request, "POST");
   await runBootstrapMigrations();
   // Manual: never day-lock (staff may intentionally re-check); still no re-send of is_notified rows

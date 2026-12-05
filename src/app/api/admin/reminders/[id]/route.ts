@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 import { updateReservationAdmin, isAdminConfigured } from "@/lib/supabase-admin";
 
 /** PATCH: 標記該筆訂位已發送明日提醒（is_notified = true） */
 export async function PATCH(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requirePermissionUnlessCron(request, "reservations:message_send");
+  if (denied) return denied;
   if (!isAdminConfigured()) {
     return NextResponse.json(
       { error: "後端未設定 SUPABASE_SERVICE_ROLE_KEY" },
