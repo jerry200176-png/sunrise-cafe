@@ -37,6 +37,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # Production release recovery pins download-artifact on purpose (src/lib/actions-upgrade-contract.test.ts,
+      # artifact-v7-canary). A major bump needs its own reviewed upgrade with the canary, not a grouped Dependabot PR.
+      - dependency-name: "actions/download-artifact"
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns:
