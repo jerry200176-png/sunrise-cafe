@@ -215,3 +215,13 @@ export function isAdminOnlyApiPath(pathname: string, method: string): boolean {
   if (pathname === "/api/diagnose" && method === "GET") return true;
   return false;
 }
+
+/**
+ * Role check for routes that scheduled jobs also call with `Bearer CRON_SECRET`
+ * (middleware lets that bearer through with no session). A human session must hold `permission`.
+ */
+export async function requirePermissionUnlessCron(request: NextRequest, permission: string): Promise<NextResponse | null> {
+  const secret = process.env.CRON_SECRET;
+  if (secret && request.headers.get("authorization") === `Bearer ${secret}`) return null;
+  return await requirePermission(request, permission);
+}

@@ -25,6 +25,7 @@ vi.mock("@/lib/line-delivery", () => ({
 }));
 vi.mock("@/lib/bootstrap-migrations", () => ({ runBootstrapMigrations: vi.fn(async () => {}) }));
 vi.mock("@/lib/cron-request-auth", () => ({ authorizeCronGet: vi.fn(() => ({ ok: true })) }));
+vi.mock("@/lib/admin-api-auth", () => ({ requirePermissionUnlessCron: vi.fn(async () => null) }));
 vi.mock("@/lib/job-runs", () => ({
   runCronJob: vi.fn(async (_name: string, handler: () => Promise<Response>) => handler()),
 }));
@@ -79,7 +80,7 @@ describe("deposit-deadline cron retains unpaid bookings", () => {
     async (value) => {
       if (value !== undefined) process.env.DEPOSIT_DEADLINE_AUTO_CANCEL = value;
       vi.mocked(fetchUnpaidDepositDueReservations).mockResolvedValue([row(), row({ id: "r-confirmed", status: "confirmed" })] as never);
-      for (const res of [await POST(), await GET({} as NextRequest)]) {
+      for (const res of [await POST({} as NextRequest), await GET({} as NextRequest)]) {
         const body = await json(res);
         expect(body).toMatchObject({ ok: true, auto_cancel_enabled: false, released: 0, deadline_passed: 2 });
       }
@@ -97,7 +98,7 @@ describe("deposit-deadline cron retains unpaid bookings", () => {
     vi.mocked(fetchUnpaidDepositDueReservations).mockResolvedValue([
       row({ id: "r-soon", created_at: NOW.toISOString(), start_time: new Date(NOW.getTime() + 20 * H).toISOString() }),
     ] as never);
-    const body = await json(await POST());
+    const body = await json(await POST({} as NextRequest));
     expect(body).toMatchObject({ reminded: 1, released: 0, deadline_passed: 0 });
     expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
     expect(transitionReservation).not.toHaveBeenCalled();
@@ -107,7 +108,7 @@ describe("deposit-deadline cron retains unpaid bookings", () => {
     vi.mocked(fetchUnpaidDepositDueReservations).mockResolvedValue([
       row({ created_at: NOW.toISOString(), deposit_reminder_sent_at: new Date(NOW.getTime() - H).toISOString() }),
     ] as never);
-    const body = await json(await POST());
+    const body = await json(await POST({} as NextRequest));
     expect(body).toMatchObject({ urgentReminded: 1, released: 0 });
     expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
     expect(transitionReservation).not.toHaveBeenCalled();
@@ -116,7 +117,7 @@ describe("deposit-deadline cron retains unpaid bookings", () => {
   it("retains overdue active bookings as blocked slots in the synthetic availability flow", async () => {
     const reservation = row({ status: "confirmed" });
     vi.mocked(fetchUnpaidDepositDueReservations).mockResolvedValue([reservation] as never);
-    await POST();
+    await POST({} as NextRequest);
     expect(transitionReservation).not.toHaveBeenCalled();
     expect(reservation.status).toBe("confirmed");
     // This tests the UI grid with a synthetic blocked row, not a live database constraint.
@@ -132,7 +133,7 @@ describe("deposit-deadline cron retains unpaid bookings", () => {
 
   it("does not retry old release notices, which may refer to restored bookings", async () => {
     vi.mocked(fetchUnpaidDepositDueReservations).mockResolvedValue([] as never);
-    await POST();
+    await POST({} as NextRequest);
     expect(fetchFailedDepositReleaseGroupDeliveries).not.toHaveBeenCalled();
     expect(sendLineFlexBatch).not.toHaveBeenCalled();
   });

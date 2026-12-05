@@ -1,3 +1,4 @@
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { fetchExpectedMainHead } from "@/lib/expected-main-head";
 import { fetchProductionVersion } from "@/lib/production-version";
@@ -70,6 +71,8 @@ export async function GET(request: NextRequest) {
 }
 
 /** POST: manual trigger (admin session or cron secret via middleware) */
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const denied = await requirePermissionUnlessCron(request, "line:audit");
+  if (denied) return denied;
   return runCronJob("deploy-health", () => handleRun(), { notifyFailure: false });
 }

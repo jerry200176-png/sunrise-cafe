@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 import { createClient } from "@supabase/supabase-js";
 import { fetchCustomerLineQuotaAudits, fetchLineQuotaAudit } from "@/lib/line-usage";
 import { observeLineProviderRejection } from "@/lib/line-provider-observability";
@@ -12,6 +13,8 @@ function supabaseAdmin() {
 
 // 用法：/api/admin/diagnose-line?code=訂位代號
 export async function GET(request: NextRequest) {
+  const denied = await requirePermissionUnlessCron(request, "line:audit");
+  if (denied) return denied;
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
     return NextResponse.json({ error: "請帶 ?code=訂位代號" }, { status: 400 });

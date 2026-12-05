@@ -1,3 +1,4 @@
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import {
   fetchUnpaidDepositDueReservations,
@@ -228,7 +229,9 @@ export async function GET(request: NextRequest) {
 }
 
 /** POST: 手動觸發 */
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const denied = await requirePermissionUnlessCron(request, "line:audit");
+  if (denied) return denied;
   await runBootstrapMigrations();
   return runCronJob("deposit-deadline", () => handleRun());
 }

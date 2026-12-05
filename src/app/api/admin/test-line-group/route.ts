@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
 
 async function testToken(token: string, to: string, label: string) {
   const res = await fetch("https://api.line.me/v2/bot/message/push", {
@@ -16,7 +17,9 @@ async function testToken(token: string, to: string, label: string) {
   return { ok: res.ok, status: res.status, body };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = await requirePermissionUnlessCron(request, "line:audit");
+  if (denied) return denied;
   const groupToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   const customerToken = process.env.LINE_CUSTOMER_ACCESS_TOKEN;
   const groupId = process.env.LINE_GROUP_ID;

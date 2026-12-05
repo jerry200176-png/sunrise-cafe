@@ -9,6 +9,7 @@ import {
   isAdminOnlyApiPath,
   isAdminAuthRequired,
   getAdminContext,
+  requirePermissionUnlessCron,
 } from "./admin-api-auth";
 import { hasPermission } from "./rbac";
 
@@ -16,12 +17,14 @@ const origPassword = process.env.ADMIN_PASSWORD;
 const origSession = process.env.SESSION_SECRET;
 const origNodeEnv = process.env.NODE_ENV;
 const origVercelEnv = process.env.VERCEL_ENV;
+const origCron = process.env.CRON_SECRET;
 
 afterEach(() => {
   process.env.ADMIN_PASSWORD = origPassword;
   process.env.SESSION_SECRET = origSession;
   Reflect.set(process.env, "NODE_ENV", origNodeEnv);
   process.env.VERCEL_ENV = origVercelEnv;
+  process.env.CRON_SECRET = origCron;
 });
 
 describe("isReservationMutationPath", () => {
@@ -207,5 +210,27 @@ describe("requireAdminApiAuth", () => {
       headers: { cookie: `${ADMIN_SESSION_COOKIE}=${token}` },
     });
     expect(await requireAdminApiAuth(req)).toBeNull();
+  });
+});
+
+describe("requirePermissionUnlessCron (#599)", () => {
+  it("lets the scheduled job's secret through and refuses a request with no session", async () => {
+    process.env.ADMIN_PASSWORD = "pw";
+    process.env.SESSION_SECRET = "sess";
+    process.env.CRON_SECRET = "cron";
+    const cron = new NextRequest("http://localhost/api/admin/reminders/send-line", { method: "POST", headers: { authorization: "Bearer cron" } });
+    expect(await requirePermissionUnlessCron(cron, "line:audit")).toBeNull();
+    const wrong = new NextRequest("http://localhost/api/admin/reminders/send-line", { method: "POST", headers: { authorization: "Bearer nope" } });
+    expect((await requirePermissionUnlessCron(wrong, "line:audit"))?.status).toBe(401);
+  });
+
+  it("refuses a staff session an owner-only action", async () => {
+    process.env.ADMIN_PASSWORD = "pw";
+    process.env.SESSION_SECRET = "sess";
+    process.env.CRON_SECRET = "cron";
+    const token = await createSignedAdminSession("sess", 3600, { sub: "u-staff", role: "staff", branch_ids: ["b1"] });
+    const req = new NextRequest("http://localhost/api/admin/test-line-group", { headers: { cookie: `${ADMIN_SESSION_COOKIE}=${token}` } });
+    expect((await requirePermissionUnlessCron(req, "line:audit"))?.status).toBe(403);
+    expect(await requirePermissionUnlessCron(req, "reservations:message_send")).toBeNull();
   });
 });
