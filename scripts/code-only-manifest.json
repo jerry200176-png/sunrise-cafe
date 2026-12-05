@@ -1,10 +1,7 @@
 {
-  "baseline": "3a80c802cf2ac3aeb3f0ba770c069b1d702eec27",
+  "baseline": "c2a7d5ab5fb3130ff079bddc15028f1e67aa8fe4",
   "approved_files": {
     "package-lock.json": "d05aa8ef3b8e0c793a7b0c01f0b8930ad560e752",
-    "package.json": "6ef9e3a7b2c4557ee0c3985b9efc48853480569f",
-    "src/lib/line-booking-chat.ts": "34cd4e7a5690a2ae256389bbcd5f29a96e4c9a48",
-    "src/lib/line-cards.test.ts": "d01eec6348256082ffcb7d0f673dbbbf803ff632",
-    "src/lib/line-cards.ts": "18a6112accdb9d5ddeff7c142d6155fd9715c397"
+    "package.json": "6ef9e3a7b2c4557ee0c3985b9efc48853480569f"
   }
 }
