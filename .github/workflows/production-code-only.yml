@@ -51,7 +51,7 @@ jobs:
         run: python3 -B scripts/code-only-release.py create
       - name: Report a release that stopped before create
         if: ${{ failure() && steps.create.outcome == 'skipped' }}
-        run: echo "::error::Release failed before create; no deployment was made, so recovery is skipped (#577)."
+        run: echo "::error::Release failed before create; this attempt made no deployment, so recovery is skipped (#577)."
       - name: Retain candidate identity when available
         if: ${{ always() && steps.create.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
