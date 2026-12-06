@@ -228,3 +228,34 @@ GET /api/admin/test-line-group
 
 相關 env：`LINE_LOGIN_CHANNEL_ID`、`LINE_LOGIN_CHANNEL_SECRET`
 Callback URL：`https://sunrise-cafe-six.vercel.app/api/auth/line/callback`
+
+### Reminder delivery and channel diagnostics
+
+Use the existing authorized `GET /api/admin/line-accounts` diagnostics to confirm
+the actual Official Account identity and quota for each channel. An unavailable
+provider result leaves the identity unknown. Keep diagnostic output private.
+
+D-1 staff configuration, claim, quota and settlement failures are isolated from
+customer reminder claims. Customer rejection leaves the guest success marker unset;
+existing durable claims still prevent blind retries of uncertain sends. Payment approval
+uses stable per-recipient retry keys within LINE's 24-hour window and retains the
+existing shared reconciliation safeguard after expiration. Do not automatically
+backfill historical notifications or reset ambiguous claims: inspect private delivery
+records and obtain a separate recovery decision first. LINE acceptance is not proof
+of delivery to the customer's device.
+
+D-1 delivery claims acquired before an interrupted claim batch are marked failed
+only when no provider request was made. A definite provider rejection is also
+eligible for later retry. A timeout, network failure, 5xx, or 409 without an
+accepted-request ID leaves its claim in `sending`: LINE may already have accepted
+the message, so investigate rather than automatically resending. Accepted pushes
+remain counted as accepted even if recording the result subsequently fails.
+On a later run, a claim already held in the ledger is read without mutation:
+only a confirmed `sent` record counts as completed. A `sending`, `failed`, missing
+or unreadable record remains unresolved and is surfaced as an error rather than
+being reported as "already notified". Provider response bodies are not read or
+stored; the HTTP status supplies the outcome classification.
+[LINE's retry guidance](https://developers.line.biz/en/docs/messaging-api/retrying-api-request/)
+requires the same retry key on the first request and every retry, and limits its
+validity to 24 hours. D-1 digests do not yet persist a per-message retry key and
+payload, so this change deliberately does not automatically retry unknown sends.
