@@ -1,7 +1,6 @@
 {
-  "baseline": "a98fb3b0d86fb3c7a39f2d7ad7047b68941f1d3d",
+  "baseline": "37023fca7f9aa6cc54a26905f9ba725599494283",
   "approved_files": {
-    ".github/dependabot.yml": "518dc8a841ab3af04e7bb1eb32b838c65043c045",
-    ".github/workflows/dependency-review.yml": "8568436208dee5ea3a0c0f950af67086e63662f6"
+    "src/lib/actions-upgrade-contract.test.ts": "cb30784d3e25376c494142aa1ad84188ecf44273"
   }
 }
