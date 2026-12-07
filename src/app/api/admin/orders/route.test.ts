@@ -43,6 +43,40 @@ describe("admin orders pagination", () => {
     expect(legacy).toEqual({ items: [original], nextCursor: null });
     mocks.results.push({ data: [original], count: 1, error: null });
     expect(await (await GET(req("branchId=allowed"))).json()).toEqual([original]);
+    expect(mocks.calls.filter(([name]) => name === "select")).toEqual([
+      ["select", "id,branch_id,status,created_at,total_amount,notes,is_printed,reservation_id,table:tables(number),order_items(id,item_name,quantity,special_notes,selected_options)", { count: "exact" }],
+      ["select", "*, table:tables(number), order_items(*)", { count: "exact" }],
+      ["select", "*, table:tables(number), order_items(*)", { count: "exact" }],
+    ]);
+  });
+
+  it("keeps all retry pages narrowed when the optional reservation link column is missing", async () => {
+    const oldRows = Array.from({ length: 101 }, (_, i) => ({ ...v2row(101 - i), reservation_id: undefined }));
+    mocks.results.push(
+      { data: null, count: null, error: { code: "42703", message: "column orders.reservation_id does not exist" } },
+      { data: oldRows, count: 101, error: null },
+      { data: [oldRows[100]], count: 1, error: null },
+    );
+    const response = await GET(req("branchId=allowed&listContract=v2"));
+    expect(response.status).toBe(200);
+    const orders = await response.json();
+    expect(orders).toHaveLength(101);
+    expect(orders[0]).not.toHaveProperty("reservation_id");
+    expect(orders[100].id).toBe(row(1).id);
+    const selects = mocks.calls.filter(([name]) => name === "select").map(([, fields]) => fields);
+    expect(selects).toEqual([
+      "id,branch_id,status,created_at,total_amount,notes,is_printed,reservation_id,table:tables(number),order_items(id,item_name,quantity,special_notes,selected_options)",
+      "id,branch_id,status,created_at,total_amount,notes,is_printed,table:tables(number),order_items(id,item_name,quantity,special_notes,selected_options)",
+      "id,branch_id,status,created_at,total_amount,notes,is_printed,table:tables(number),order_items(id,item_name,quantity,special_notes,selected_options)",
+    ]);
+  });
+
+  it("does not retry or widen v2 if a required print column is missing", async () => {
+    mocks.results.push({ data: null, count: null, error: { code: "42703", message: "column order_items.special_notes does not exist" } });
+    const response = await GET(req("branchId=allowed&limit=1&listContract=v2"));
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("special_notes");
+    expect(mocks.calls.filter(([name]) => name === "select")).toHaveLength(1);
   });
 
   it("keeps v2 branch authorization and pagination; rejects malformed nested data without partial results", async () => {
