@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   // Hide the Next.js Dev Tools "N" badge — it sits bottom-left and overlays
@@ -26,5 +26,7 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   // 不自動建立 Sentry release（手動管理）
-  autoInstrumentServerFunctions: true,
+  webpack: {
+    autoInstrumentServerFunctions: true,
+  },
 });
