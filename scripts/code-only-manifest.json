@@ -1,7 +1,6 @@
 {
-  "baseline": "824a535f2e6c02453b7916b27d7b8dfc1545910c",
+  "baseline": "82ae010aaf5eb9ef7ddc7b4ee343411b1872cd65",
   "approved_files": {
-    "src/lib/supabase-fetch.test.ts": "2a7a3a0de36108efc23dbbeee18b9525eb198d50",
-    "src/lib/supabase-fetch.ts": "cd76bfd3430c131814cf9b57e97e7dd4dd62653e"
+    "src/lib/actions-upgrade-contract.test.ts": "8e109ecfe2756e32b911635145dfd642eefe8ba9"
   }
 }
