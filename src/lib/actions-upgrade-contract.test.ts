@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const yaml = createRequire(import.meta.url)("js-yaml") as { load: (text: string) => unknown };
 type Step = { uses?: string; if?: string; id?: string; with?: Record<string, unknown> };
 type Job = { if?: string; needs?: string | string[]; "runs-on"?: string; outputs?: Record<string, string>; steps?: Step[] };
-type Workflow = { jobs: Record<string, Job> };
+type Workflow = { concurrency?: { group?: string; "cancel-in-progress"?: unknown }; jobs: Record<string, Job> };
 const readWorkflow = (name: string) => yaml.load(readFileSync(join(process.cwd(), ".github/workflows", name), "utf8")) as Workflow;
 const upload = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9";
 const download = "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093";
@@ -107,5 +107,12 @@ describe("Actions update preserves artifact and recovery contracts", () => {
         }
       }
     }
+  });
+  it("runs CI Playwright smoke in parallel with Lint & Build and cancels stale PR runs", () => {
+    const ci = readWorkflow("ci.yml");
+    expect(ci.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
+    expect(ci.jobs["e2e-smoke"]?.needs).toBeUndefined();
+    const e2eSteps = ci.jobs["e2e-smoke"]?.steps ?? [];
+    expect(e2eSteps.some((s) => typeof (s as { run?: string }).run === "string" && (s as { run?: string }).run!.includes("npm run test:e2e -- --workers="))).toBe(true);
   });
 });
