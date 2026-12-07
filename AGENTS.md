@@ -29,7 +29,7 @@ Non-negotiables (digest; the rulebook has the detail):
 - **取消訂位**要觸發等位通知的兩處：`src/app/api/cancel-booking/route.ts`、`src/app/api/reservations/[id]/route.ts`。
 - **Migration**：`supabase/migration-*.sql` 部署後須手動執行（含 RLS）；執行屬 F1，agent 只準備 SQL 與執行包。
 - **後台驗證**：`ADMIN_PASSWORD` 登入；`SESSION_SECRET`（選填）session 簽章，更換密碼才不會讓 session 失效。
-- Supabase 免費方案閒置 7 天暫停；Vercel 環境變數更新後需 Redeploy；Upstash 未設定時 rate limit fail-open；Sentry DSN 未設定時靜默。
+- Supabase 免費方案閒置 7 天暫停；Vercel 環境變數更新後需 Redeploy；Upstash 未設定或逾時時改用單執行個體的記憶體限流；Sentry DSN 未設定時靜默。
 
 ## 硬規則（本 repo）
 

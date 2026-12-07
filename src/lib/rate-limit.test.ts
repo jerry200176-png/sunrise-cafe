@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   __resetMemoryRateLimitForTests,
   getRateLimitMode,
@@ -6,16 +6,8 @@ import {
   rateLimit,
 } from "./rate-limit";
 
-const origUrl = process.env.UPSTASH_REDIS_REST_URL;
-const origToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-const origDisabled = process.env.RATE_LIMIT_DISABLED;
-const origVercel = process.env.VERCEL_ENV;
-
 afterEach(() => {
-  process.env.UPSTASH_REDIS_REST_URL = origUrl;
-  process.env.UPSTASH_REDIS_REST_TOKEN = origToken;
-  process.env.RATE_LIMIT_DISABLED = origDisabled;
-  process.env.VERCEL_ENV = origVercel;
+  vi.unstubAllEnvs();
   __resetMemoryRateLimitForTests();
 });
 
@@ -40,15 +32,15 @@ describe("guestRateLimitId", () => {
 
 describe("getRateLimitMode / memory enforce", () => {
   it("uses memory when Upstash unset (not fail-open)", () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-    delete process.env.RATE_LIMIT_DISABLED;
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", undefined);
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", undefined);
+    vi.stubEnv("RATE_LIMIT_DISABLED", undefined);
     expect(getRateLimitMode()).toBe("memory");
   });
 
   it("memory limiter rejects after quota", async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", undefined);
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", undefined);
     __resetMemoryRateLimitForTests();
     for (let i = 0; i < 5; i++) {
       const r = await rateLimit("ip:test-login", "login");
@@ -59,4 +51,42 @@ describe("getRateLimitMode / memory enforce", () => {
     expect(blocked.success).toBe(false);
     expect(blocked.remaining).toBe(0);
   });
+});
+
+it("enforces the memory quota during Upstash timeouts and resumes using Redis when it responds", async () => {
+  const limit = vi.fn().mockResolvedValue({
+    success: true, limit: 0, remaining: 0, reset: 0, reason: "timeout",
+  });
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://synthetic.invalid");
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "synthetic-token");
+  vi.resetModules();
+  vi.doMock("@upstash/redis", () => ({ Redis: { fromEnv: () => ({}) } }));
+  vi.doMock("@upstash/ratelimit", () => ({
+    Ratelimit: class {
+      static slidingWindow() { return {}; }
+      limit = limit;
+    },
+  }));
+
+  try {
+    const { rateLimit: configuredRateLimit } = await import("./rate-limit");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const result = await configuredRateLimit("synthetic:login", "login");
+      expect(result).toMatchObject({ success: true, limit: 5, mode: "memory" });
+    }
+    const blocked = await configuredRateLimit("synthetic:login", "login");
+    expect(blocked).toMatchObject({ success: false, remaining: 0, mode: "memory" });
+
+    limit.mockResolvedValueOnce({ success: false, limit: 5, remaining: 0, reset: 100, reason: "cacheBlock" });
+    const deniedByRedis = await configuredRateLimit("synthetic:login", "login");
+    expect(deniedByRedis).toMatchObject({ success: false, reset: 100, mode: "upstash" });
+
+    limit.mockResolvedValueOnce({ success: true, limit: 5, remaining: 4, reset: 200 });
+    const allowedByRedis = await configuredRateLimit("synthetic:login", "login");
+    expect(allowedByRedis).toMatchObject({ success: true, remaining: 4, mode: "upstash" });
+  } finally {
+    vi.doUnmock("@upstash/ratelimit");
+    vi.doUnmock("@upstash/redis");
+    vi.resetModules();
+  }
 });
