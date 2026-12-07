@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const yaml = createRequire(import.meta.url)("js-yaml") as { load: (text: string) => unknown };
 type Step = { uses?: string; if?: string; id?: string; with?: Record<string, unknown> };
-type Job = { if?: string; needs?: string | string[]; "runs-on"?: string; steps?: Step[] };
+type Job = { if?: string; needs?: string | string[]; "runs-on"?: string; outputs?: Record<string, string>; steps?: Step[] };
 type Workflow = { jobs: Record<string, Job> };
 const readWorkflow = (name: string) => yaml.load(readFileSync(join(process.cwd(), ".github/workflows", name), "utf8")) as Workflow;
 const upload = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9";
@@ -21,7 +21,9 @@ function assertRecoveryContract(workflow: Workflow) {
   expect(release["runs-on"]).toBe("ubuntu-latest");
   expect(recovery["runs-on"]).toBe("ubuntu-latest");
   expect(recovery.needs).toEqual(["release", "verify-production"]);
-  expect(recovery.if).toBe("${{ always() && (needs.release.result != 'success' || needs.verify-production.result != 'success') }}");
+  expect(recovery.if).toBe("${{ always() && needs.release.outputs.create_started != 'false' && (needs.release.result != 'success' || needs.verify-production.result != 'success') }}");
+  // #577: skip recovery only when create provably never started; a lost runner leaves the output empty and still recovers.
+  expect(release.outputs?.create_started).toBe("${{ steps.create.outcome != 'skipped' }}");
   const creates = artifactSteps(release, "actions/upload-artifact@");
   const gets = artifactSteps(recovery, "actions/download-artifact@");
   expect(creates).toHaveLength(2);
@@ -68,6 +70,11 @@ describe("Actions update preserves artifact and recovery contracts", () => {
       artifactSteps(w.jobs.release, "actions/upload-artifact@")[0].with![key] = value;
       expect(() => assertRecoveryContract(w)).toThrow();
     }
+  });
+  it("rejects a recovery that skips on anything but a create that never started", () => {
+    const w = readWorkflow("production-code-only.yml");
+    w.jobs.release.outputs!.create_started = "${{ steps.prepare.outcome == 'success' }}";
+    expect(() => assertRecoveryContract(w)).toThrow();
   });
   it("rejects a backup artifact or pause mutation", () => {
     const w = readWorkflow("production-deploy-migrate.yml");
