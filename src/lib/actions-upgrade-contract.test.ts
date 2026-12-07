@@ -11,7 +11,7 @@ const readWorkflow = (name: string) => yaml.load(readFileSync(join(process.cwd()
 const upload = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9";
 const download = "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093";
 const checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
-const node = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
+const node = "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce";
 const suffix = "${{ github.run_id }}-${{ github.run_attempt }}";
 const artifactSteps = (job: Job, action: string) => (job.steps ?? []).filter((step) => step.uses?.startsWith(action));
 
