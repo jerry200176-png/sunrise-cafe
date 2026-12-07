@@ -1,8 +1,7 @@
 {
-  "baseline": "717837bdeae258b302eeb0efd36160a2cc547abe",
+  "baseline": "824a535f2e6c02453b7916b27d7b8dfc1545910c",
   "approved_files": {
-    "next.config.ts": "2049cc2b69a797e44e9772137364500cd9c16ba5",
-    "package-lock.json": "3fbd0d318c4683311b77be92e0a1e3abbc02e50f",
-    "package.json": "14d8564a7d143fb78b0a34fdc19943b2a5dd03f3"
+    "src/lib/supabase-fetch.test.ts": "2a7a3a0de36108efc23dbbeee18b9525eb198d50",
+    "src/lib/supabase-fetch.ts": "cd76bfd3430c131814cf9b57e97e7dd4dd62653e"
   }
 }
