@@ -74,6 +74,10 @@ function params(over: Partial<ReservationListParams> = {}): ReservationListParam
 }
 
 const rooms = [{ id: "r1", name: "A 包廂" }, { id: "r2", name: "大包廂" }];
+const legacySelect = "*,room_with_branch:rooms(id,name,branch:branches(name))";
+const v2Select = "id,room_id,customer_name,phone,start_time,end_time,status,total_price,created_at,"
+  + "guest_count,notes,booking_code,is_notified,is_deposit_paid,deposit_payment_note,deposit_paid_on,"
+  + "deposit_last_five,deposit_approved_notified_at,guest_confirmed_at,line_user_id,room_with_branch:rooms(id,name,branch:branches(name))";
 
 describe("parseReservationListParams", () => {
   it("requires a scope (old clients get a reload hint) and defaults history to 30 days × 50 rows", () => {
@@ -160,6 +164,7 @@ describe("listReservationsForAdmin", () => {
     expect(has(main, "gte", "start_time", "2026-09-20T16:00:00.000Z")).toBe(true);
     expect(has(main, "order", "start_time", { ascending: false })).toBe(true);
     expect(has(main, "limit", 51)).toBe(true);
+    expect(callOf(main, "select")?.[1]).toBe(legacySelect);
     expect(callOf(main, "select")?.[2]).toEqual({ count: "exact" });
     expect(out.items).toHaveLength(50);
     expect(out.total).toBe(120);
@@ -169,8 +174,9 @@ describe("listReservationsForAdmin", () => {
   it("history: no next page and no total after the first page", async () => {
     const { db, queries } = fakeDb((q) => (q.table === "rooms" ? { data: rooms } : { data: [res(1, "cancelled", "2026-10-01T06:00:00+00:00")], count: 1 }));
     const cursor = { t: "2026-10-05T06:00:00+00:00", id: uuid(9) };
-    const out = await listReservationsForAdmin(params({ cursor, q: "大包廂", range: "all" }), { db, enrichDeps: noEnrich });
+    const out = await listReservationsForAdmin(params({ cursor, q: "大包廂", range: "all", listContract: "v2" }), { db, enrichDeps: noEnrich });
     const main = queries.find((q) => q.table === "reservations")!;
+    expect(callOf(main, "select")).toEqual(["select", v2Select, { count: "exact" }]);
     expect(callOf(main, "gte")).toBeUndefined();
     const or = String(callOf(main, "or")?.[1]);
     expect(or.startsWith('and(or(customer_name.ilike."*大包廂*"')).toBe(true);
@@ -205,9 +211,10 @@ describe("listReservationsForAdmin", () => {
     const up = upcomingRows(ACTIVE_BATCH + 1);
     const past = pastRows(3, 5000);
     const { db, queries } = activeDb(up, past);
-    const out = await listReservationsForAdmin(params({ scope: "active" }), { db, now: NOW, enrichDeps: noEnrich });
+    const out = await listReservationsForAdmin(params({ scope: "active", listContract: "v2" }), { db, now: NOW, enrichDeps: noEnrich });
     const reads = queries.filter((q) => q.table === "reservations");
     expect(reads).toHaveLength(3);
+    expect(reads.map((query) => callOf(query, "select")?.[1])).toEqual([v2Select, v2Select, v2Select]);
     expect(has(reads[0], "not", "status", "in", "(completed,cancelled,no_show)")).toBe(true);
     expect(has(reads[0], "gte", "start_time", TODAY_START)).toBe(true);
     expect(has(reads[0], "order", "start_time", { ascending: true })).toBe(true);
@@ -261,10 +268,11 @@ describe("listReservationsForAdmin", () => {
       const ids = (callOf(q, "in") && q.calls.filter((c) => c[0] === "in" && c[1] === "id")[0]?.[2]) as string[];
       return { data: ids.slice(0, 2).map((id, i) => ({ id, status: "cancelled", start_time: `2026-10-0${i + 1}T06:00:00+00:00` })) };
     });
-    const out = await listReservationsForAdmin(params({ status: "auto_cancelled", limit: 4 }), { db, enrichDeps: noEnrich });
+    const out = await listReservationsForAdmin(params({ status: "auto_cancelled", limit: 4, listContract: "v2" }), { db, enrichDeps: noEnrich });
     const reads = queries.filter((q) => q.table === "reservations");
     expect(reads).toHaveLength(3);
     for (const r of reads) {
+      expect(callOf(r, "select")?.[1]).toBe(v2Select);
       expect(has(r, "eq", "status", "cancelled")).toBe(true);
       expect((r.calls.find((c) => c[0] === "in" && c[1] === "id")?.[2] as string[]).length).toBeLessThanOrEqual(100);
     }
@@ -294,7 +302,7 @@ describe("listReservationsForAdmin", () => {
       deposit_approved_retry_key: "internal", future_internal_column: "future", line_user_id: "line-id",
       room_with_branch: { id: "r1", name: "A 包廂", internal: "hidden", branch: { name: "大安", internal: "hidden" } },
     };
-    const { db } = fakeDb((q) => (q.table === "rooms" ? { data: rooms } : { data: [row] }));
+    const { db, queries } = fakeDb((q) => (q.table === "rooms" ? { data: rooms } : { data: [row] }));
     const enrichDeps: EnrichDeps = {
       ...noEnrich,
       pendingCounts: async () => new Map([[uuid(1), 2]]),
@@ -302,6 +310,7 @@ describe("listReservationsForAdmin", () => {
       visitCounts: async () => new Map([[row.phone, 3]]),
     };
     const out = await listReservationsForAdmin(params({ id: uuid(1), listContract: "v2" }), { db, enrichDeps });
+    expect(callOf(queries.find((query) => query.table === "reservations")!, "select")?.[1]).toBe(v2Select);
     expect(out.items[0]).toEqual({
       id: uuid(1), room_id: "r1", customer_name: "測試客人", phone: row.phone, start_time: row.start_time,
       end_time: row.end_time, status: "confirmed", total_price: 500, guest_count: 2, notes: null,
@@ -315,6 +324,35 @@ describe("listReservationsForAdmin", () => {
     const legacy = await listReservationsForAdmin(params({ id: uuid(1) }), { db, enrichDeps });
     expect(legacy.items[0]).toHaveProperty("line_user_id", "line-id");
     expect(legacy.items[0]).toHaveProperty("future_internal_column", "future");
+  });
+
+  it("reuses the legacy database query for the same request when an older schema lacks an optional column", async () => {
+    const current = { ...res(1, "confirmed", "2026-10-21T06:00:00Z"), line_user_id: "fixture-line-id", internal: "private" };
+    const { db, queries } = fakeDb((q) => {
+      if (q.table === "rooms") return { data: rooms };
+      if (callOf(q, "select")?.[1] === v2Select) {
+        return { error: { code: "42703", message: "column reservations.guest_confirmed_at does not exist" } };
+      }
+      return { data: callOf(q, "gte") ? [current] : [] };
+    });
+    const out = await listReservationsForAdmin(params({ scope: "active", listContract: "v2" }), { db, now: NOW, enrichDeps: noEnrich });
+    const reads = queries.filter((query) => query.table === "reservations");
+    expect(reads.map((q) => callOf(q, "select")?.[1])).toEqual([v2Select, legacySelect, legacySelect]);
+    expect(reads[0].calls.slice(1)).toEqual(reads[1].calls.slice(1));
+    expect(reads.every((q) => has(q, "in", "room_id", ["r1", "r2"]))).toBe(true);
+    expect(out.items).toHaveLength(1);
+    expect(out.items[0]).toHaveProperty("has_line_user", true);
+    expect(out.items[0]).not.toHaveProperty("line_user_id");
+    expect(out.items[0]).not.toHaveProperty("internal");
+  });
+
+  it.each([
+    { code: "42501", message: "permission denied for guest_confirmed_at" },
+    { code: "42703", message: "column reservations.start_time does not exist" },
+  ])("does not broaden v2 queries for an unrelated database error", async (error) => {
+    const { db, queries } = fakeDb((q) => q.table === "rooms" ? { data: rooms } : { error });
+    await expect(listReservationsForAdmin(params({ listContract: "v2" }), { db, enrichDeps: noEnrich })).rejects.toThrow(error.message);
+    expect(queries.filter((q) => q.table === "reservations")).toHaveLength(1);
   });
 
   it.each([

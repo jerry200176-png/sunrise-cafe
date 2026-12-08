@@ -25,7 +25,8 @@ import {
 
 type Db = ReturnType<typeof supabaseAdmin>;
 
-export const RESERVATION_SELECT = "*,room_with_branch:rooms(id,name,branch:branches(name))";
+const ROOM_RELATION = "room_with_branch:rooms(id,name,branch:branches(name))";
+export const RESERVATION_SELECT = `*,${ROOM_RELATION}`;
 export const HISTORY_STATUSES = ["completed", "cancelled", "no_show"] as const;
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
@@ -79,13 +80,19 @@ export interface ReservationListResult {
   warnings: string[];
 }
 
-// Keep the admin list contract explicit: selecting `*` accommodates older
-// schemas, but newly added database bookkeeping must not reach the browser.
+const LIST_CORE_COLUMNS = [
+  "id", "room_id", "customer_name", "phone", "start_time", "end_time", "status", "total_price", "created_at",
+] as const;
+const LIST_OPTIONAL_COLUMNS = [
+  "guest_count", "notes", "booking_code", "is_notified", "is_deposit_paid", "deposit_payment_note",
+  "deposit_paid_on", "deposit_last_five", "deposit_approved_notified_at", "guest_confirmed_at", "line_user_id",
+] as const;
+const LIST_SELECT = [...LIST_CORE_COLUMNS, ...LIST_OPTIONAL_COLUMNS, ROOM_RELATION].join(",");
+const OPTIONAL_COLUMN_ERROR = new RegExp(`\\b(?:${LIST_OPTIONAL_COLUMNS.join("|")})\\b`);
 const LIST_FIELDS = [
-  "id", "room_id", "customer_name", "phone", "start_time", "end_time", "status",
-  "total_price", "guest_count", "notes", "booking_code", "created_at", "is_notified",
-  "is_deposit_paid", "deposit_payment_note", "deposit_paid_on", "deposit_last_five", "deposit_approved_notified_at",
-  "guest_confirmed_at", "pending_payment_reviews", "visit_count", "deposit_auto_cancelled",
+  ...LIST_CORE_COLUMNS,
+  ...LIST_OPTIONAL_COLUMNS.filter((field) => field !== "line_user_id"),
+  "pending_payment_reviews", "visit_count", "deposit_auto_cancelled",
 ] as const;
 
 function pickFields(value: unknown, fields: readonly string[]): Record<string, unknown> | null {
@@ -294,13 +301,35 @@ export async function fetchReservationsOverlapping(
   );
 }
 
+function createReservationListRead(db: Db, roomIds: string[], contract: ReservationListParams["listContract"]) {
+  let columns = contract === "v2" ? LIST_SELECT : RESERVATION_SELECT;
+  const scoped = (count?: "exact") => db.from("reservations")
+    .select(columns, count ? { count } : undefined)
+    .in("room_id", roomIds);
+
+  return async function read(refine: (query: ReturnType<typeof scoped>) => ReturnType<typeof scoped>, count?: "exact") {
+    let result = await refine(scoped(count));
+    // Keep older schemas usable without repeating the same column error for each batch of this request.
+    if (columns === LIST_SELECT && result.error?.code === "42703" && OPTIONAL_COLUMN_ERROR.test(result.error.message)) {
+      columns = RESERVATION_SELECT;
+      result = await refine(scoped(count));
+    }
+    if (result.error) throw new Error("Supabase reservations error: " + result.error.message);
+    // The list contract chooses the projection at runtime.
+    const data: unknown = result.data ?? [];
+    if (!Array.isArray(data)) throw new Error("Invalid reservation list data");
+    return { rows: data as ReservationRow[], count: result.count };
+  };
+}
+
+type ReservationListRead = ReturnType<typeof createReservationListRead>;
+
 /**
  * 依 keyset 一批批撈未結案訂位，最多 `max` 筆；多撈 1 筆判斷是否被截斷
  * （剛好 `max` 筆時不會誤報超過上限）。
  */
 async function fetchActiveSegment(
-  db: Db,
-  roomIds: string[],
+  read: ReservationListRead,
   bound: { op: "gte" | "lt"; iso: string },
   direction: "asc" | "desc",
   max: number
@@ -310,19 +339,12 @@ async function fetchActiveSegment(
   for (;;) {
     const want = Math.min(ACTIVE_BATCH, max + 1 - rows.length);
     if (want <= 0) break;
-    const base = db
-      .from("reservations")
-      .select(RESERVATION_SELECT)
-      .in("room_id", roomIds)
-      .not("status", "in", `(${HISTORY_STATUSES.join(",")})`);
-    let query = bound.op === "gte" ? base.gte("start_time", bound.iso) : base.lt("start_time", bound.iso);
-    if (cursor) query = query.or(cursorExpression(cursor, direction));
-    const { data, error } = await query
-      .order("start_time", { ascending: direction === "asc" })
-      .order("id", { ascending: direction === "asc" })
-      .limit(want);
-    if (error) throw new Error("Supabase reservations error: " + error.message);
-    const batch = (data ?? []) as ReservationRow[];
+    const { rows: batch } = await read((base) => {
+      const active = base.not("status", "in", `(${HISTORY_STATUSES.join(",")})`);
+      let query = bound.op === "gte" ? active.gte("start_time", bound.iso) : active.lt("start_time", bound.iso);
+      if (cursor) query = query.or(cursorExpression(cursor, direction));
+      return query.order("start_time", { ascending: direction === "asc" }).order("id", { ascending: direction === "asc" }).limit(want);
+    });
     rows.push(...batch);
     if (batch.length < want) return { rows, truncated: false };
     const last = batch[batch.length - 1];
@@ -335,10 +357,10 @@ async function fetchActiveSegment(
  * 未結案訂位：先撈今天（台北）以後的（舊到新），剩下的額度再撈最近的過期未結案（新到舊），
  * 所以超過上限時被截掉的是最舊的過期列，不是即將到來的訂位。回傳整體舊到新。
  */
-async function fetchActive(db: Db, roomIds: string[], warnings: string[], now = new Date()) {
+async function fetchActive(read: ReservationListRead, warnings: string[], now = new Date()) {
   const todayStartIso = new Date(`${taipeiDatePlusDays(0, now)}T00:00:00+08:00`).toISOString();
-  const upcoming = await fetchActiveSegment(db, roomIds, { op: "gte", iso: todayStartIso }, "asc", ACTIVE_CAP);
-  const past = await fetchActiveSegment(db, roomIds, { op: "lt", iso: todayStartIso }, "desc", ACTIVE_CAP - upcoming.rows.length);
+  const upcoming = await fetchActiveSegment(read, { op: "gte", iso: todayStartIso }, "asc", ACTIVE_CAP);
+  const past = await fetchActiveSegment(read, { op: "lt", iso: todayStartIso }, "desc", ACTIVE_CAP - upcoming.rows.length);
   if (upcoming.truncated || past.truncated) {
     warnings.push(
       `未結案訂位超過 ${ACTIVE_CAP} 筆，已優先顯示今天以後的訂位，較早的過期訂位只顯示最近的部分；請把過期訂位標為完成或沒來。`
@@ -348,27 +370,19 @@ async function fetchActive(db: Db, roomIds: string[], warnings: string[], now = 
 }
 
 async function fetchHistoryPage(
-  db: Db,
-  roomIds: string[],
+  read: ReservationListRead,
   params: ReservationListParams,
   searchExpr: string | null,
   fromIso: string | null
 ) {
   const statuses = params.status === "all" ? [...HISTORY_STATUSES] : [params.status];
-  let query = db
-    .from("reservations")
-    .select(RESERVATION_SELECT, { count: "exact" })
-    .in("room_id", roomIds)
-    .in("status", statuses);
-  if (fromIso) query = query.gte("start_time", fromIso);
   const or = combineOr([searchExpr, params.cursor ? cursorExpression(params.cursor, "desc") : null]);
-  if (or) query = query.or(or);
-  const { data, error, count } = await query
-    .order("start_time", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(params.limit + 1);
-  if (error) throw new Error("Supabase reservations error: " + error.message);
-  const rows = (data ?? []) as ReservationRow[];
+  const { rows, count } = await read((base) => {
+    let query = base.in("status", statuses);
+    if (fromIso) query = query.gte("start_time", fromIso);
+    if (or) query = query.or(or);
+    return query.order("start_time", { ascending: false }).order("id", { ascending: false }).limit(params.limit + 1);
+  }, "exact");
   const hasMore = rows.length > params.limit;
   const items = rows.slice(0, params.limit);
   return {
@@ -382,7 +396,7 @@ async function fetchHistoryPage(
 /** 只看未付訂金自動取消：候選集合很小，逐批（100）撈出再在記憶體排序分頁。 */
 async function fetchAutoCancelledPage(
   db: Db,
-  roomIds: string[],
+  read: ReservationListRead,
   params: ReservationListParams,
   searchExpr: string | null,
   fromIso: string | null,
@@ -392,17 +406,13 @@ async function fetchAutoCancelledPage(
   if (!complete) warnings.push("未付訂金自動取消的紀錄過多，篩選結果可能不完整。");
   const matched: ReservationRow[] = [];
   for (const ids100 of chunk([...ids])) {
-    let query = db
-      .from("reservations")
-      .select(RESERVATION_SELECT)
-      .in("room_id", roomIds)
-      .eq("status", "cancelled")
-      .in("id", ids100);
-    if (fromIso) query = query.gte("start_time", fromIso);
-    if (searchExpr) query = query.or(searchExpr);
-    const { data, error } = await query;
-    if (error) throw new Error("Supabase reservations error: " + error.message);
-    matched.push(...((data ?? []) as ReservationRow[]));
+    const { rows } = await read((base) => {
+      let query = base.eq("status", "cancelled").in("id", ids100);
+      if (fromIso) query = query.gte("start_time", fromIso);
+      if (searchExpr) query = query.or(searchExpr);
+      return query;
+    });
+    matched.push(...rows);
   }
   matched.sort(compareDesc);
   const afterCursor = params.cursor ? matched.filter((r) => afterCursorDesc(r, params.cursor!)) : matched;
@@ -502,20 +512,14 @@ export async function listReservationsForAdmin(
   const empty: ReservationListResult = { scope: params.scope, items: [], nextCursor: null, total: 0, warnings };
   if (roomIds.length === 0) return empty;
 
+  const read = createReservationListRead(db, roomIds, params.listContract);
   let page: { items: ReservationRow[]; nextCursor: string | null; total: number | null };
   if (params.id) {
     // 單筆（從今日／儀表板連結開啟某筆訂位時，它可能不在目前範圍內）
-    const { data, error } = await db
-      .from("reservations")
-      .select(RESERVATION_SELECT)
-      .in("room_id", roomIds)
-      .eq("id", params.id)
-      .limit(1);
-    if (error) throw new Error("Supabase reservations error: " + error.message);
-    const items = (data ?? []) as ReservationRow[];
+    const { rows: items } = await read((query) => query.eq("id", params.id).limit(1));
     page = { items, nextCursor: null, total: items.length };
   } else if (params.scope === "active") {
-    const items = await fetchActive(db, roomIds, warnings, options.now);
+    const items = await fetchActive(read, warnings, options.now);
     page = { items, nextCursor: null, total: items.length };
   } else {
     const q = params.q.toLowerCase();
@@ -526,8 +530,8 @@ export async function listReservationsForAdmin(
     const fromIso = historyRangeStartIso(params.range, options.now);
     page =
       params.status === "auto_cancelled"
-        ? await fetchAutoCancelledPage(db, roomIds, params, searchExpr, fromIso, warnings)
-        : await fetchHistoryPage(db, roomIds, params, searchExpr, fromIso);
+        ? await fetchAutoCancelledPage(db, read, params, searchExpr, fromIso, warnings)
+        : await fetchHistoryPage(read, params, searchExpr, fromIso);
   }
 
   const enriched = await enrichReservationRows(page.items, options.enrichDeps ?? defaultEnrichDeps(db, roomIds));

@@ -12,8 +12,12 @@ export type AdminOrderListRow = Pick<Order, "id" | "branch_id" | "status" | "not
   order_items?: AdminOrderListItem[] | null;
 };
 
-const ORDER_FIELDS = ["id", "branch_id", "status", "created_at", "total_amount", "notes", "is_printed", "reservation_id"] as const;
+const REQUIRED_ORDER_FIELDS = ["id", "branch_id", "status", "created_at", "total_amount", "notes", "is_printed"] as const;
+const ORDER_FIELDS = [...REQUIRED_ORDER_FIELDS, "reservation_id"] as const;
 const ITEM_FIELDS = ["id", "item_name", "quantity", "special_notes"] as const;
+const ORDER_RELATIONS = `table:tables(number),order_items(${ITEM_FIELDS.join(",")},selected_options)`;
+export const ADMIN_ORDER_LIST_SELECT = `${ORDER_FIELDS.join(",")},${ORDER_RELATIONS}`;
+export const ADMIN_ORDER_LIST_SELECT_WITHOUT_RESERVATION = `${REQUIRED_ORDER_FIELDS.join(",")},${ORDER_RELATIONS}`;
 const ORDER_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function object(value: unknown): Record<string, unknown> {
