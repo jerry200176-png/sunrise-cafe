@@ -173,3 +173,10 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 此候選更新 19 個現有 workflow 的 checkout／setup-node／upload-artifact 固定版本，維持 #558 maturity、#549 migration、#554 LINE Pay 停用條件並保留 #537 已合入文件；新增僅 PR 執行、`contents: read` 且不取得 `actions: read` 或使用者 secrets 的合成 artifact／fake recovery canary。GitHub CI 上下載與本地合成測試不證明正式 Git push、伺服器 expiry、ZIP digest 或實際 rollback／備份還原；現有 v4 下載 digest mismatch 仍僅警告。
 
 本次 manifest 列入每個變更的 workflow 精確 blob、文件及測試；所有檔案維持 100644。若其他 PR 先合併，須重新製作 manifest 並複核，不能借用舊的發布核准。回復應以新 PR 撤回本次 action pin 與 canary，保持所有 migration／LINE Pay 暫停並依當時發布 gates 檢查；不會恢復消失的 artifact。
+
+## #434 後台清單查詢候選
+
+正式版查核於 2026-12-07 指向 `9e70be9e9226da80da010f73fc1b51be19fcb631`。
+這是本次候選的基準。Manifest 記錄後台訂單和訂位 v2 查詢與測試的
+五個 Git blob。沿用既有程式碼發布驗證與回滾；若基準或檔案改變，
+須重新核對清單與審查。此候選尚未發布，正式查詢與店內印表機仍待查核。
