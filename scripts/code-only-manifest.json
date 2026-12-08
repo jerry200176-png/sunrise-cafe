@@ -1,10 +1,8 @@
 {
-  "baseline": "9e70be9e9226da80da010f73fc1b51be19fcb631",
+  "baseline": "ece65d515676c2ef2113b39e4e5f5be12b9647a0",
   "approved_files": {
-    "src/app/api/admin/orders/route.test.ts": "88fc77ea5524e08d791b45878950801fa0cdfc6d",
-    "src/app/api/admin/orders/route.ts": "fcd97d3e8355a41c390dd271ba741846eb83e9b9",
-    "src/lib/admin-order-list.ts": "da4252ea0d7548c9b473121666c7d52a125a741d",
-    "src/lib/reservation-list-query.test.ts": "8346d0332f37f81a6a2f2dce49104b82935b5ff1",
-    "src/lib/reservation-list-query.ts": "b07b34f8e694e84f02c8709caa268fcfb7a493c1"
+    "AGENTS.md": "01534bbb52822badc9b02f50555e4a5672129d4c",
+    "src/lib/rate-limit.test.ts": "7967fec5e11f0408eb6ee16bd4f9601d211eaa45",
+    "src/lib/rate-limit.ts": "c5b0e2119ef15a1b27d84406c4be034942dab7b4"
   }
 }

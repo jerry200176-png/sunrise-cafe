@@ -11,7 +11,7 @@ function isUpstashConfigured() {
 /**
  * Production must never silently fail-open.
  * - Upstash configured → distributed limiter (A-grade evidence for rate-limit P0)
- * - Else → in-memory sliding window (**degraded**; per-isolate only — NOT A−/A alone)
+ * - Upstash unset or timed out → in-memory sliding window (**degraded**, per-isolate only)
  * - Explicit RATE_LIMIT_DISABLED=1 → disabled (local/tests only; blocked in production)
  */
 export function getRateLimitMode(): RateLimitMode {
@@ -129,13 +129,11 @@ export async function rateLimit(
     return { success: true, limit: 0, remaining: 0, reset: 0, mode };
   }
   if (mode === "upstash") {
-    const limiter = upstashLimiters[key as keyof typeof upstashLimiters];
-    if (!limiter) {
-      // Misconfigured mid-flight — fall back to memory rather than open
-      const mem = memoryLimit(identifier, key);
-      return { ...mem, mode: "memory" };
+    const result = await upstashLimiters[key as keyof typeof upstashLimiters]?.limit(identifier);
+    if (!result || result.reason === "timeout") {
+      // The SDK returns an allow on timeout. Apply the memory quota in that case.
+      return { ...memoryLimit(identifier, key), mode: "memory" };
     }
-    const result = await limiter.limit(identifier);
     return {
       success: result.success,
       limit: result.limit,
