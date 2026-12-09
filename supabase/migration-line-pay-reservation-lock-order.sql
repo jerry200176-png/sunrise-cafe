@@ -107,7 +107,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.finalize_line_pay_payment(UUID, TEXT, JSONB, JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finalize_line_pay_payment(UUID, TEXT, JSONB, JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.finalize_line_pay_payment(UUID, TEXT, JSONB, JSONB) TO service_role;
 
 INSERT INTO public.schema_migrations (version, name)
