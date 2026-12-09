@@ -61,22 +61,19 @@ export async function POST(request: NextRequest) {
         const paymentIntent = event.data.object;
         const { reservationId } = paymentIntent.metadata;
 
-        await supabaseAdmin()
+        const { error } = await supabaseAdmin()
           .from("payment_intents")
           .update({ status: "succeeded", updated_at: new Date().toISOString() })
           .eq("stripe_pi_id", paymentIntent.id);
+        if (error) throw error;
 
         if (reservationId) {
-          try {
-            const binding = await verifyStripeIntentForReservation(paymentIntent, reservationId);
-            if (!binding.ok) {
-              console.error("[stripe-webhook] PaymentIntent rejected for reservation:", binding.error, paymentIntent.id);
-              break;
-            }
-            await markDepositPaid(reservationId, "stripe_webhook", {}, "stripe");
-          } catch (err) {
-            console.error("[stripe-webhook] markDepositPaid failed:", err);
+          const binding = await verifyStripeIntentForReservation(paymentIntent, reservationId);
+          if (!binding.ok) {
+            console.error("[stripe-webhook] PaymentIntent rejected for reservation:", binding.error, paymentIntent.id);
+            break;
           }
+          await markDepositPaid(reservationId, "stripe_webhook", {}, "stripe");
         }
 
         logOps("webhook", "stripe.payment_intent_succeeded", {
@@ -146,6 +143,6 @@ export async function POST(request: NextRequest) {
     const message = err instanceof Error ? err.message : "處理 webhook 失敗";
     console.error("[stripe-webhook] processing error:", message);
     logOps("webhook", "stripe.webhook_error", { error: message });
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "處理 webhook 失敗" }, { status: 500 });
   }
 }

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { requirePermission } from "@/lib/admin-api-auth";
-import { projectAdminOrderList } from "@/lib/admin-order-list";
+import { ADMIN_ORDER_LIST_SELECT, ADMIN_ORDER_LIST_SELECT_WITHOUT_RESERVATION, projectAdminOrderList } from "@/lib/admin-order-list";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
+const LEGACY_ORDER_LIST_SELECT = "*, table:tables(number), order_items(*)";
 type Cursor = { t: string | null; id: string; branch: string; status: string | null; scope: string | null; since: string | null };
 type Row = { id: string; created_at: string | null; [key: string]: unknown };
 
@@ -50,9 +51,10 @@ export async function GET(request: NextRequest) {
   if (cursorText !== null && !cursor) return NextResponse.json({ error: "訂單游標不正確，請重新整理" }, { status: 400 });
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const accumulated: unknown[] = [];
+  let columns = projectList ? ADMIN_ORDER_LIST_SELECT : LEGACY_ORDER_LIST_SELECT;
 
-  for (let page = 0; page < (paged ? 1 : MAX_PAGES); page++) {
-    let query = db.from("orders").select("*, table:tables(number), order_items(*)", { count: "exact" })
+  const readPage = () => {
+    let query = db.from("orders").select(columns, { count: "exact" })
       .eq("branch_id", branchId).order("created_at", { ascending: false, nullsFirst: false })
       .order("id", { ascending: false }).limit(limit + 1);
     if (status) query = query.eq("status", status);
@@ -60,7 +62,19 @@ export async function GET(request: NextRequest) {
     if (scope === "printable" && since) query = query.eq("is_printed", false).gte("created_at", since);
     if (cursor?.t === null) query = query.is("created_at", null).lt("id", cursor.id);
     else if (cursor) query = query.or(`created_at.lt."${cursor.t}",and(created_at.eq."${cursor.t}",id.lt.${cursor.id}),created_at.is.null`);
-    const { data, error, count } = await query;
+    return query;
+  };
+
+  for (let page = 0; page < (paged ? 1 : MAX_PAGES); page++) {
+    let result = await readPage();
+    // Older schemas may predate the optional booking-meals relationship.
+    if (columns === ADMIN_ORDER_LIST_SELECT && result.error?.code === "42703" && /\breservation_id\b/.test(result.error.message)) {
+      columns = ADMIN_ORDER_LIST_SELECT_WITHOUT_RESERVATION;
+      result = await readPage();
+    }
+    const { error, count } = result;
+    // The list contract chooses the projection at runtime.
+    const data: unknown = result.data;
     if (error || !Array.isArray(data) || count === null || data.length !== Math.min(count, limit + 1)) {
       return NextResponse.json({ error: "無法載入完整訂單，請重試" }, { status: 503 });
     }
