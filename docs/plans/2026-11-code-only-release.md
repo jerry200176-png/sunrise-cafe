@@ -187,3 +187,9 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 程式碼清單綁定限流模組、合成測試及操作說明的三個 Git blob。Upstash
 回報逾時時沿用既有單執行個體配額，正常回應維持既有流程。部署驗證、
 回滾與資料庫流程沿用既有規則。啟用分散式限流仍由 #487 的現有決策追蹤。
+
+## #631 Stripe 訂金重試候選
+
+正式站 `/api/version` 與主分支在 2026-12-09 核對為 `b6ff42d59d9781e204a114f73ed35896fa06e5f5`。
+本次發布清單綁定 Stripe webhook 路由與兩種資料庫失敗的回歸測試。發布前重新核對正式版本、檔案雜湊與審查結果。
+如需回復，依既有發布流程回到原正式版本。LINE Pay 的交易修正另由 #631 追蹤。
