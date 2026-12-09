@@ -1,8 +1,7 @@
 {
-  "baseline": "ece65d515676c2ef2113b39e4e5f5be12b9647a0",
+  "baseline": "b6ff42d59d9781e204a114f73ed35896fa06e5f5",
   "approved_files": {
-    "AGENTS.md": "01534bbb52822badc9b02f50555e4a5672129d4c",
-    "src/lib/rate-limit.test.ts": "7967fec5e11f0408eb6ee16bd4f9601d211eaa45",
-    "src/lib/rate-limit.ts": "c5b0e2119ef15a1b27d84406c4be034942dab7b4"
+    "src/app/api/webhooks/stripe/route.test.ts": "f678ae3e64f19974c897f1c34fc309db7e43f953",
+    "src/app/api/webhooks/stripe/route.ts": "71c452a57677105a3a25621580faa9f084e2ed89"
   }
 }
