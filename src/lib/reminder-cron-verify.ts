@@ -2,7 +2,7 @@
  * Read-only diagnostics for tomorrow LINE reminder cron (send-line).
  */
 import { createClient } from "@supabase/supabase-js";
-import { isJobRunsTableReady } from "@/lib/job-runs";
+import { isJobRunsTableReady, taipeiDayUtcBounds } from "@/lib/job-runs";
 import { isLineConfigured } from "@/lib/line-notify";
 import { isAdminConfigured } from "@/lib/supabase-admin";
 
@@ -26,6 +26,13 @@ export type ReminderCronVerify = {
     guest_sent_count: number | null;
     heartbeat: string | null;
     duplicate: boolean | null;
+  } | null;
+  today_primary_send_line: {
+    started_at: string;
+    finished_at: string;
+    status: string;
+    result: string | null;
+    guest_sent_count: number | null;
   } | null;
   branches: { name: string; has_line_group_id: boolean; line_group_id_prefix: string | null }[];
   multi_branch_mode: boolean;
@@ -69,6 +76,7 @@ export async function verifyReminderCron(now = new Date()): Promise<ReminderCron
       line_configured: isLineConfigured(),
       job_runs_ready: false,
       last_send_line: null,
+      today_primary_send_line: null,
       branches: [],
       multi_branch_mode: false,
       tomorrow: { date: range.date, total_active: 0, pending_notify: 0, already_notified: 0 },
@@ -78,15 +86,43 @@ export async function verifyReminderCron(now = new Date()): Promise<ReminderCron
 
   const jobRunsReady = await isJobRunsTableReady();
   let lastSendLine: ReminderCronVerify["last_send_line"] = null;
+  let todayPrimarySendLine: ReminderCronVerify["today_primary_send_line"] = null;
 
   if (jobRunsReady) {
-    const { data } = await db()
-      .from("job_runs")
-      .select("status, started_at, finished_at, items_processed, error_message, metadata")
-      .eq("job_name", "send-line")
-      .order("started_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const client = db();
+    const { startIso } = taipeiDayUtcBounds(now);
+    const [{ data }, primary] = await Promise.all([
+      client.from("job_runs")
+        .select("status, started_at, finished_at, items_processed, error_message, metadata")
+        .eq("job_name", "send-line")
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      client.from("job_runs")
+        .select("started_at, finished_at, status, result:metadata->>result, guest_sent_count:metadata->guest_sent_count")
+        .eq("job_name", "send-line")
+        .eq("metadata->>trigger_source", "cron")
+        .gte("started_at", startIso)
+        .lte("started_at", now.toISOString())
+        .in("status", ["completed", "failed"])
+        .not("finished_at", "is", null)
+        .filter("metadata->>duplicate", "isdistinct", "true")
+        .filter("metadata->>result", "isdistinct", "duplicate_skip")
+        .filter("metadata->>result", "isdistinct", "schedule_window_skip")
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (primary.error) {
+      diagnosis.push("無法查詢今日主要 LINE 排程的執行紀錄");
+    } else if (primary.data) {
+      const { guest_sent_count, ...run } = primary.data;
+      todayPrimarySendLine = {
+        ...run,
+        guest_sent_count: typeof guest_sent_count === "number" ? guest_sent_count : null,
+      };
+    }
 
     if (data) {
       const meta = (data.metadata ?? {}) as Record<string, unknown>;
@@ -178,7 +214,10 @@ export async function verifyReminderCron(now = new Date()): Promise<ReminderCron
 
   if (lastSendLine?.status === "failed") {
     diagnosis.push(`上次 send-line 失敗：${lastSendLine.error_message ?? "unknown"}`);
-  } else if (lastSendLine?.status === "completed" && lastSendLine.sent === 0 && pending > 0) {
+  } else if (lastSendLine?.status === "completed" && lastSendLine.sent === 0 && pending > 0
+    && lastSendLine.duplicate !== true
+    && lastSendLine.result !== "duplicate_skip"
+    && lastSendLine.result !== "schedule_window_skip") {
     diagnosis.push("上次 Cron 完成但 sent=0，仍有待通知訂位 — 檢查 line_group_id 或 branch 配對");
   }
 
@@ -191,6 +230,7 @@ export async function verifyReminderCron(now = new Date()): Promise<ReminderCron
     line_configured: isLineConfigured(),
     job_runs_ready: jobRunsReady,
     last_send_line: lastSendLine,
+    today_primary_send_line: todayPrimarySendLine,
     branches,
     multi_branch_mode: multiBranch,
     tomorrow: {
