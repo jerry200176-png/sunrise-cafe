@@ -20,8 +20,8 @@ export type LineMessage = Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** LINE 快速回覆上限 13 顆；留 1 顆給「更晚的時段」。 */
-export const STARTS_PER_PAGE = 12;
+/** LINE 快速回覆上限 13 顆；留 1 顆給「更晚的時段」、1 顆給「換一天」。 */
+export const STARTS_PER_PAGE = 11;
 const CAROUSEL_MAX = 12;
 
 export type BookingStep =
@@ -138,7 +138,11 @@ export function dayFullMessage(
   );
 }
 
-export function startsMessage(room: { id: string; name: string }, date: string, slots: GridSlot[], offset: number): LineMessage | null {
+/** 按錯了可以直接改上一步，不用往回滑找卡片。 */
+const changeStart = (roomId: string, date: string) => postback("改開始時間", { a: "date", r: roomId, d: date, o: 0 });
+const changeDay = (roomId: string, dates: { min: string; max: string }) => quick(datePicker("換一天", roomId, dates));
+
+export function startsMessage(room: { id: string; name: string }, date: string, slots: GridSlot[], offset: number, dates?: { min: string; max: string }): LineMessage | null {
   const starts = availableStarts(slots, MIN_DURATION_HOURS);
   const page = starts.slice(offset, offset + STARTS_PER_PAGE);
   if (page.length === 0) return null;
@@ -146,15 +150,21 @@ export function startsMessage(room: { id: string; name: string }, date: string, 
   if (starts.length > offset + STARTS_PER_PAGE) {
     items.push(postback("更晚的時段", { a: "date", r: room.id, d: date, o: offset + STARTS_PER_PAGE }));
   }
+  if (dates) items.push(changeDay(room.id, dates));
   return text(`${room.name}｜${formatReservationDateKey(date)}\n請選開始時間：`, items);
 }
 
-export function durationsMessage(room: { id: string; name: string }, date: string, start: string, slots: GridSlot[]): LineMessage | null {
+export function durationsMessage(room: { id: string; name: string }, date: string, start: string, slots: GridSlot[], dates?: { min: string; max: string }): LineMessage | null {
   const hours = getDurationOptions().filter((h) => canSelectStart(slots, start, h));
   if (hours.length === 0) return null;
   return text(
     `${formatTaipeiTime(start)} 開始，要用多久？`,
-    hours.map((h) => postback(`${h} 小時（到 ${formatTaipeiTime(endIsoForDuration(start, h))}）`, { a: "dur", r: room.id, d: date, t: start, h }))
+    [
+      ...hours.map((h) => postback(`${h} 小時（到 ${formatTaipeiTime(endIsoForDuration(start, h))}）`, { a: "dur", r: room.id, d: date, t: start, h })),
+      // LINE allows 13 buttons and a fully free day already has 13 durations: the change buttons take what is left
+      // (the next card always has them).
+      ...[changeStart(room.id, date), ...(dates ? [changeDay(room.id, dates)] : [])].slice(0, Math.max(0, 13 - hours.length)),
+    ]
   );
 }
 
@@ -166,6 +176,7 @@ export function confirmMessage(p: {
   start: string;
   hours: number;
   lineUserId: string;
+  dates?: { min: string; max: string };
 }): LineMessage {
   const end = endIsoForDuration(p.start, p.hours);
   const uri = `${LINE_BOOK_URL}?${encode({
@@ -181,6 +192,14 @@ export function confirmMessage(p: {
   return {
     type: "flex",
     altText: "請確認訂位內容",
+    quickReply: {
+      items: [
+        postback("改時長", { a: "start", r: p.room.id, d: p.date, t: p.start }),
+        changeStart(p.room.id, p.date),
+        ...(p.dates ? [changeDay(p.room.id, p.dates)] : []),
+        postback("換包廂", { a: "book", b: p.branch.id }),
+      ],
+    },
     contents: flexBubble({
       icon: "📅",
       title: "還差一步",

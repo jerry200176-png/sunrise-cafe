@@ -53,8 +53,25 @@ describe("startsMessage", () => {
       expect(parseBookingPostback(item.action.data!)).not.toBeNull();
     }
     expect(parseBookingPostback(first[first.length - 1].action.data!)).toMatchObject({ a: "date", o: STARTS_PER_PAGE });
-    // 08:00–22:00 fits 25 two-hour starts: 12 + 12 + 1, and the last page has no "more" button.
+    // 08:00–22:00 fits 25 two-hour starts; from the 24th on there is one left and no "more" button.
     expect(quickItems(startsMessage(room, DATE, day(), 24))).toHaveLength(1);
+  });
+
+  it("a wrong tap can be changed at the next step without scrolling back", () => {
+    const dates = { min: DATE, max: "2026-12-25" };
+    const labels = (m: Parameters<typeof quickItems>[0]) => quickItems(m).map((i) => i.action.label);
+    const starts = quickItems(startsMessage(room, DATE, day(), 0, dates));
+    expect(starts).toHaveLength(13); // LINE's limit: 11 times + 更晚的時段 + 換一天
+    expect(starts[12].action).toMatchObject({ type: "datetimepicker", label: "換一天" });
+    const blocked = [{ start_time: "2026-11-25T05:00:00.000Z", end_time: "2026-11-25T07:00:00.000Z" }];
+    const durations = durationsMessage(room, DATE, "2026-11-25T02:00:00.000Z", day(blocked), dates);
+    expect(labels(durations).slice(-2)).toEqual(["改開始時間", "換一天"]);
+    expect(quickItems(durationsMessage(room, DATE, "2026-11-25T02:00:00.000Z", day(), dates)).length).toBeLessThanOrEqual(13); // a free day
+    const confirm = confirmMessage({ branch: { id: BRANCH, name: "大安店" }, room, date: DATE, start: "2026-11-25T06:00:00.000Z", hours: 2, lineUserId: "U", dates });
+    expect(labels(confirm)).toEqual(["改時長", "改開始時間", "換一天", "換包廂"]);
+    for (const i of quickItems(confirm)) if (i.action.data && i.action.label !== "換一天") expect(parseBookingPostback(i.action.data)).not.toBeNull();
+    const back = quickItems(durations).find((i) => i.action.label === "改開始時間")!;
+    expect(parseBookingPostback(back.action.data!)).toEqual({ a: "date", r: ROOM, d: DATE, o: 0 });
   });
 
   it("offers nothing when no 2-hour window is free", () => {
@@ -67,7 +84,8 @@ describe("durationsMessage", () => {
   it("only offers durations that fit before the next booking", () => {
     const blocked = [{ start_time: "2026-11-25T05:00:00.000Z", end_time: "2026-11-25T07:00:00.000Z" }]; // 13:00–15:00
     const items = quickItems(durationsMessage(room, DATE, "2026-11-25T02:00:00.000Z", day(blocked))); // from 10:00
-    expect(items.map((i) => parseBookingPostback(i.action.data!))).toMatchObject([{ h: 2 }, { h: 2.5 }, { h: 3 }]);
+    expect(items.slice(0, 3).map((i) => parseBookingPostback(i.action.data!))).toMatchObject([{ h: 2 }, { h: 2.5 }, { h: 3 }]);
+    expect(items[3].action.label).toBe("改開始時間");
     expect(items[0].action.label).toContain("12:00");
     expect(durationsMessage(room, DATE, "2026-11-25T04:00:00.000Z", day(blocked))).toBeNull(); // 12:00 has 1h left
   });

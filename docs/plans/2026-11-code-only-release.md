@@ -205,3 +205,9 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 正式站 `/api/version` 與主分支在 2026-12-10 核對為 `c18a6c3de1005a377694d7a91f7a1ccd7a912109`。
 本次發布清單綁定 LINE 包廂卡片與回歸測試：卡片用既有的 `rooms.image_url` 顯示包廂照片，只放 https 的 JPEG／PNG。
 沒有資料庫變更。沿用既有部署驗證及回退流程。
+
+## LINE 聊天室訂位：按錯可以改、按鈕回應更快
+
+正式站 `/api/version` 與主分支在 2026-12-10 核對為 `805899d71b72da28a800e7dc353d8abdefbb27b4`。
+本次發布清單綁定 LINE 訂位選單、訂位回覆、LINE webhook 路由、LINE 傳送模組與回歸測試：每一步多了「改開始時間／換一天／改時長／換包廂」按鈕；
+按訂位按鈕時不再先讀付款關鍵字，並顯示 LINE 內建的讀取動畫。沒有資料庫變更。沿用既有部署驗證及回退流程。

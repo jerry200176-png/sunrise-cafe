@@ -146,6 +146,17 @@ export async function replyLineFlexMessage(
 }
 
 /** Webhook 回覆任意訊息（快速回覆按鈕、carousel）；一次最多 5 則 */
+/** LINE's own "typing" animation in a one-to-one chat, shown until the reply arrives. Best effort: a failure changes nothing. */
+export async function showLineLoading(userId: string, channelToken?: string): Promise<void> {
+  const token = channelToken ?? process.env.LINE_CUSTOMER_ACCESS_TOKEN;
+  if (!token) return;
+  await fetch("https://api.line.me/v2/bot/chat/loading/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ chatId: userId, loadingSeconds: 5 }),
+  }).catch(() => undefined);
+}
+
 export async function replyLineMessages(
   replyToken: string,
   messages: Record<string, unknown>[],
