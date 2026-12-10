@@ -90,6 +90,16 @@ describe("confirmMessage", () => {
 });
 
 describe("roomsMessage", () => {
+  it("shows the room photo when it is an https JPEG or PNG, and leaves other addresses out", () => {
+    const hero = (image_url: string | null) =>
+      (roomsMessage("大安店", [{ ...room, image_url }], { min: "2026-11-20", max: "2026-12-20" }) as { contents: { contents: { hero?: { url: string } }[] } }).contents.contents[0].hero;
+    expect(hero("https://x.supabase.co/storage/v1/object/public/rooms/a.JPG")?.url).toBe("https://x.supabase.co/storage/v1/object/public/rooms/a.JPG");
+    expect(hero("https://x.supabase.co/rooms/a.png?v=2")).toBeDefined();
+    expect(hero("https://x.supabase.co/rooms/a.webp")).toBeUndefined();
+    expect(hero("http://x.supabase.co/rooms/a.jpg")).toBeUndefined();
+    expect(hero(null)).toBeUndefined();
+  });
+
   it("caps the carousel at 12 rooms and bounds the date picker", () => {
     const rooms = Array.from({ length: 15 }, (_, i) => ({ ...room, name: `包廂 ${i}` }));
     const message = roomsMessage("大安店", rooms, { min: "2026-11-20", max: "2026-12-20" }) as { contents: { contents: unknown[] } };

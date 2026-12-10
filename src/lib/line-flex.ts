@@ -38,6 +38,8 @@ export type FlexBubbleOptions = {
   rows?: FlexRow[];
   paragraphs?: string[];
   note?: string;
+  /** Photo above the body. LINE shows only https JPEG/PNG; anything else is left out. */
+  imageUrl?: string | null;
   /** `action` (postback, datetimepicker…) replaces the default link action when set. */
   primaryAction?: { label: string; uri?: string; action?: Record<string, unknown>; color?: string };
   secondaryAction?: { label: string; uri: string };
@@ -184,6 +186,9 @@ export function flexBubble(opts: FlexBubbleOptions): LineFlexContainer {
     type: "bubble",
     size: "mega",
     header: flexHero(opts.icon ?? "☕", opts.title, opts.subtitle, accent),
+    ...(opts.imageUrl && /^https:\/\/[^?#]+\.(?:jpe?g|png)(?:[?#]|$)/i.test(opts.imageUrl) && opts.imageUrl.length <= 2000
+      ? { hero: { type: "image", url: opts.imageUrl, size: "full", aspectRatio: "20:13", aspectMode: "cover" } }
+      : {}),
     body: {
       type: "box",
       layout: "vertical",

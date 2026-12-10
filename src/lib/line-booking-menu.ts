@@ -32,7 +32,7 @@ export type BookingStep =
   | { a: "mine" }
   | { a: "info" };
 
-type Room = { id: string; name: string; capacity: number; min_capacity?: number; price_weekday: number; price_weekend: number };
+type Room = { id: string; name: string; capacity: number; min_capacity?: number; price_weekday: number; price_weekend: number; image_url?: string | null };
 
 /** Postback data → step. `pickedDate` is LINE's datetimepicker result (`postback.params.date`). */
 export function parseBookingPostback(data: string, pickedDate?: string): BookingStep | null {
@@ -100,6 +100,7 @@ export function roomsMessage(branchName: string, rooms: Room[], dates: { min: st
           icon: "🛋️",
           title: room.name,
           subtitle: branchName,
+          imageUrl: room.image_url,
           rows: [
             { label: "人數", value: room.min_capacity ? `${room.min_capacity}–${room.capacity} 人` : `最多 ${room.capacity} 人` },
             { label: "平日", value: `NT$${room.price_weekday}／小時` },
