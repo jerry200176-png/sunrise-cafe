@@ -93,8 +93,10 @@ describe("roomsMessage", () => {
   it("shows the room photo when it is an https JPEG or PNG, and leaves other addresses out", () => {
     const hero = (image_url: string | null) =>
       (roomsMessage("大安店", [{ ...room, image_url }], { min: "2026-11-20", max: "2026-12-20" }) as { contents: { contents: { hero?: { url: string } }[] } }).contents.contents[0].hero;
-    expect(hero("https://x.supabase.co/storage/v1/object/public/rooms/a.JPG")?.url).toBe("https://x.supabase.co/storage/v1/object/public/rooms/a.JPG");
+    expect(hero("https://x.supabase.co/storage/v1/object/public/rooms/a.JPG")?.url).toMatch(
+      /^https:\/\/[^/]+\/_next\/image\?url=https%3A%2F%2Fx\.supabase\.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Frooms%2Fa\.JPG&w=640&q=75$/);
     expect(hero("https://x.supabase.co/rooms/a.png?v=2")).toBeDefined();
+    expect(hero("https://bad host:99999/a.jpg")?.url).not.toContain(" ");
     expect(hero("https://x.supabase.co/rooms/a.webp")).toBeUndefined();
     expect(hero("http://x.supabase.co/rooms/a.jpg")).toBeUndefined();
     expect(hero(null)).toBeUndefined();
