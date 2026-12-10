@@ -406,7 +406,7 @@ export async function POST(request: NextRequest) {
           event_type: event.type,
           handler: "booking_code",
         });
-      } else if (aiAnswers < MAX_AI_ANSWERS_PER_WEBHOOK && aiAssistantEnabled() && event.source.type === "user" && replyToken && worthAnswering(rawText) && !isPaymentMessage(rawText, paymentKeywords)) {
+      } else if (aiAnswers < MAX_AI_ANSWERS_PER_WEBHOOK && aiAssistantEnabled() && event.source.type === "user" && replyToken && worthAnswering(rawText) && !isPaymentMessage(rawText, await paymentKeywords())) {
         // AI 客服：不是訂位代號、也不是付款回報的文字才交給 AI。它只回答，訂位仍走按鈕。
         aiAnswers += 1;
         const ctx = { userId, branchId: account.branchId };
