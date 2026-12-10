@@ -32,7 +32,7 @@ export type BookingStep =
   | { a: "mine" }
   | { a: "info" };
 
-type Room = { id: string; name: string; capacity: number; min_capacity?: number; price_weekday: number; price_weekend: number };
+type Room = { id: string; name: string; capacity: number; min_capacity?: number; price_weekday: number; price_weekend: number; image_url?: string | null };
 
 /** Postback data → step. `pickedDate` is LINE's datetimepicker result (`postback.params.date`). */
 export function parseBookingPostback(data: string, pickedDate?: string): BookingStep | null {
@@ -88,6 +88,16 @@ export function branchChoiceMessage(branches: { id: string; name: string }[]): L
   return text("請選擇分店：", branches.slice(0, 13).map((b) => postback(b.name.slice(0, 20), { a: "book", b: b.id })));
 }
 
+/**
+ * LINE shows only JPEG/PNG up to 1024 × 1024 px; room photos are phone originals (3024 × 4032). The site's own image
+ * resizer returns a 640 px wide copy in the source format, and its address is always well formed, so one bad
+ * photo address cannot make LINE reject the whole carousel.
+ */
+function linePhotoUrl(source?: string | null): string | null {
+  if (!source || !/^https:\/\/[^?#]+\.(?:jpe?g|png)(?:[?#]|$)/i.test(source)) return null;
+  return `${LINE_SITE_URL}/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`;
+}
+
 export function roomsMessage(branchName: string, rooms: Room[], dates: { min: string; max: string }): LineMessage {
   if (rooms.length === 0) return menuMessage(`${branchName}目前沒有開放線上訂位的包廂。`);
   return {
@@ -100,6 +110,7 @@ export function roomsMessage(branchName: string, rooms: Room[], dates: { min: st
           icon: "🛋️",
           title: room.name,
           subtitle: branchName,
+          imageUrl: linePhotoUrl(room.image_url),
           rows: [
             { label: "人數", value: room.min_capacity ? `${room.min_capacity}–${room.capacity} 人` : `最多 ${room.capacity} 人` },
             { label: "平日", value: `NT$${room.price_weekday}／小時` },
