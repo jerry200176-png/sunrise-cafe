@@ -199,3 +199,9 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 正式站 `/api/version` 與主分支在 2026-12-09 核對為 `d5d1670f5486ca563b99cad0c4d027aad052d607`。
 本次發布清單綁定唯讀診斷與回歸測試。管理端查核保留最新紀錄，也回傳台北當日主要排程的結果及客人訊息計數。
 沿用既有部署驗證及回退流程。LINE 收件裝置送達仍由 #471 追蹤。
+
+## LINE 聊天室訂位的包廂卡片放照片
+
+正式站 `/api/version` 與主分支在 2026-12-10 核對為 `c18a6c3de1005a377694d7a91f7a1ccd7a912109`。
+本次發布清單綁定 LINE 包廂卡片與回歸測試：卡片用既有的 `rooms.image_url` 顯示包廂照片，只放 https 的 JPEG／PNG。
+沒有資料庫變更。沿用既有部署驗證及回退流程。
