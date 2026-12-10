@@ -154,12 +154,12 @@ export async function bookingReply(step: BookingStep | null, ctx: Ctx): Promise<
   if (day.closed) return [dayFullMessage(room, step.d, dates, true)];
   const date = step.d;
   const slots = roomSlotsForDay(day, blocked as BlockedSlot[], room.id, date === dates.min);
-  const starts = (offset: number) => startsMessage(room, date, slots, offset) ?? dayFullMessage(room, date, dates, false);
+  const starts = (offset: number) => startsMessage(room, date, slots, offset, dates) ?? dayFullMessage(room, date, dates, false);
 
   if (step.a === "date") return [starts(step.o)];
-  if (step.a === "start") return [durationsMessage(room, step.d, step.t, slots) ?? starts(0)];
+  if (step.a === "start") return [durationsMessage(room, step.d, step.t, slots, dates) ?? starts(0)];
   if (!canSelectStart(slots, step.t, step.h)) {
     return [{ type: "text", text: "這個時段剛剛被訂走了，請重新選。" }, starts(0)];
   }
-  return [confirmMessage({ branch, room, date: step.d, start: step.t, hours: step.h, lineUserId: ctx.userId })];
+  return [confirmMessage({ branch, room, date: step.d, start: step.t, hours: step.h, lineUserId: ctx.userId, dates })];
 }

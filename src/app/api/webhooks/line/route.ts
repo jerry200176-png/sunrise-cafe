@@ -19,7 +19,7 @@ import {
   parseLineBindPayload,
   phonesMatchReservation,
 } from "@/lib/line-bind";
-import {
+import { showLineLoading,
   replyLineFlexMessage,
   replyLineMessages,
   replyLineTextMessage,
@@ -316,7 +316,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const paymentKeywords = await fetchPaymentKeywords();
+  // Read once, and only when a message needs it: a booking button press does not wait for this.
+  let keywords: Promise<string[]> | undefined;
+  const paymentKeywords = () => (keywords ??= fetchPaymentKeywords());
 
   const events = payload.events ?? [];
   let aiAnswers = 0;
@@ -345,10 +347,11 @@ export async function POST(request: NextRequest) {
     // 聊天室訂位：按鈕（postback）走訂位流程。只回覆，不推播。
     if (event.type === "postback" && event.source.type === "user" && replyToken) {
       try {
-        const messages = await bookingReply(
-          parseBookingPostback(event.postback?.data ?? "", event.postback?.params?.date),
-          { userId, branchId: account.branchId }
-        );
+        // The guest sees LINE's loading animation at once, so a slow answer does not look like a dead button.
+        const [messages] = await Promise.all([
+          bookingReply(parseBookingPostback(event.postback?.data ?? "", event.postback?.params?.date), { userId, branchId: account.branchId }),
+          showLineLoading(userId, account.token),
+        ]);
         await replyLineMessages(replyToken, messages, account.token);
         logOps("webhook", "webhook.event_handled", { route: "line", event_type: event.type, handler: "booking_chat" });
       } catch (err) {
@@ -366,7 +369,7 @@ export async function POST(request: NextRequest) {
       if (msgType === "image") {
         const messageId = event.message?.id;
         const payloadText = messageId ? buildLineImagePayload(messageId) : PAYMENT_IMAGE_PAYLOAD;
-        await handlePaymentReport(userId, payloadText, "line_image", replyToken, paymentKeywords, account);
+        await handlePaymentReport(userId, payloadText, "line_image", replyToken, await paymentKeywords(), account);
         logOps("webhook", "webhook.event_handled", {
           route: "line",
           msg_type: "image",
@@ -411,7 +414,7 @@ export async function POST(request: NextRequest) {
         await replyLineMessages(replyToken, [menuMessage(answer.text)], account.token);
         logOps("webhook", "webhook.event_handled", { route: "line", msg_type: "text", event_type: event.type, handler: "ai_assistant", outcome: answer.outcome });
       } else {
-        await handlePaymentReport(userId, rawText, "line_text", replyToken, paymentKeywords, account);
+        await handlePaymentReport(userId, rawText, "line_text", replyToken, await paymentKeywords(), account);
         logOps("webhook", "webhook.event_handled", {
           route: "line",
           msg_type: "text",
