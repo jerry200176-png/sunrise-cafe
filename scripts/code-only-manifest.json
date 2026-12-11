@@ -1,8 +1,7 @@
 {
-  "baseline": "650e8d571da0249fe512974b157fa6732b2cc9bc",
+  "baseline": "e01ddbe41f8d47680792c250368418027e8c98fe",
   "approved_files": {
     "docs/plans/2026-11-add-items-idempotency.md": "863f20dbe2a0d28c21a9228fea8fb7775517c014",
-    "scripts/production-migration-plan.json": "6adb1e72ed847ea24865bcfa06ccacf9da62a36f",
     "src/app/admin/reservation-orders/[id]/page.test.tsx": "739f1460ee342b601eef24a2f97ea9d37542a765",
     "src/app/admin/reservation-orders/[id]/page.tsx": "9745d82fe1b48834fea0e2a6ece206fd5df4fc96",
     "src/app/api/admin/reservation-orders/[id]/route.test.ts": "1b8eebcf676da541a67cba72b0658ebd2a94c0e5",
@@ -11,10 +10,7 @@
     "src/components/admin/OrderAddRecovery.tsx": "c5e511e2639e58f222537428a1b6fb1a6aed6beb",
     "src/components/admin/RoomCheckoutPanel.test.tsx": "c372c8df8f6877a7ecda3e015b4c6569df143da3",
     "src/components/admin/RoomCheckoutPanel.tsx": "aebb9495c145a81e527a0d4635511c55f5fa9f9f",
-    "src/lib/production-migration-plan.test.ts": "0b391167d044494f8a7f0cbe7ece9982741abc77",
     "src/lib/use-order-add-recovery.test.tsx": "e4918c68d4da9ba7f159eb4379bcb38d9bc16234",
-    "src/lib/use-order-add-recovery.ts": "9becf421d9d5e5ef17c61535f01d47f58ebaadf9",
-    "supabase/migration-reservation-order-add-items-idempotency.sql": "51518fd086cc6029892c2537ba6b54d0bd354b1f",
-    "supabase/rollback-reservation-order-add-items-idempotency.sql": "8e3b8274adeac02ca09e0e18f1fef2b2df560ee7"
+    "src/lib/use-order-add-recovery.ts": "9becf421d9d5e5ef17c61535f01d47f58ebaadf9"
   }
 }

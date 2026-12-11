@@ -31,6 +31,6 @@
     ,{ "version": "20261009-menu-option-sets", "file": "migration-menu-option-sets.sql", "runner": "scripts/apply-migration-menu-option-sets.mjs", "phase": "predeploy", "sql_class": "grandfathered" }
     ,{ "version": "20261011-no-show-advice", "file": "migration-no-show-advice.sql", "runner": "scripts/apply-migration-no-show-advice.mjs", "phase": "predeploy", "sql_class": "grandfathered" },
     { "version": "20261014-reservation-settlements", "file": "migration-reservation-settlements.sql", "runner": "scripts/apply-migration-reservation-settlements.mjs", "phase": "postdeploy", "sql_class": "founder_approved", "approval": "Founder chat 2026-10-21 「2 同意」 (F1: run after closing, back up first); runner gates: sha256 pin, UTC 15:30-18:30 window, PR #475 encrypted backup in the same job" },
-    { "version": "20261031-reservation-order-add-items-idempotency", "file": "migration-reservation-order-add-items-idempotency.sql", "execution": "manual_sql_editor", "sql_class": "founder_approved", "approval": "#441 Founder GO 2026-12-11", "sha256": "e667bd204cc2038114b291da62764c3d498f40f310c518dee626f829ead80d97" }
+    { "version": "20261031-reservation-order-add-items-idempotency", "file": "migration-reservation-order-add-items-idempotency.sql", "execution": "manual_sql_editor", "sql_class": "founder_approved", "approval": "#441 Founder GO 2026-12-11; applied once via the dispatch-only .github/workflows/apply-migration-add-items-idempotency.yml", "sha256": "e667bd204cc2038114b291da62764c3d498f40f310c518dee626f829ead80d97" }
   ]
 }
