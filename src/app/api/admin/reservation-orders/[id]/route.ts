@@ -202,7 +202,8 @@ export async function POST(request: NextRequest, { params }: Params) {
       const hash = createHash("sha256").update(JSON.stringify(items)).digest("hex");
       const previous = await db.from("reservation_order_add_requests").select("payload_hash,state")
         .eq("reservation_id", id).eq("request_key", key).maybeSingle();
-      if (previous.error) return NextResponse.json({ error: "無法確認加點狀態，請勿重複加點；請稍後以原請求重試" }, { status: 503 });
+      // The lookup runs before any write for this request, so a failure here wrote nothing.
+      if (previous.error) return NextResponse.json({ error: "暫時無法加點，請稍後再試", add_outcome: "not_attempted" }, { status: 409 });
       if (previous.data) {
         if (previous.data.state === "canceled") return NextResponse.json({ error: "此筆加點已取消，請重新選擇餐點", add_outcome: "not_attempted" }, { status: 409 });
         if (previous.data.payload_hash !== hash) return NextResponse.json({ error: "加點識別碼與餐點內容不一致，請先確認訂單", add_outcome: "not_attempted" }, { status: 409 });
@@ -361,6 +362,11 @@ export async function POST(request: NextRequest, { params }: Params) {
           if (message.includes("add_request_canceled")) return NextResponse.json({ error: "此筆加點已取消，請重新選擇餐點", add_outcome: "not_attempted" }, { status: 409 });
           if (message.includes("add_request_key_mismatch")) return NextResponse.json({ error: "加點識別碼與餐點內容不一致，請先確認訂單", add_outcome: "not_attempted" }, { status: 409 });
           if (message.includes("order_cannot_add")) return NextResponse.json({ error: "訂單狀態已變更，請先確認是否已結帳", add_outcome: "not_attempted" }, { status: 409 });
+          // Deterministic database rejections: the RPC transaction rolled back, nothing was written.
+          if (/invalid_add_(items|request)|reservation_not_found|order_not_found/.test(message)
+            || ["22023", "22P02", "23502", "23503", "23514"].includes(String(result.error.code ?? ""))) {
+            return NextResponse.json({ error: "餐點資料不正確，請確認後再試", add_outcome: "not_attempted" }, { status: 409 });
+          }
           return NextResponse.json({ error: "無法確認加點狀態，請勿重複加點；請稍後以原請求重試" }, { status: 503 });
         }
         if (!result.data || result.data.committed !== true) {

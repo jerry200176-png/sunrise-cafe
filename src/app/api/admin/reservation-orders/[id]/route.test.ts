@@ -236,7 +236,9 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
       expect((await post({ action: "add_items", items: body.items })).status).toBe(400);
       const base = mocks.respond;
       mocks.respond = (call) => call.table === "reservation_order_add_requests" ? { data: null, error: { code: "PGRST205" } } : base(call);
-      expect((await post(body)).status).toBe(503);
+      const response = await post(body);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual(expect.objectContaining({ add_outcome: "not_attempted" }));
       expect(rpcCalls()).toHaveLength(0);
     });
 
@@ -316,6 +318,16 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
 
     it.each(["add_request_canceled", "add_request_key_mismatch", "order_cannot_add"])("marks the rolled-back %s rejection as not attempted", async (code) => {
       mocks.rpc.mockResolvedValue({ data: null, error: { message: code } });
+      const response = await post(body);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual(expect.objectContaining({ add_outcome: "not_attempted" }));
+    });
+
+    it.each([
+      { message: "invalid_add_items" }, { message: "reservation_not_found" }, { message: "order_not_found" },
+      { code: "23503", message: "insert or update violates foreign key constraint" },
+    ])("marks the deterministic rejection %o as not attempted", async (error) => {
+      mocks.rpc.mockResolvedValue({ data: null, error });
       const response = await post(body);
       expect(response.status).toBe(409);
       expect(await response.json()).toEqual(expect.objectContaining({ add_outcome: "not_attempted" }));
