@@ -1,0 +1,159 @@
+# One-time, manually dispatched apply of the Founder-approved #441 SQL (F1 GO 2026-12-11).
+# Order: confirm -> sha256 pin -> objects absent -> encrypted backup -> upload verified
+# -> apply in one transaction -> catalog must match exactly. Any failure stops the job.
+# Never runs on push. Rollback: supabase/rollback-reservation-order-add-items-idempotency.sql.
+
+name: Apply add-items idempotency migration (#441)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type APPLY_ADD_ITEMS_IDEMPOTENCY to run the single approved migration"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-add-items-idempotency-production
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Back up, apply and verify #441 migration
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 20
+    env:
+      SQL_FILE: supabase/migration-reservation-order-add-items-idempotency.sql
+      SQL_SHA256: e667bd204cc2038114b291da62764c3d498f40f310c518dee626f829ead80d97
+      # Public encryption recipient is mandatory; no plaintext artifact fallback.
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Require exact confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[ "$CONFIRM" = "APPLY_ADD_ITEMS_IDEMPOTENCY" ] || { echo "::error::confirmation text mismatch: nothing runs"; exit 1; }'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Verify the approved SQL is byte-identical
+        run: echo "$SQL_SHA256  $SQL_FILE" | sha256sum -c --strict -
+
+      - name: Verify production runs main before mutation
+        env:
+          PRODUCTION_URL: https://sunrise-cafe-six.vercel.app
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ACTUAL=$(curl -fsS "$PRODUCTION_URL/api/version" | jq -r '.commit // empty')
+          echo "Expected main: $EXPECTED_SHA"
+          echo "Production: $ACTUAL"
+          [ "$ACTUAL" = "$EXPECTED_SHA" ]
+
+      - name: Require backup encryption recipient
+        run: '[ -n "${BACKUP_AGE_RECIPIENT//[[:space:]]/}" ] || { echo "::error::backup encryption recipient missing: migration will not run"; exit 1; }'
+      - name: Install age
+        run: sudo apt-get install -y -qq --no-install-recommends age
+      - name: Resolve database URL
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f .env.vercel.prod' EXIT
+          source scripts/resolve-db-url.sh
+          [ -n "${SUPABASE_DB_URL:-}" ] || { echo "::error::no database URL available: migration will not run"; exit 1; }
+          echo "::add-mask::$SUPABASE_DB_URL"
+          echo "SUPABASE_DB_URL=$SUPABASE_DB_URL" >>"$GITHUB_ENV"
+
+      - name: Refuse if any of the 7 objects already exists
+        run: |
+          set -euo pipefail
+          FOUND=$(docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -A -t -v ON_ERROR_STOP=1 --no-password' <<'SQL'
+          SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                   WHERE n.nspname = 'public' AND c.relname = 'reservation_order_add_requests')
+               + (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                   WHERE n.nspname = 'public' AND p.proname IN ('add_reservation_order_items_once', 'cancel_reservation_order_add',
+                         'derive_reservation_order_status', 'refresh_reservation_order_status_after_item'))
+               + (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal
+                   AND t.tgname IN ('trg_derive_reservation_order_status', 'trg_refresh_reservation_order_status_after_item'));
+          SQL
+          )
+          [ "$FOUND" = "0" ] || { echo "::error::$FOUND of the 7 objects already exist: review the catalog, nothing applied"; exit 1; }
+
+      - name: Pre-migration backup
+        id: backup
+        run: bash scripts/pre-migration-backup.sh add-items-idempotency
+      - name: Validate backup files before upload
+        env:
+          BACKUP_FILE: ${{ steps.backup.outputs.artifact_path }}
+          MANIFEST_FILE: ${{ steps.backup.outputs.manifest_path }}
+        run: |
+          set -euo pipefail
+          [[ "$BACKUP_FILE" == *.dump.age && -s "$BACKUP_FILE" && -s "$MANIFEST_FILE" ]] || { echo "::error::encrypted backup or manifest missing"; exit 1; }
+      - name: Upload encrypted backup
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: true
+          name: db-backup-add-items-idempotency-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.backup.outputs.artifact_path }}
+            ${{ steps.backup.outputs.manifest_path }}
+          retention-days: 3
+          if-no-files-found: error
+      - name: Verify backup upload completed
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: bash scripts/verify-backup-upload.sh
+
+      - name: Apply the approved SQL in one transaction
+        run: |
+          set -euo pipefail
+          # The file holds its own BEGIN/COMMIT; ON_ERROR_STOP rolls back on the first error.
+          docker run --rm -i -e SUPABASE_DB_URL -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' postgres:17 \
+            sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --no-password' <"$SQL_FILE"
+
+      - name: Verify the catalog matches exactly
+        run: |
+          set -euo pipefail
+          ACTUAL=$(docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -A -t -F "|" -v ON_ERROR_STOP=1 --no-password' <<'SQL'
+          SELECT 'table', c.relname, 'rls=' || c.relrowsecurity
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = 'reservation_order_add_requests'
+          UNION ALL
+          SELECT 'function', p.proname, 'secdef=' || p.prosecdef
+                 || ' anon=' || has_function_privilege('anon', p.oid, 'EXECUTE')
+                 || ' auth=' || has_function_privilege('authenticated', p.oid, 'EXECUTE')
+                 || CASE WHEN p.proname IN ('add_reservation_order_items_once', 'cancel_reservation_order_add')
+                         THEN ' service=' || has_function_privilege('service_role', p.oid, 'EXECUTE') ELSE '' END
+            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+           WHERE n.nspname = 'public' AND p.proname IN ('add_reservation_order_items_once', 'cancel_reservation_order_add',
+                 'derive_reservation_order_status', 'refresh_reservation_order_status_after_item')
+          UNION ALL
+          SELECT 'trigger', t.tgname, c.relname || ' enabled=' || t.tgenabled
+            FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+           WHERE NOT t.tgisinternal AND t.tgname IN ('trg_derive_reservation_order_status', 'trg_refresh_reservation_order_status_after_item')
+          ORDER BY 1, 2;
+          SQL
+          )
+          EXPECTED='function|add_reservation_order_items_once|secdef=false anon=false auth=false service=true
+          function|cancel_reservation_order_add|secdef=false anon=false auth=false service=true
+          function|derive_reservation_order_status|secdef=true anon=false auth=false
+          function|refresh_reservation_order_status_after_item|secdef=true anon=false auth=false
+          table|reservation_order_add_requests|rls=true
+          trigger|trg_derive_reservation_order_status|orders enabled=O
+          trigger|trg_refresh_reservation_order_status_after_item|order_items enabled=O'
+          EXPECTED=$(printf '%s\n' "$EXPECTED" | sed 's/^ *//')
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::catalog does not match the 7 expected objects (the SQL committed; investigate before any rollback)"
+            diff <(printf '%s\n' "$EXPECTED") <(printf '%s\n' "$ACTUAL") || true
+            exit 1
+          fi
+          echo "catalog verified: 7 objects as expected"
