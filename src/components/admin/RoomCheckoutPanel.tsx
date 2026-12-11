@@ -11,7 +11,8 @@ import type { MenuCategory, MenuItem, Order, OrderItem } from "@/types";
 import { EXTEND_STEPS_MINUTES, addMinutes, foodStillOwed, newEndProblem, overtimeSettledEnd, resolveClockNear, type CheckoutBill } from "@/lib/room-checkout";
 import { fmtClock, minutesText } from "@/components/admin/RoomFloor3D";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/room-settlement";
-import { readAddItemsOutcome } from "@/lib/add-items-outcome";
+import { useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
+import { OrderAddRecovery } from "@/components/admin/OrderAddRecovery";
 import { useAddOutcomeWarning } from "@/lib/use-add-outcome-warning";
 import { AddOutcomeWarning } from "@/components/admin/AddOutcomeWarning";
 import { useTabAddWarning } from "@/lib/use-tab-add-warning";
@@ -99,6 +100,9 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
   const api = `/api/admin/reservation-orders/${encodeURIComponent(reservationId)}`;
   const addWarning = useAddOutcomeWarning(reservationId);
   const tabWarning = useTabAddWarning();
+  const recovery = useOrderAddRecovery(reservationId);
+  // An add whose result is unknown keeps its key; no new add until it is checked or safely canceled.
+  const addBlocked = !recovery.ready || Boolean(recovery.storageError) || recovery.pending.length > 0;
   const mounted = useRef(false);
   const identity = useRef({ value: reservationId, branch: branchId, generation: 0 });
   if (identity.current.value !== reservationId || identity.current.branch !== branchId) {
@@ -164,6 +168,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     const operationGeneration = identity.current.generation;
     let tabOperation: ReturnType<typeof tabWarning.begin> = null;
     if (action === "add_items") {
+      if (addBlocked) return false;
       const tabMessage = tabWarning.confirmationMessage();
       if (!addWarning.confirmBeforeAdd(reservationId, tabMessage)) return false;
       tabOperation = tabWarning.begin();
@@ -175,11 +180,9 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     const gen = ++requestGen.current;
     let committed = false;
     try {
-      const response = await (action === "add_items" ? fetchWithTimeout : fetch)(requested, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...extra }) });
       let data: Record<string, unknown>;
       if (action === "add_items") {
-        const outcome = await readAddItemsOutcome(response);
+        const outcome = await recovery.begin(extra.items as DraftItemInput[]);
         if (outcome.kind !== "committed") {
           tabWarning.mark(tabOperation, outcome.kind);
           if (outcome.kind === "unknown") addWarning.mark(reservationId, "unknown");
@@ -190,6 +193,8 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
         tabWarning.mark(tabOperation, "committed");
         data = outcome.data;
       } else {
+        const response = await fetch(requested, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, ...extra }) });
         data = await response.json();
         if (!response.ok) throw new Error(friendlyMessage(typeof data.error === "string" ? data.error : undefined, response.status));
       }
@@ -219,6 +224,22 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
       if (currentApi.current === requested) setError(detail);
       return false;
     }
+    finally { mutationInFlight.current = false; setBusy(false); }
+  }
+
+  async function resolveAdd(record: PendingOrderAdd, cancel: boolean) {
+    if (mutationInFlight.current) return;
+    if (cancel && !window.confirm("若這筆加點尚未完成，系統會阻止原請求繼續寫入；若已完成，系統會顯示已完成，請先核對訂單。確定繼續？")) return;
+    mutationInFlight.current = true;
+    const requested = api;
+    setBusy(true); setError("");
+    try {
+      const state = await (cancel ? recovery.cancel(record) : recovery.check(record));
+      if (currentApi.current !== requested) { onChanged(); return; }
+      if (state === "committed") setPicking(null);
+      await load().catch(() => undefined);
+      onChanged();
+    } catch (cause) { if (currentApi.current === requested) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
     finally { mutationInFlight.current = false; setBusy(false); }
   }
 
@@ -282,6 +303,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
           }).catch((cause) => setError(thrownMessage(cause)));
         }} />
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+        {view && <OrderAddRecovery pending={recovery.pending} storageError={recovery.storageError} busy={busy} onCheck={(record) => void resolveAdd(record, false)} onCancel={(record) => void resolveAdd(record, true)} />}
         {!view && loadFailed && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <p>{loadFailed}</p>
           <button type="button" onClick={firstLoad} className="mt-3 h-11 rounded-xl bg-ink px-4 font-semibold text-paper">重試</button>
@@ -363,16 +385,16 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
             </div> : menuState === "loading" ? <p className="text-sm text-ink-faint">菜單載入中…</p>
             : menu.length === 0 ? <p className="text-sm text-ink-faint">這間分店還沒有可以點的品項，請先到「菜單」新增。</p>
             : picking ? <div className="rounded-xl bg-paper-deep/60 p-3">
-              <MenuPicker items={menu.filter((item) => item.id === picking[0]?.menu_item_id)} value={picking} onChange={setPicking} disabled={busy} />
+              <MenuPicker items={menu.filter((item) => item.id === picking[0]?.menu_item_id)} value={picking} onChange={setPicking} disabled={busy || addBlocked} />
               {selectionProblem(menu, picking) && <p role="alert" className="mt-2 text-sm text-rose-700">{selectionProblem(menu, picking)}</p>}
               <div className="mt-3 flex gap-2">
-                <button type="button" disabled={busy || picking.length !== 1 || Boolean(selectionProblem(menu, picking))}
+                <button type="button" disabled={busy || addBlocked || picking.length !== 1 || Boolean(selectionProblem(menu, picking))}
                   onClick={async () => { if (await act("add_items", { items: picking })) setPicking(null); }}
                   className="h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40">{busy ? "送出中…" : "加入"}</button>
                 <button type="button" disabled={busy} onClick={() => setPicking(null)} className="h-11 rounded-xl border border-ink/15 px-4 text-sm disabled:opacity-50">取消</button>
               </div>
             </div> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {shown.map((item) => <button key={item.id} type="button" disabled={busy} onClick={() => tapItem(item)}
+              {shown.map((item) => <button key={item.id} type="button" disabled={busy || addBlocked} onClick={() => tapItem(item)}
                 className="flex min-h-[64px] flex-col justify-between rounded-xl border border-ink/10 bg-white px-3 py-2 text-left transition-[border-color,transform] duration-150 hover:border-caramel active:scale-[0.97] disabled:opacity-50">
                 <span className="line-clamp-2 text-sm font-medium">{item.name}</span>
                 <span className="text-xs text-caramel-deep">{money(Number(item.price))}{item.options?.length ? " · 可選口味" : ""}</span>
