@@ -1,11 +1,10 @@
 {
-  "baseline": "805899d71b72da28a800e7dc353d8abdefbb27b4",
+  "baseline": "650e8d571da0249fe512974b157fa6732b2cc9bc",
   "approved_files": {
-    "src/app/api/webhooks/line/route.test.ts": "fdd862a778c95db508b051f17b32679683125ac7",
-    "src/app/api/webhooks/line/route.ts": "91a429aa900f15db226fe6416b4f570a227656ab",
-    "src/lib/line-booking-chat.ts": "fdaa693e7f682a12c0b1b61b79699c7e04ca5868",
-    "src/lib/line-booking-menu.test.ts": "3d39c44394b30b0bd6bf421993606526aae179a6",
-    "src/lib/line-booking-menu.ts": "82daeaef8e09932d7dd2c25a3a4cd5218520194b",
-    "src/lib/line.ts": "c686d13f9c009feef96de1e62bc63ac215c28323"
+    ".github/workflows/apply-migration-add-items-idempotency.yml": "007fc87911566689bdc0a61c8b6c8514c296f2eb",
+    "scripts/production-migration-plan.json": "4478a232c5ba3790d878707d4363d9cb4e0195ba",
+    "src/lib/production-migration-plan.test.ts": "5f53360e829e1f49476e88490065a8fffe60ac60",
+    "supabase/migration-reservation-order-add-items-idempotency.sql": "51518fd086cc6029892c2537ba6b54d0bd354b1f",
+    "supabase/rollback-reservation-order-add-items-idempotency.sql": "8e3b8274adeac02ca09e0e18f1fef2b2df560ee7"
   }
 }

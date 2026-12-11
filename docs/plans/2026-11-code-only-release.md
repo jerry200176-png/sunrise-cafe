@@ -211,3 +211,9 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 正式站 `/api/version` 與主分支在 2026-12-10 核對為 `805899d71b72da28a800e7dc353d8abdefbb27b4`。
 本次發布清單綁定 LINE 訂位選單、訂位回覆、LINE webhook 路由、LINE 傳送模組與回歸測試：每一步多了「改開始時間／換一天／改時長／換包廂」按鈕；
 按訂位按鈕時不再先讀付款關鍵字，並顯示 LINE 內建的讀取動畫。沒有資料庫變更。沿用既有部署驗證及回退流程。
+
+## #441 加點 SQL 的一次性套用 workflow
+
+正式站 `/api/version` 與主分支在 2026-12-11 核對為 `650e8d571da0249fe512974b157fa6732b2cc9bc`。
+本次發布清單綁定 `apply-migration-add-items-idempotency.yml`（只能手動 dispatch、需輸入確認字）、#441 的 SQL 與回退檔、migration plan 登記與 sha256 測試。
+發布本身不執行 SQL，也不改 app 行為；SQL 由操作者 dispatch 該 workflow 套用（先加密備份），之後才合併 app PR #646。
