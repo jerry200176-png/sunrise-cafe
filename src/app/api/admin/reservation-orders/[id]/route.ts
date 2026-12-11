@@ -348,7 +348,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       if (order.paid_at) return NextResponse.json({ error: "已結帳，不能修改餐點", ...(body.action === "add_items" ? { add_outcome: "not_attempted" } : {}) }, { status: 409 });
       const input = body.action === "add_items" ? addRequest?.items : body.item ? [body.item] : null;
       if (!input?.length) return NextResponse.json({ error: "缺少餐點", ...(body.action === "add_items" ? { add_outcome: "not_attempted" } : {}) }, { status: 400 });
-      const snapshots = await validateAndSnapshotItems(auth.reservation!, input, false);
+      let snapshots: Awaited<ReturnType<typeof validateAndSnapshotItems>>;
+      try { snapshots = await validateAndSnapshotItems(auth.reservation!, input, false); }
+      catch (error) {
+        // Fails before any write, so an add is definitely not attempted: the screen must not hold the key (#441 review).
+        if (body.action !== "add_items") throw error;
+        const message = error instanceof Error ? error.message : "餐點資料不正確，請確認後再試";
+        return NextResponse.json({ error: message, add_outcome: "not_attempted" }, { status: 409 });
+      }
       const changes = snapshots.map((snapshot) => ({ menu_item_id: snapshot.source_menu_item_id, item_name: snapshot.item_name_snapshot,
         quantity: snapshot.quantity, unit_price: snapshot.unit_price_snapshot,
         selected_options: snapshot.selected_options_snapshot, special_notes: snapshot.special_notes }));

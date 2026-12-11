@@ -230,6 +230,7 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
       const response = await post(body);
       expect(response.status).toBe(409);
       expect(rpcCalls()).toHaveLength(0);
+      expect(await response.json()).toEqual(expect.objectContaining({ add_outcome: "not_attempted" }));
     });
 
     it("requires a stable request key and fails closed when the ledger is unavailable", async () => {
