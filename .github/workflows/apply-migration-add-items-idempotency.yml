@@ -1,7 +1,8 @@
 # One-time, manually dispatched apply of the Founder-approved #441 SQL (F1 GO 2026-12-11).
 # Order: confirm -> sha256 pin -> objects absent -> encrypted backup -> upload verified
-# -> apply in one transaction -> catalog must match exactly. Any failure stops the job.
-# Never runs on push. Rollback: supabase/rollback-reservation-order-add-items-idempotency.sql.
+# -> apply in one transaction -> catalog must match exactly. Any failure stops the job;
+# the catalog check also runs after a failed apply (a lost COMMIT ack must still be checked).
+# Never runs on push; only from main, at the exact dispatched SHA. Rollback: supabase/rollback-reservation-order-add-items-idempotency.sql.
 
 name: Apply add-items idempotency migration (#441)
 
@@ -23,6 +24,7 @@ concurrency:
 jobs:
   apply:
     name: Back up, apply and verify #441 migration
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: Production
     timeout-minutes: 20
@@ -39,7 +41,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Verify the approved SQL is byte-identical
         run: echo "$SQL_SHA256  $SQL_FILE" | sha256sum -c --strict -
@@ -68,10 +70,13 @@ jobs:
           trap 'rm -f .env.vercel.prod' EXIT
           source scripts/resolve-db-url.sh
           [ -n "${SUPABASE_DB_URL:-}" ] || { echo "::error::no database URL available: migration will not run"; exit 1; }
+          # Session-level SETs and the file's BEGIN/COMMIT need one backend: refuse the transaction pooler.
+          case "$SUPABASE_DB_URL" in *:6543/*|*:6543) echo "::error::database URL is the transaction pooler (6543): use the direct or session-pooler URL"; exit 1;; esac
           echo "::add-mask::$SUPABASE_DB_URL"
           echo "SUPABASE_DB_URL=$SUPABASE_DB_URL" >>"$GITHUB_ENV"
 
       - name: Refuse if any of the 7 objects already exists
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           FOUND=$(docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -A -t -v ON_ERROR_STOP=1 --no-password' <<'SQL'
@@ -88,6 +93,7 @@ jobs:
 
       - name: Pre-migration backup
         id: backup
+        timeout-minutes: 10
         run: bash scripts/pre-migration-backup.sh add-items-idempotency
       - name: Validate backup files before upload
         env:
@@ -114,17 +120,29 @@ jobs:
         run: bash scripts/verify-backup-upload.sh
 
       - name: Apply the approved SQL in one transaction
+        id: apply
+        timeout-minutes: 5
         run: |
           set -euo pipefail
-          # The file holds its own BEGIN/COMMIT; ON_ERROR_STOP rolls back on the first error.
-          docker run --rm -i -e SUPABASE_DB_URL -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' postgres:17 \
-            sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --no-password' <"$SQL_FILE"
+          # One session: timeouts first, then the file's own BEGIN/COMMIT; ON_ERROR_STOP rolls back on the first error.
+          { printf "SET lock_timeout = '5s';\nSET statement_timeout = '120s';\n"; cat "$SQL_FILE"; } |
+            docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --no-password'
 
       - name: Verify the catalog matches exactly
+        if: ${{ always() && (steps.apply.outcome == 'success' || steps.apply.outcome == 'failure') }}
+        timeout-minutes: 5
         run: |
           set -euo pipefail
+          # search_path = pg_catalog makes every public name print schema-qualified.
           ACTUAL=$(docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -A -t -F "|" -v ON_ERROR_STOP=1 --no-password' <<'SQL'
-          SELECT 'table', c.relname, 'rls=' || c.relrowsecurity
+          SET statement_timeout = '60s';
+          SET search_path = pg_catalog;
+          WITH roles(r) AS (VALUES ('anon'), ('authenticated'), ('service_role')),
+               privs(p) AS (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'))
+          SELECT 'table', c.relname, 'rls=' || c.relrowsecurity || ' ' ||
+                 (SELECT string_agg(roles.r || '=' || coalesce((SELECT string_agg(privs.p, ',' ORDER BY privs.p) FROM privs
+                                                                  WHERE has_table_privilege(roles.r, c.oid, privs.p)), 'none'), ' ' ORDER BY roles.r)
+                    FROM roles)
             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
            WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = 'reservation_order_add_requests'
           UNION ALL
@@ -137,8 +155,8 @@ jobs:
            WHERE n.nspname = 'public' AND p.proname IN ('add_reservation_order_items_once', 'cancel_reservation_order_add',
                  'derive_reservation_order_status', 'refresh_reservation_order_status_after_item')
           UNION ALL
-          SELECT 'trigger', t.tgname, c.relname || ' enabled=' || t.tgenabled
-            FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+          SELECT 'trigger', t.tgname, t.tgfoid::regproc || ' enabled=' || t.tgenabled || ' ' || pg_get_triggerdef(t.oid)
+            FROM pg_trigger t
            WHERE NOT t.tgisinternal AND t.tgname IN ('trg_derive_reservation_order_status', 'trg_refresh_reservation_order_status_after_item')
           ORDER BY 1, 2;
           SQL
@@ -147,12 +165,12 @@ jobs:
           function|cancel_reservation_order_add|secdef=false anon=false auth=false service=true
           function|derive_reservation_order_status|secdef=true anon=false auth=false
           function|refresh_reservation_order_status_after_item|secdef=true anon=false auth=false
-          table|reservation_order_add_requests|rls=true
-          trigger|trg_derive_reservation_order_status|orders enabled=O
-          trigger|trg_refresh_reservation_order_status_after_item|order_items enabled=O'
+          table|reservation_order_add_requests|rls=true anon=none authenticated=none service_role=INSERT,SELECT
+          trigger|trg_derive_reservation_order_status|public.derive_reservation_order_status enabled=O CREATE TRIGGER trg_derive_reservation_order_status BEFORE UPDATE OF status, paid_at ON public.orders FOR EACH ROW EXECUTE FUNCTION public.derive_reservation_order_status()
+          trigger|trg_refresh_reservation_order_status_after_item|public.refresh_reservation_order_status_after_item enabled=O CREATE TRIGGER trg_refresh_reservation_order_status_after_item AFTER INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.refresh_reservation_order_status_after_item()'
           EXPECTED=$(printf '%s\n' "$EXPECTED" | sed 's/^ *//')
           if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::catalog does not match the 7 expected objects (the SQL committed; investigate before any rollback)"
+            echo "::error::catalog does not match the 7 expected objects; check whether the transaction committed before any rollback"
             diff <(printf '%s\n' "$EXPECTED") <(printf '%s\n' "$ACTUAL") || true
             exit 1
           fi

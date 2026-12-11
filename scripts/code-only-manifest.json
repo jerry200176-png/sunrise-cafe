@@ -1,7 +1,7 @@
 {
   "baseline": "650e8d571da0249fe512974b157fa6732b2cc9bc",
   "approved_files": {
-    ".github/workflows/apply-migration-add-items-idempotency.yml": "361ac12792dc78f4232a4c8f50f02b926b4fd427",
+    ".github/workflows/apply-migration-add-items-idempotency.yml": "007fc87911566689bdc0a61c8b6c8514c296f2eb",
     "scripts/production-migration-plan.json": "4478a232c5ba3790d878707d4363d9cb4e0195ba",
     "src/lib/production-migration-plan.test.ts": "5f53360e829e1f49476e88490065a8fffe60ac60",
     "supabase/migration-reservation-order-add-items-idempotency.sql": "51518fd086cc6029892c2537ba6b54d0bd354b1f",
