@@ -16,7 +16,7 @@
 - 原分支的 Docker／PostgREST 研究腳本（`tests/*.py|*.sh|*.sql|*.cjs|*.mjs`）與 F1 分類文件沒有接進 CI，未搬入；需要時從 `5995ff4` 取用。
 
 ## 未執行 migration 的影響與回退
-SQL 原檔 `supabase/migrations/20261031173613_reservation_order_add_items_idempotency.sql` 尚未加入正式 migration plan，也沒有在 production 執行。其 SHA-256 請以執行前重新計算並與審查版本核對。現有 additive linter 擋 REVOKE、CREATE OR REPLACE、函式內 UPDATE 及 GRANT EXECUTE；不得修改 gate、冒用 grandfathered 或假造批准。先上 app 而無 schema 會拒絕加點，新版其他操作也依賴觸發器更新狀態，不能直接部署。
+SQL 原檔改放 `supabase/migration-reservation-order-add-items-idempotency.sql`（內容不變，SHA-256 `e667bd20…0d97`），已登記在 `scripts/production-migration-plan.json`：`execution: manual_sql_editor`、`sql_class: founder_approved`、approval「#441 Founder GO 2026-12-11」、sha256 由 `production-migration-plan.test.ts` 釘住。由操作者在 Supabase SQL Editor 執行，不走自動 runner。回退檔：`supabase/rollback-reservation-order-add-items-idempotency.sql`。先上 app 而無 schema 會拒絕加點，新版其他操作也依賴觸發器更新狀態，不能直接部署。
 
 | SQL 動作 | 影響 | 回退原則 |
 | --- | --- | --- |

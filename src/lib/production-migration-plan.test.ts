@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { VERIFIERS } from "../../scripts/lib/historical-verifiers.mjs";
 import { join } from "node:path";
@@ -59,6 +60,14 @@ describe("explicit production migration plan", () => {
     expect(plan.entries.find((entry) => entry.version === "20260914-bank-transfer-reports")?.phase).toBe(
       "predeploy"
     );
+  });
+
+  it("keeps every pinned SQL file byte-identical to its approved sha256", () => {
+    for (const entry of plan.entries as Array<{ file: string; sha256?: string }>) {
+      if (!entry.sha256) continue;
+      const digest = createHash("sha256").update(readFileSync(join(root, "supabase", entry.file))).digest("hex");
+      expect(`${entry.file} ${digest}`).toBe(`${entry.file} ${entry.sha256}`);
+    }
   });
 
   it("covers every tracked migration contract", () => {
