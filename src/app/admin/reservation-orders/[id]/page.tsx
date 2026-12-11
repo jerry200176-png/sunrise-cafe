@@ -10,7 +10,8 @@ import { selectionProblem } from "@/lib/option-sets";
 import type { MenuItem, Order, OrderItem } from "@/types";
 import type { DraftItemInput } from "@/lib/reservation-preorder";
 import { ENDED_STAY_STATUSES, foodStillOwed } from "@/lib/room-checkout";
-import { readAddItemsOutcome } from "@/lib/add-items-outcome";
+import { useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
+import { OrderAddRecovery } from "@/components/admin/OrderAddRecovery";
 import { useAddOutcomeWarning } from "@/lib/use-add-outcome-warning";
 import { AddOutcomeWarning } from "@/components/admin/AddOutcomeWarning";
 import { useTabAddWarning } from "@/lib/use-tab-add-warning";
@@ -61,6 +62,9 @@ export default function ReservationOrderPage() {
   const [notice, setNotice] = useState("");
   const addWarning = useAddOutcomeWarning(id);
   const tabWarning = useTabAddWarning();
+  const recovery = useOrderAddRecovery(id);
+  // An add whose result is unknown keeps its key; no new add until it is checked or safely canceled.
+  const addBlocked = !recovery.ready || Boolean(recovery.storageError) || recovery.pending.length > 0;
   const mounted = useRef(false);
   const identity = useRef({ value: id, generation: 0 });
   if (identity.current.value !== id) identity.current = { value: id, generation: identity.current.generation + 1 };
@@ -124,6 +128,7 @@ export default function ReservationOrderPage() {
     const operationGeneration = identity.current.generation;
     let tabOperation: ReturnType<typeof tabWarning.begin> = null;
     if (action === "add_items") {
+      if (addBlocked) return false;
       const tabMessage = tabWarning.confirmationMessage();
       if (!addWarning.confirmBeforeAdd(id, tabMessage)) return false;
       tabOperation = tabWarning.begin();
@@ -133,11 +138,8 @@ export default function ReservationOrderPage() {
     setBusy(true); setError(""); setNotice("");
     let committed = false;
     try {
-      const response = await (action === "add_items" ? fetchWithTimeout : fetch)(`/api/admin/reservation-orders/${encodeURIComponent(id)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }),
-      });
       if (action === "add_items") {
-        const outcome = await readAddItemsOutcome(response);
+        const outcome = await recovery.begin(extra.items as DraftItemInput[]);
         if (outcome.kind !== "committed") {
           tabWarning.mark(tabOperation, outcome.kind);
           if (outcome.kind === "unknown") addWarning.mark(id, "unknown");
@@ -158,6 +160,9 @@ export default function ReservationOrderPage() {
         });
         return true;
       }
+      const response = await fetch(`/api/admin/reservation-orders/${encodeURIComponent(id)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }),
+      });
       if (!response.ok) throw new Error(await responseError(response));
       await load(addWarning.warning === "committed_stale");
       return true;
@@ -169,6 +174,23 @@ export default function ReservationOrderPage() {
       if (currentId.current === id) setError(thrownMessage(cause));
       return false;
     }
+    finally { mutationInFlight.current = false; setBusy(false); }
+  }
+
+  async function resolveAdd(record: PendingOrderAdd, cancel: boolean) {
+    if (mutationInFlight.current) return;
+    if (cancel && !window.confirm("若這筆加點尚未完成，系統會阻止原請求繼續寫入；若已完成，系統會顯示已完成，請先核對訂單。確定繼續？")) return;
+    mutationInFlight.current = true;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const state = await (cancel ? recovery.cancel(record) : recovery.check(record));
+      if (currentId.current !== id) return;
+      if (state === "committed") setNewItems([]);
+      setNotice(state === "committed" ? "這筆加點已完成，請確認訂單。" : "尚未完成的加點已安全取消，可重新選餐。");
+      await load().catch(() => {
+        if (currentId.current === id) setNotice("結果已確認，但畫面未更新。請重新載入並核對訂單，暫勿再次加點。");
+      });
+    } catch (cause) { if (currentId.current === id) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
     finally { mutationInFlight.current = false; setBusy(false); }
   }
 
@@ -192,6 +214,7 @@ export default function ReservationOrderPage() {
         }).catch((cause) => setError(thrownMessage(cause)));
       }} />
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</p>}
+      {view && <OrderAddRecovery pending={recovery.pending} storageError={recovery.storageError} busy={busy} onCheck={(record) => void resolveAdd(record, false)} onCancel={(record) => void resolveAdd(record, true)} />}
       {menuError && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">{menuError}</p>}
       {!view && !error && <p>載入中…</p>}
       {view && !view.order && <>
@@ -263,9 +286,9 @@ export default function ReservationOrderPage() {
           </div>
         </section>
         {!view.order.paid_at && <section className="rounded-xl border border-stone-200 bg-white p-4"><h2 className="mb-3 text-lg font-semibold">現場追加餐點</h2>
-          <MenuPicker items={menu} value={newItems} onChange={setNewItems} disabled={busy} />
+          <MenuPicker items={menu} value={newItems} onChange={setNewItems} disabled={busy || addBlocked} />
           {selectionProblem(menu, newItems) && <p role="alert" className="mt-2 text-sm text-rose-700">{selectionProblem(menu, newItems)}</p>}
-          <button disabled={busy || newItems.length === 0 || Boolean(selectionProblem(menu, newItems))} onClick={addSelected}
+          <button disabled={busy || addBlocked || newItems.length === 0 || Boolean(selectionProblem(menu, newItems))} onClick={addSelected}
             className="mt-4 rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white disabled:opacity-50">加入訂單</button>
         </section>}
       </>}

@@ -14,7 +14,7 @@ const view = {
   order: { id: "ord-1", paid_at: null, total_amount: 0, order_items: [] },
 };
 const menu = { items: [{ id: "m1", name: "咖啡", price: 100, is_available: true, options: [] }] };
-const submitted = { action: "add_items", items: [{ menu_item_id: "m1", quantity: 1, option_ids: [], special_notes: "" }] };
+const submitted = { action: "add_items", idempotency_key: expect.stringMatching(/^[a-f0-9-]{36}$/), items: [{ menu_item_id: "m1", quantity: 1, option_ids: [], special_notes: "" }] };
 
 describe("standalone reservation orders — acknowledged add versus refresh (#463)", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -23,10 +23,13 @@ describe("standalone reservation orders — acknowledged add versus refresh (#46
   let refreshFailure: "http" | "network" | null;
   let postStatus: number;
   let postNotAttempted: boolean;
+  let resolvedState: string;
 
   beforeEach(() => {
     sessionStorage.removeItem("sunrise:add-outcomes:v1");
+    localStorage.clear();
     mockParams.id = "res-1";
+    resolvedState = "canceled";
     posts = [];
     getCount = 0;
     refreshFailure = null;
@@ -36,7 +39,9 @@ describe("standalone reservation orders — acknowledged add versus refresh (#46
       if (url.startsWith("/api/menu?")) return Response.json(menu);
       if (url !== api) throw new Error(`Unexpected request: ${url}`);
       if (init?.method === "POST") {
-        posts.push(JSON.parse(String(init.body)));
+        const body = JSON.parse(String(init.body));
+        posts.push(body);
+        if (body.action === "add_status" || body.action === "cancel_add") return Response.json({ ok: true, state: resolvedState });
         return postStatus === 200
           ? Response.json({ ok: true, committed: true, refresh_failed: true })
           : Response.json({ error: "加點失敗", ...(postNotAttempted ? { add_outcome: "not_attempted" } : {}) }, { status: postStatus });
@@ -131,38 +136,45 @@ describe("standalone reservation orders — acknowledged add versus refresh (#46
     expect(screen.queryByText(/尚無餐點/)).toBeNull();
   });
 
-  it.each([409, 500])("retains selection and reports an actual POST %s failure without refetching", async (status) => {
+  it.each([409, 500])("keeps the key of an unknown POST %s and blocks another add without refetching", async (status) => {
     postStatus = status;
     await selectAndAdd();
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "查詢加點結果" })).toBeTruthy();
     expect((screen.getByRole("checkbox", { name: "選擇咖啡" }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("button", { name: "加入訂單" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "加入訂單" }) as HTMLButtonElement).disabled).toBe(true);
     expect(getCount).toBe(1);
     expect(posts).toEqual([submitted]);
   });
 
-  it("asks for explicit acknowledgement before retrying an unknown add", async () => {
+  it("checks an unknown add by its key before allowing another add (#441)", async () => {
     postStatus = 409; // No machine-readable proof of a pre-write rejection.
     const confirm = vi.fn(() => false);
     vi.stubGlobal("confirm", confirm);
     await selectAndAdd();
     await screen.findByText(/上次加點結果未確認，原請求可能稍後完成/);
-    fireEvent.click(screen.getByRole("button", { name: "重新載入訂單" }));
-    await waitFor(() => expect(getCount).toBe(2));
-    expect(screen.getByText(/上次加點結果未確認，原請求可能稍後完成/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "加入訂單" }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(posts).toEqual([submitted]);
+    const key = posts[0].idempotency_key;
+    fireEvent.click(screen.getByRole("button", { name: "查詢加點結果" }));
+    await waitFor(() => expect(posts).toEqual([submitted, { action: "add_status", idempotency_key: key }]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "查詢加點結果" })).toBeNull());
+    expect(localStorage.length).toBe(0);
+    await waitFor(() => expect((screen.getByRole("button", { name: "加入訂單" }) as HTMLButtonElement).disabled).toBe(false));
+    // The in-memory warning still asks before a new, deliberately different add.
     fireEvent.click(screen.getByRole("button", { name: "加入訂單" }));
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(posts).toEqual([submitted]);
+    expect(posts).toHaveLength(2);
+  });
+
+  it("clears the key when the server proves the add was not attempted", async () => {
+    postStatus = 409;
     postNotAttempted = true;
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: "加入訂單" }));
-    await waitFor(() => expect(posts).toEqual([submitted, submitted]));
-    await screen.findByText(/上次加點結果未確認，原請求可能稍後完成/);
-    await waitFor(() => expect((screen.getByRole("button", { name: "加入訂單" }) as HTMLButtonElement).disabled).toBe(false));
-    confirm.mockReturnValue(false);
-    fireEvent.click(screen.getByRole("button", { name: "加入訂單" }));
-    expect(confirm).toHaveBeenCalledTimes(3);
-    expect(posts).toEqual([submitted, submitted]);
+    await selectAndAdd();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(localStorage.length).toBe(0);
+    expect(screen.queryByRole("button", { name: "查詢加點結果" })).toBeNull();
+    expect((screen.getByRole("button", { name: "加入訂單" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("clears only committed-stale after a successful manual reload", async () => {
@@ -247,7 +259,7 @@ describe("standalone reservation orders — route id race", () => {
 
 
 describe("standalone same-tab warning", () => {
-  beforeEach(() => { sessionStorage.removeItem("sunrise:add-outcomes:v1"); mockParams.id = "res-1"; });
+  beforeEach(() => { sessionStorage.removeItem("sunrise:add-outcomes:v1"); localStorage.clear(); mockParams.id = "res-1"; });
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
   it("retains an unresolved warning after unmount and asks before another send", async () => {
     let finish!: (response: Response) => void;
@@ -271,8 +283,10 @@ describe("standalone same-tab warning", () => {
     render(<ReservationOrderPage />);
     expect(await screen.findByText(/不一定屬於目前訂位；原請求可能稍後完成/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("checkbox", { name: "選擇咖啡" }));
+    // The durable key blocks a second add on this reservation until it is resolved.
+    expect(await screen.findByRole("button", { name: "查詢加點結果" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "加入訂單" }));
-    expect(confirm).toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
     expect(posts).toBe(1);
     await act(async () => { finish(Response.json({})); await pending; });
     await waitFor(() => expect(sessionStorage.getItem("sunrise:add-outcomes:v1")).toContain("unknown"));

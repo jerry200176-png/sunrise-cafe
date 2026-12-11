@@ -25,7 +25,7 @@ function renderPanel(onClose: () => void = () => undefined) {
     onClose={onClose} onChanged={() => undefined} />);
 }
 
-beforeEach(() => { sessionStorage.removeItem("sunrise:add-outcomes:v1"); });
+beforeEach(() => { sessionStorage.removeItem("sunrise:add-outcomes:v1"); localStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("RoomCheckoutPanel load failures", () => {
@@ -110,13 +110,15 @@ describe("RoomCheckoutPanel add submission", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it("releases the in-flight guard when a request fails", async () => {
-    let postCount = 0;
+  it("keeps the key after a failed request and allows a new add only after the result is checked (#441)", async () => {
+    const posts: Array<Record<string, unknown>> = [];
     vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
       if (url.startsWith("/api/menu")) return Promise.resolve(json(menu));
       if (init?.method === "POST") {
-        postCount += 1;
-        return postCount === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(json({ ok: true, ...view }));
+        const body = JSON.parse(String(init.body));
+        posts.push(body);
+        if (body.action === "add_status") return Promise.resolve(json({ ok: true, state: "canceled" }));
+        return posts.length === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(json({ ok: true, ...view }));
       }
       return Promise.resolve(json(view));
     }));
@@ -124,45 +126,46 @@ describe("RoomCheckoutPanel add submission", () => {
     const button = await screen.findByRole("button", { name: /拿鐵/ });
     fireEvent.click(button);
     await screen.findByText(/上次加點結果未確認，原請求可能稍後完成/);
+    fireEvent.click(await screen.findByRole("button", { name: "查詢加點結果" }));
+    await waitFor(() => expect(posts[1]).toEqual({ action: "add_status", idempotency_key: posts[0].idempotency_key }));
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     vi.stubGlobal("confirm", vi.fn(() => true));
     fireEvent.click(button);
-    await waitFor(() => expect(postCount).toBe(2));
+    await waitFor(() => expect(posts).toHaveLength(3));
+    expect(posts[2].idempotency_key).not.toBe(posts[0].idempotency_key);
   });
 
-  it("requires explicit acknowledgement before sending again after an unknown response", async () => {
-    let postCount = 0;
-    let reads = 0;
+  it("blocks a new add while an unknown key is pending, then still asks after it is resolved", async () => {
+    let addCount = 0;
     const confirm = vi.fn(() => false);
     vi.stubGlobal("confirm", confirm);
     vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
       if (url.startsWith("/api/menu")) return Promise.resolve(json(menu));
       if (init?.method === "POST") {
-        postCount++;
-        return Promise.resolve(postCount === 2 ? json({ error: "缺少餐點", add_outcome: "not_attempted" }, 400) : json({}));
+        if (JSON.parse(String(init.body)).action === "cancel_add") return Promise.resolve(json({ ok: true, state: "canceled" }));
+        addCount++;
+        return Promise.resolve(addCount === 2 ? json({ error: "缺少餐點", add_outcome: "not_attempted" }, 400) : json({}));
       }
-      reads++;
       return Promise.resolve(json(view));
     }));
     renderPanel();
     const button = await screen.findByRole("button", { name: /拿鐵/ });
     fireEvent.click(button);
     await screen.findByText(/上次加點結果未確認，原請求可能稍後完成/);
-    fireEvent.click(screen.getByRole("button", { name: "重新載入訂單" }));
-    await waitFor(() => expect(reads).toBe(2));
-    expect(screen.getByText(/上次加點結果未確認，原請求可能稍後完成/)).toBeTruthy();
+    expect((await screen.findByRole("button", { name: "安全取消未完成的加點" }) as HTMLButtonElement)).toBeTruthy();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(button);
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(postCount).toBe(1);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(addCount).toBe(1);
     confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "安全取消未完成的加點" }));
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    expect(localStorage.length).toBe(0);
     fireEvent.click(button);
-    await waitFor(() => expect(postCount).toBe(2));
+    await waitFor(() => expect(addCount).toBe(2));
     await screen.findByText("缺少餐點");
+    expect(localStorage.length).toBe(0);
     expect(screen.getByText(/上次加點結果未確認，原請求可能稍後完成/)).toBeTruthy();
-    confirm.mockReturnValue(false);
-    fireEvent.click(button);
-    expect(confirm).toHaveBeenCalledTimes(3);
-    expect(postCount).toBe(2);
   });
 
   it("keeps a validated view and marks the committed add stale when its reload is incomplete", async () => {
@@ -294,8 +297,9 @@ describe("anonymous same-tab warning", () => {
     first.unmount();
     renderPanel();
     expect(await screen.findByText(/不一定屬於目前訂位；原請求可能稍後完成/)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "查詢加點結果" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /拿鐵/ }));
-    expect(confirm).toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
     expect(posts).toBe(1);
     await act(async () => { finish(json({})); await pending; });
     await waitFor(() => expect(sessionStorage.getItem("sunrise:add-outcomes:v1")).toContain("unknown"));
