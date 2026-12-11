@@ -1,6 +1,6 @@
 {
-  "baseline": "bd454eff35318c6c4e21253a2f3ce3c4d14cc94e",
+  "baseline": "72be89d3f1d5a57e8acb8b603c94d8d8d975d6aa",
   "approved_files": {
-    ".github/workflows/apply-migration-add-items-idempotency.yml": "dc4d0cf79789a68555a3e0bdacf4c6497d89ee50"
+    ".github/workflows/apply-migration-add-items-idempotency.yml": "fd19517b385deba4f742d95280630c6b33ef20d5"
   }
 }

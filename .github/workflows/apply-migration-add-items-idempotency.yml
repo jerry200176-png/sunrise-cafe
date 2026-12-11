@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Type APPLY_ADD_ITEMS_IDEMPOTENCY to run the single approved migration"
+        description: "APPLY_ADD_ITEMS_IDEMPOTENCY runs the single approved migration; VERIFY_ADD_ITEMS_IDEMPOTENCY only re-reads the catalog"
         required: true
         type: string
 
@@ -37,7 +37,7 @@ jobs:
       - name: Require exact confirmation
         env:
           CONFIRM: ${{ inputs.confirm }}
-        run: '[ "$CONFIRM" = "APPLY_ADD_ITEMS_IDEMPOTENCY" ] || { echo "::error::confirmation text mismatch: nothing runs"; exit 1; }'
+        run: '[ "$CONFIRM" = "APPLY_ADD_ITEMS_IDEMPOTENCY" ] || [ "$CONFIRM" = "VERIFY_ADD_ITEMS_IDEMPOTENCY" ] || { echo "::error::confirmation text mismatch: nothing runs"; exit 1; }'
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,8 +58,10 @@ jobs:
           [ "$ACTUAL" = "$EXPECTED_SHA" ]
 
       - name: Require backup encryption recipient
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         run: '[ -n "${BACKUP_AGE_RECIPIENT//[[:space:]]/}" ] || { echo "::error::backup encryption recipient missing: migration will not run"; exit 1; }'
       - name: Install age
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         run: sudo apt-get install -y -qq --no-install-recommends age
       - name: Resolve database URL
         env:
@@ -81,6 +83,7 @@ jobs:
           echo "SUPABASE_DB_URL=$SUPABASE_DB_URL" >>"$GITHUB_ENV"
 
       - name: Refuse if any of the 7 objects already exists
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         timeout-minutes: 5
         run: |
           set -euo pipefail
@@ -97,10 +100,12 @@ jobs:
           [ "$FOUND" = "0" ] || { echo "::error::$FOUND of the 7 objects already exist: review the catalog, nothing applied"; exit 1; }
 
       - name: Pre-migration backup
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         id: backup
         timeout-minutes: 10
         run: bash scripts/pre-migration-backup.sh add-items-idempotency
       - name: Validate backup files before upload
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         env:
           BACKUP_FILE: ${{ steps.backup.outputs.artifact_path }}
           MANIFEST_FILE: ${{ steps.backup.outputs.manifest_path }}
@@ -108,6 +113,7 @@ jobs:
           set -euo pipefail
           [[ "$BACKUP_FILE" == *.dump.age && -s "$BACKUP_FILE" && -s "$MANIFEST_FILE" ]] || { echo "::error::encrypted backup or manifest missing"; exit 1; }
       - name: Upload encrypted backup
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -119,12 +125,14 @@ jobs:
           retention-days: 3
           if-no-files-found: error
       - name: Verify backup upload completed
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         env:
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
         run: bash scripts/verify-backup-upload.sh
 
       - name: Apply the approved SQL in one transaction
+        if: inputs.confirm == 'APPLY_ADD_ITEMS_IDEMPOTENCY'
         id: apply
         timeout-minutes: 5
         run: |
@@ -134,7 +142,7 @@ jobs:
             docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'exec psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --no-password'
 
       - name: Verify the catalog matches exactly
-        if: ${{ always() && (steps.apply.outcome == 'success' || steps.apply.outcome == 'failure') }}
+        if: ${{ (always() && (steps.apply.outcome == 'success' || steps.apply.outcome == 'failure')) || (success() && inputs.confirm == 'VERIFY_ADD_ITEMS_IDEMPOTENCY') }}
         timeout-minutes: 5
         run: |
           set -euo pipefail
@@ -160,7 +168,7 @@ jobs:
            WHERE n.nspname = 'public' AND p.proname IN ('add_reservation_order_items_once', 'cancel_reservation_order_add',
                  'derive_reservation_order_status', 'refresh_reservation_order_status_after_item')
           UNION ALL
-          SELECT 'trigger', t.tgname, t.tgfoid::regproc || ' enabled=' || t.tgenabled || ' ' || pg_get_triggerdef(t.oid)
+          SELECT 'trigger', t.tgname, t.tgfoid::regproc::text || ' enabled=' || t.tgenabled::text || ' ' || pg_get_triggerdef(t.oid)
             FROM pg_trigger t
            WHERE NOT t.tgisinternal AND t.tgname IN ('trg_derive_reservation_order_status', 'trg_refresh_reservation_order_status_after_item')
           ORDER BY 1, 2;
