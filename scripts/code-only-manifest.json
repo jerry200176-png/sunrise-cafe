@@ -1,10 +1,6 @@
 {
-  "baseline": "650e8d571da0249fe512974b157fa6732b2cc9bc",
+  "baseline": "bd454eff35318c6c4e21253a2f3ce3c4d14cc94e",
   "approved_files": {
-    ".github/workflows/apply-migration-add-items-idempotency.yml": "007fc87911566689bdc0a61c8b6c8514c296f2eb",
-    "scripts/production-migration-plan.json": "4478a232c5ba3790d878707d4363d9cb4e0195ba",
-    "src/lib/production-migration-plan.test.ts": "5f53360e829e1f49476e88490065a8fffe60ac60",
-    "supabase/migration-reservation-order-add-items-idempotency.sql": "51518fd086cc6029892c2537ba6b54d0bd354b1f",
-    "supabase/rollback-reservation-order-add-items-idempotency.sql": "8e3b8274adeac02ca09e0e18f1fef2b2df560ee7"
+    ".github/workflows/apply-migration-add-items-idempotency.yml": "dc4d0cf79789a68555a3e0bdacf4c6497d89ee50"
   }
 }

@@ -70,7 +70,12 @@ jobs:
           trap 'rm -f .env.vercel.prod' EXIT
           source scripts/resolve-db-url.sh
           [ -n "${SUPABASE_DB_URL:-}" ] || { echo "::error::no database URL available: migration will not run"; exit 1; }
-          # Session-level SETs and the file's BEGIN/COMMIT need one backend: refuse the transaction pooler.
+          # Session-level SETs, the file's BEGIN/COMMIT and pg_dump need one backend. Supavisor serves session
+          # mode on port 5432 of the same pooler host, so a transaction-pooler URL (6543) is switched to it
+          # (run 48822575640 stopped here before any backup). Anything else on 6543 is still refused.
+          case "$SUPABASE_DB_URL" in
+            *.pooler.supabase.com:6543/*) SUPABASE_DB_URL="${SUPABASE_DB_URL/.pooler.supabase.com:6543\//.pooler.supabase.com:5432/}" ;;
+          esac
           case "$SUPABASE_DB_URL" in *:6543/*|*:6543) echo "::error::database URL is the transaction pooler (6543): use the direct or session-pooler URL"; exit 1;; esac
           echo "::add-mask::$SUPABASE_DB_URL"
           echo "SUPABASE_DB_URL=$SUPABASE_DB_URL" >>"$GITHUB_ENV"
