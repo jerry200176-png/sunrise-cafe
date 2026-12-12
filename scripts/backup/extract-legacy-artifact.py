@@ -30,7 +30,7 @@ def main():
             fail()
         manifest_entries = [item for item in entries if item.filename == 'manifest.json']
         dump_entries = [item for item in entries if re.fullmatch(
-            r'sunrise-cafe_(predeploy|postdeploy)_[0-9]{8}T[0-9]{6}Z\.dump\.age', item.filename
+            r'sunrise-cafe_(predeploy|postdeploy|weekly)_[0-9]{8}T[0-9]{6}Z\.dump\.age', item.filename
         )]
         if len(manifest_entries) != 1 or len(dump_entries) != 1:
             fail()
@@ -53,7 +53,7 @@ def main():
                 or type(manifest.get('tables_with_data')) is not int or manifest['tables_with_data'] < 1
                 or manifest.get('encrypted') is not True
                 or manifest.get('schema') != 'public' or manifest.get('format') != 'pg_dump custom'
-                or manifest.get('label') not in ('predeploy', 'postdeploy')
+                or manifest.get('label') not in ('predeploy', 'postdeploy', 'weekly')
                 or not isinstance(manifest.get('created_at_utc'), str)
                 or not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', manifest['created_at_utc'])
                 or type(manifest.get('bytes')) is not int or manifest['bytes'] < 1000

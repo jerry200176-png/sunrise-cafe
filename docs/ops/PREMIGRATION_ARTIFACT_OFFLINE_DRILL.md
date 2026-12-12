@@ -4,7 +4,7 @@
 
 ## 支援與阻擋
 
-本工具僅支援 main 上 `scripts/pre-migration-backup.sh` 的現有 legacy 產物：GitHub ZIP 內根目錄恰有 `manifest.json` 和 `sunrise-cafe_predeploy_<UTC>.dump.age` 或 `sunrise-cafe_postdeploy_<UTC>.dump.age`；manifest 為 `encrypted: true`、`schema: public`、`format: pg_dump custom`，內含明文 dump 的原始 SHA-256 和 byte 數。它**不是**新建議的 v1 加密 tar 信封；#459 多檔 artifact、#466 加密 tar 或其他格式不可混用。
+本工具僅支援 main 上 `scripts/pre-migration-backup.sh` 的現有 legacy 產物：GitHub ZIP 內根目錄恰有 `manifest.json` 和 `sunrise-cafe_predeploy_<UTC>.dump.age` 、`sunrise-cafe_postdeploy_<UTC>.dump.age` 或 `sunrise-cafe_weekly_<UTC>.dump.age`（每週備份 `weekly-db-backup.yml`，保留 35 天）；manifest 為 `encrypted: true`、`schema: public`、`format: pg_dump custom`，內含明文 dump 的原始 SHA-256 和 byte 數。它**不是**新建議的 v1 加密 tar 信封；#459 多檔 artifact、#466 加密 tar 或其他格式不可混用。
 
 必須先獨立確認 artifact 對應正確 repository、成功的 main 正式部署 run、正確 pre/postdeploy 階段及未過期。manifest 自身不包含可證明資料庫身分的可靠憑證；若無法建立這些證據，停止，不以檔名推論。ZIP 的可信 SHA-256 必須由 GitHub artifact API／介面獨立取得；若 `digest` 不存在、無法核對或是其他檔案的 digest，停止。ZIP digest 與 manifest 內 **明文 dump** 的 SHA-256 是兩個不同摘要，不可互換；二者一致性也不是獨立簽章。
 

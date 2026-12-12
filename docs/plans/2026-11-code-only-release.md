@@ -217,3 +217,9 @@ See `2026-11-add-items-ui-warning.md` for the limits of this partial mitigation.
 正式站 `/api/version` 與主分支在 2026-12-11 核對為 `650e8d571da0249fe512974b157fa6732b2cc9bc`。
 本次發布清單綁定 `apply-migration-add-items-idempotency.yml`（只能手動 dispatch、需輸入確認字）、#441 的 SQL 與回退檔、migration plan 登記與 sha256 測試。
 發布本身不執行 SQL，也不改 app 行為；SQL 由操作者 dispatch 該 workflow 套用（先加密備份），之後才合併 app PR #646。
+
+## #461 每週加密備份
+
+正式站 `/api/version` 與主分支在 2026-12-12 核對為 `7fcdefb97c8a8e35488b8dff86cf0086e41d3214`。
+本次發布清單綁定 `weekly-db-backup.yml`（只做 `pg_dump`，重用 `pre-migration-backup.sh`，沒有加密收件人就停；密文保留 35 天；失敗開單），以及讓離線還原工具認得 `weekly` 檔名的三個檔與說明。
+Founder 2026-12-12 同意每週備份。不改 app 行為，沒有資料庫變更。回退：revert 此 PR，排程即停止。

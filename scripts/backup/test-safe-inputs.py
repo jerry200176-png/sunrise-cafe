@@ -104,6 +104,23 @@ class SyntheticArchives(unittest.TestCase):
                 self.assertEqual(list(output.iterdir()), [])
                 self.assertFalse((root / 'manifest.json').exists())
 
+    def test_accepts_the_weekly_backup_and_rejects_an_unknown_label(self):
+        for label, accepted in (('weekly', True), ('monthly', False)):
+            with self.subTest(label=label), tempfile.TemporaryDirectory(prefix='synthetic-backup-zip-') as tmp:
+                archive, output = Path(tmp) / 'a.zip', Path(tmp) / 'out'
+                output.mkdir()
+                manifest = {'label': label, 'created_at_utc': '20260101T000000Z', 'bytes': 1000,
+                            'sha256': 'a' * 64, 'tables_with_data': 1, 'encrypted': True,
+                            'schema': 'public', 'format': 'pg_dump custom'}
+                with zipfile.ZipFile(archive, 'w') as z:
+                    z.writestr('manifest.json', json.dumps(manifest))
+                    z.writestr(f'sunrise-cafe_{label}_20260101T000000Z.dump.age', b'synthetic')
+                with patch.object(sys, 'argv', ['extract', str(archive), str(output)]):
+                    if accepted: extract.main()
+                    else:
+                        with self.assertRaises(SystemExit): extract.main()
+                self.assertEqual(bool(list(output.iterdir())), accepted)
+
     def test_wrapper_pins_match_each_checked_in_helper(self):
         import hashlib
         for name, digest in wrapper.HELPERS.items():
