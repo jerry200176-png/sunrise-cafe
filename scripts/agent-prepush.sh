@@ -18,7 +18,7 @@ node scripts/check-additive-sql.mjs --base "$base" >"$log" 2>&1 || bad 'additive
 node scripts/run-production-migration-phase.mjs --check >"$log" 2>&1 || bad migration-plan
 node scripts/check-actions-pinned.mjs >"$log" 2>&1 || bad actions-pinned
 # Same check as CI's last step and the release after merge: scripts/code-only-manifest.json must list this PR.
-python3 -B -I -c "import importlib.util as u,subprocess as p;s=u.spec_from_file_location('r','scripts/code-only-release.py');r=u.module_from_spec(s);s.loader.exec_module(r);r.verify_code_only(r.APPROVED_BASELINE,p.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip())" >"$log" 2>&1 \
+python3 -B -I scripts/code-only-release.py check-pr "$(git rev-parse origin/main)" >"$log" 2>&1 \
   || bad 'release approval list (update scripts/code-only-manifest.json, or merge main)'
 
 [ "$fail" = 0 ] || { echo "agent-prepush: fix the FAIL lines above, commit, push again."; exit 1; }

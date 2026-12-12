@@ -329,6 +329,40 @@ class Tests(unittest.TestCase):
 
             with mock.patch.object(r, 'APPROVED_BASELINE', baseline):
                 r.verify_code_only(baseline, reviewed, git=git, manifest_path=manifest)
+                r.verify_code_only(baseline, reviewed, review_base=baseline, git=git, manifest_path=manifest)
+
+                # #653 reused an already released manifest by appending one new file.
+                (repo / 'src' / 'job.test.ts').write_text('test\n')
+                git('add', 'src/job.test.ts')
+                git('commit', '-qm', 'new test')
+                candidate = git('rev-parse', 'HEAD').decode().strip()
+                test_blob = git('rev-parse', 'HEAD:src/job.test.ts').decode().strip()
+                approval = {'baseline': baseline,
+                            'approved_files': {'src/app.ts': blob, 'src/job.test.ts': test_blob}}
+                manifest.write_text(json.dumps(approval))
+                with self.assertRaises(r.Unknown):
+                    r.verify_code_only(baseline, candidate, review_base=reviewed, git=git, manifest_path=manifest)
+
+                # One failed deployment can be recovered only with an explicit second pin.
+                approval['review_base'] = reviewed
+                manifest.write_text(json.dumps(approval))
+                r.verify_code_only(baseline, candidate, review_base=reviewed, git=git, manifest_path=manifest)
+                r.verify_code_only(baseline, candidate, git=git, manifest_path=manifest)
+                with self.assertRaises(r.Unknown):
+                    r.verify_code_only(reviewed, candidate, review_base=reviewed, git=git, manifest_path=manifest)
+                with self.assertRaises(r.Unknown):
+                    r.verify_code_only(baseline, candidate, review_base=baseline, git=git, manifest_path=manifest)
+                manifest.write_text(json.dumps({**approval, 'review_base': candidate}))
+                with self.assertRaises(r.Unknown):
+                    r.verify_code_only(baseline, reviewed, review_base=candidate, git=git, manifest_path=manifest)
+
+                # Even an unchanged tracked file with the correct blob must not be carried forward.
+                approval['approved_files']['base.txt'] = git('rev-parse', 'HEAD:base.txt').decode().strip()
+                manifest.write_text(json.dumps(approval))
+                with self.assertRaises(r.Unknown):
+                    r.verify_code_only(baseline, candidate, review_base=reviewed, git=git, manifest_path=manifest)
+                del approval['approved_files']['base.txt']
+                manifest.write_text(json.dumps(approval))
                 (repo / 'supabase').mkdir()
                 (repo / 'supabase' / 'migration-unreviewed.sql').write_text('-- synthetic\n')
                 git('add', 'supabase/migration-unreviewed.sql')
