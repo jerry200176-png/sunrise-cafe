@@ -1,11 +1,10 @@
 {
-  "baseline": "5c68c08e57ebd57241a21abbf8e50bba6adba2e2",
+  "baseline": "7fcdefb97c8a8e35488b8dff86cf0086e41d3214",
   "approved_files": {
-    "src/app/HomeClient.tsx": "2eca50d18331204813bc04ce5403c1370c019491",
-    "src/app/book/layout.tsx": "d2ec7243f3b785480e55d3ea80b7577a8e99ebaf",
-    "src/app/menu/layout.tsx": "a09b9f16a7947638c4b5385c33a522f1590b5a99",
-    "src/app/page.tsx": "ade547ddd61eb3e5ace67b2794af5edda01bd41a",
-    "src/lib/store-info.test.ts": "d680f14765365abd192a8b4f76ba830680b70774",
-    "src/lib/store-info.ts": "703d2d3a30a06a66b191a31f39358043ee641151"
+    ".github/workflows/weekly-db-backup.yml": "9963d315b48ef8518dfac52fc3fffee7a15d9e46",
+    "docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md": "f20260bb650909e89215ef14735195848317389b",
+    "scripts/backup/extract-legacy-artifact.py": "c23cfeb71ff668654fef90a6bce90d50be7e8a75",
+    "scripts/backup/test-safe-inputs.py": "3526cc0dfb46f315016e04978b9b0d747411f76f",
+    "scripts/backup/wsl-restore.py": "29004f9796d1b244ade26b7f15299c0759faa12c"
   }
 }

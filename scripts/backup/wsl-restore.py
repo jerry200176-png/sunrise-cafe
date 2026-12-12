@@ -29,7 +29,7 @@ HELPERS = {
     'restore-legacy-local.sh': 'f105444b62a8aa03df3d11df71d98a48925898db886c3401a46e7a132d47a402',
     'secure-open-inputs.py': 'e505bc2945cf4051c12aeee2fe61e516aee23f816e4fd568dca645e277280227',
     'restore-legacy-worker.sh': '8df704be26bd519015bdec6cd24cb09d9c2e498d3ab38a6f19055e12914e3e4c',
-    'extract-legacy-artifact.py': 'dae25d4b0d92a4e2f9d35102449e209933f79e017b41974ae3ae2b3ccccd4b80',
+    'extract-legacy-artifact.py': '46d7271aff09f0a076629492e3caf3990ffa9a2aed8da7f55ea215d9f7b79c13',
 }
 
 # Treat both streams from the reviewed helper as untrusted. Only a single,
