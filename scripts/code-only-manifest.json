@@ -1,8 +1,7 @@
 {
-  "baseline": "25204d2ea63d2f3dcaa683c3afbcd9e0e10ed911",
-  "review_base": "f28658932a01ebb901e51f021952e5da743d5711",
+  "baseline": "909717e0248f74a67e4623d1c5e99b2f22f8280d",
   "approved_files": {
-    "scripts/agent-prepush.sh": "9c0519aa3fa12e4a91efbdb7f00b60167b398ede",
-    "src/lib/job-runs.test.ts": "e23e7cb267b2a6911544eb773dbe946d8158c289"
+    "docs/ops/LINE_PAY_LOCK_ORDER_631.md": "9c9461408ee66c3ea8004e0fa34994ff561f0b9b",
+    "scripts/test-line-pay-lock-order.mjs": "da4a5a0eed6ad6b088097ba8b7edeaea302303d7"
   }
 }
