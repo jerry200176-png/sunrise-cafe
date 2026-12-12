@@ -27,7 +27,7 @@ HEALTH_GRACE_SECONDS = 60
 SETTLED_SECONDS = 120
 RETRYABLE_HEALTH = frozenset({'version_mismatch', 'version_unavailable'})
 SAFE_REASON = re.compile(r'[a-z0-9 ;,_-]{1,120}\Z', re.I)
-APPROVED_BASELINE = '7fcdefb97c8a8e35488b8dff86cf0086e41d3214'
+APPROVED_BASELINE = '909717e0248f74a67e4623d1c5e99b2f22f8280d'
 CONTROL_FILES = frozenset({
     '.github/workflows/ci.yml', '.github/workflows/production-code-only.yml',
     '.github/workflows/production-deploy-migrate.yml', '.github/workflows/verify-production.yml',
@@ -217,7 +217,7 @@ def same_source(deployment, sha):
     return named or identified
 
 
-def verify_code_only(previous, sha, *, git=None, manifest_path=None):
+def verify_code_only(previous, sha, *, review_base=None, git=None, manifest_path=None):
     """Allow only the reviewed one-time application tree and release controls.
 
     This intentionally refuses any unlisted file, including migrations/schema.
@@ -236,12 +236,20 @@ def verify_code_only(previous, sha, *, git=None, manifest_path=None):
         approved = manifest['approved_files']
         if manifest['baseline'] != APPROVED_BASELINE or not isinstance(approved, dict) or not approved:
             raise ValueError('invalid approved manifest')
-        git('merge-base', '--is-ancestor', previous, sha)
+        # Pre-push and PR CI know main independently of the manifest. Usually main
+        # is production. After a refused release pin BOTH and review the entire gap.
+        expected = manifest.get('review_base', previous)
+        if not SHA.fullmatch(expected) or (review_base is not None and review_base != expected):
+            raise ValueError('review base has moved')
+        git('merge-base', '--is-ancestor', previous, expected)
+        git('merge-base', '--is-ancestor', expected, sha)
         changes = git('diff', '--name-only', '--no-renames', '-z', previous, sha).decode('utf-8').split('\0')
         # Python may load a committed .pyc even with -B; never accept one.
         for path in (*filter(None, changes), *approved):
             if '__pycache__' in str(path) or str(path).endswith('.pyc'):
                 raise ValueError('bytecode in code-only release')
+        if set(approved).difference(changes):
+            raise ValueError('stale file in release approval list')
         for path in filter(None, changes):
             if path not in approved and path not in CONTROL_FILES:
                 raise ValueError('unreviewed file in code-only release')
@@ -411,6 +419,14 @@ def recovery_candidate(path, sha, ident, commit):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == 'check-pr':
+        head = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
+        try:
+            verify_code_only(APPROVED_BASELINE, head, review_base=sys.argv[2])
+        except Unknown:
+            raise SystemExit('Check the production baseline, reviewed main SHA and exact file approvals') from None
+        print('release approval list OK')
+        return
     if len(sys.argv) != 2 or sys.argv[1] not in ('prepare', 'create', 'verify', 'recover'):
         raise SystemExit('invalid release phase')
     create_attempted = False
