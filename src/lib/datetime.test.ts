@@ -5,6 +5,7 @@ import {
   reservationDateKey,
   formatTaipeiTime,
   taipeiDatePlusDays,
+  taipeiDatePlusMonths,
 } from "./datetime";
 
 /**
@@ -64,5 +65,25 @@ describe("formatTaipeiTime", () => {
 describe("taipeiDatePlusDays", () => {
   it("adds days in Taipei calendar", () => {
     expect(taipeiDatePlusDays(1, new Date("2026-06-19T20:00:00Z"))).toBe("2026-06-21");
+  });
+});
+
+describe("Taipei calendar offsets", () => {
+  it.each([
+    ["2026-12-13T12:00:00Z", "2026-12-13", "2026-12-14", "2027-01-13"],
+    ["2026-12-13T15:59:59Z", "2026-12-13", "2026-12-14", "2027-01-13"],
+    ["2026-12-13T16:00:00Z", "2026-12-14", "2026-12-15", "2027-01-14"],
+    ["2026-12-31T15:59:59Z", "2026-12-31", "2027-01-01", "2027-01-31"],
+    ["2026-12-31T16:00:00Z", "2027-01-01", "2027-01-02", "2027-02-01"],
+    ["2028-02-28T13:00:00Z", "2028-02-28", "2028-02-29", "2028-03-28"],
+  ])("adds day and month offsets exactly once at %s", (iso, today, tomorrow, nextMonth) => {
+    const from = new Date(iso);
+    expect(taipeiDatePlusDays(0, from)).toBe(today);
+    expect(taipeiDatePlusDays(1, from)).toBe(tomorrow);
+    expect(taipeiDatePlusMonths(1, from)).toBe(nextMonth);
+  });
+
+  it("moves back across a year boundary", () => {
+    expect(taipeiDatePlusDays(-1, new Date("2027-01-01T12:00:00Z"))).toBe("2026-12-31");
   });
 });

@@ -21,11 +21,14 @@ export function taipeiDateString(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(d);
 }
 
+// Do calendar math on the Taipei date only. Parsing a wall-clock time in the host zone can add a second offset.
+const taipeiCalendarDay = (from: Date) => new Date(taipeiDateString(from));
+
 /** Taipei calendar date + N months (for booking max date). */
 export function taipeiDatePlusMonths(months: number, from = new Date()): string {
-  const tw = toTaipei(from.toISOString());
-  tw.setMonth(tw.getMonth() + months);
-  return taipeiDateString(tw);
+  const day = taipeiCalendarDay(from);
+  day.setUTCMonth(day.getUTCMonth() + months);
+  return day.toISOString().slice(0, 10);
 }
 
 /** Group/display key for a reservation start_time in Taipei local date. */
@@ -65,7 +68,7 @@ export function formatTaipeiTime(
 
 /** Taipei calendar date + N days (YYYY-MM-DD). */
 export function taipeiDatePlusDays(days: number, from = new Date()): string {
-  const tw = toTaipei(from.toISOString());
-  tw.setDate(tw.getDate() + days);
-  return taipeiDateString(tw);
+  const day = taipeiCalendarDay(from);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
 }
