@@ -409,10 +409,25 @@ export async function POST(request: NextRequest) {
       } else if (aiAnswers < MAX_AI_ANSWERS_PER_WEBHOOK && aiAssistantEnabled() && event.source.type === "user" && replyToken && worthAnswering(rawText) && !isPaymentMessage(rawText, await paymentKeywords())) {
         // AI 客服：不是訂位代號、也不是付款回報的文字才交給 AI。它只回答，訂位仍走按鈕。
         aiAnswers += 1;
+        const started = performance.now();
         const ctx = { userId, branchId: account.branchId };
         const answer = await askAssistant({ accountKey: account.branchId ?? "default", userId, question: rawText, facts: () => assistantFacts(ctx) });
-        await replyLineMessages(replyToken, [menuMessage(answer.text)], account.token);
-        logOps("webhook", "webhook.event_handled", { route: "line", msg_type: "text", event_type: event.type, handler: "ai_assistant", outcome: answer.outcome });
+        const elapsed = Math.round(performance.now() - started);
+        let delivery = "not_configured";
+        if (account.token || process.env.LINE_CUSTOMER_ACCESS_TOKEN) {
+          try {
+            await replyLineMessages(replyToken, [menuMessage(answer.text)], account.token);
+            delivery = "accepted";
+          } catch {
+            // The provider may already have accepted this single-use reply. Do not retry or log its payload.
+            delivery = "unknown";
+          }
+        }
+        logOps("webhook", delivery === "accepted" ? "webhook.event_handled" : "webhook.event_error", {
+          route: "line", msg_type: "text", event_type: "message", handler: "ai_assistant",
+          attempt_id: crypto.randomUUID(), outcome: answer.outcome, assistant_ms: elapsed,
+          delivery, duration_ms: Math.round(performance.now() - started), ...answer.usage,
+        });
       } else {
         await handlePaymentReport(userId, rawText, "line_text", replyToken, await paymentKeywords(), account);
         logOps("webhook", "webhook.event_handled", {
