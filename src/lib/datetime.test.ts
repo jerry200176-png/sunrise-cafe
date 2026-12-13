@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   toTaipei,
   taipeiDateString,
@@ -81,6 +81,18 @@ describe("Taipei calendar offsets", () => {
     expect(taipeiDatePlusDays(0, from)).toBe(today);
     expect(taipeiDatePlusDays(1, from)).toBe(tomorrow);
     expect(taipeiDatePlusMonths(1, from)).toBe(nextMonth);
+  });
+
+  it("does not parse a locale display string as a local date", () => {
+    const display = vi.spyOn(Intl.DateTimeFormat.prototype, "format", "get").mockReturnValue(() => "12/13/2026");
+    try {
+      const date = new Date("2026-12-13T12:00:00Z");
+      expect(taipeiDateString(date)).toBe("2026-12-13");
+      expect(taipeiDatePlusDays(1, date)).toBe("2026-12-14");
+      expect(taipeiDatePlusMonths(1, date)).toBe("2027-01-13");
+    } finally {
+      display.mockRestore();
+    }
   });
 
   it("moves back across a year boundary", () => {
