@@ -88,6 +88,47 @@ describe("askAssistant", () => {
     expect(h.create).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps repeat answers and prior messages within the account and guest", async () => {
+    h.create.mockResolvedValueOnce(says("十點開")).mockResolvedValueOnce(says("十一點開"));
+    const visit = (accountKey: string) => askAssistant({ accountKey, userId: "U1", question: "幾點開", facts: async () => accountKey });
+    expect((await visit("branch-a")).text).toBe("十點開");
+    expect((await visit("branch-b")).text).toBe("十一點開");
+    expect((await visit("branch-a")).outcome).toBe("repeat");
+    expect(h.create).toHaveBeenCalledTimes(2);
+    expect(h.create.mock.calls[1][0].messages).toHaveLength(1);
+    expect((await ask("幾點開", "U2")).outcome).toBe("answer");
+  });
+
+  it("keeps the shared guest limit when changing accounts", async () => {
+    for (let n = 0; n < GUEST_DAILY_LIMIT; n++) await ask("想問" + n);
+    expect((await askAssistant({ accountKey: "another", userId: "U1", question: "想問0", facts: async () => "other" })).outcome).toBe("limit");
+    expect(h.create).toHaveBeenCalledTimes(GUEST_DAILY_LIMIT);
+  });
+
+  it("keeps only provider token counters, even if an answer is incomplete", async () => {
+    const usage = { input_tokens: 21, output_tokens: 12, cache_creation_input_tokens: 3, cache_read_input_tokens: 100, private: "not-for-logs" };
+    h.create.mockResolvedValueOnce({ ...says("未完整", "max_tokens"), usage });
+    const incomplete = await ask("讀到一半");
+    expect(incomplete).toEqual({
+      text: AI_FALLBACK_TEXT, outcome: "incomplete",
+      usage: { input_tokens: 21, output_tokens: 12, cache_creation_input_tokens: 3, cache_read_input_tokens: 100 },
+    });
+    expect((await ask("讀到一半")).outcome).toBe("answer");
+    expect(h.create.mock.calls[1][0].messages).toHaveLength(1);
+  });
+
+  it("does not log providers' error messages or guest questions", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      h.create.mockRejectedValueOnce(new Error("private details"));
+      const result = await ask("private question");
+      expect(result.outcome).toBe("error");
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("stops at the guest's daily limit", async () => {
     for (let i = 0; i < GUEST_DAILY_LIMIT; i++) await ask(`問題 ${i}`);
     expect(await ask("再一題")).toEqual({ text: AI_LIMIT_TEXT, outcome: "limit" });

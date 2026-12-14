@@ -2,7 +2,7 @@
  * LINE AI 客服：客人在聊天室打字問問題，Claude 依店裡的真實資料回答。
  * - 只回答；不建立、修改、取消訂位，也不說某個時段有沒有空（訂位走按鈕流程，規則不會被繞過）。
  * - 沒有工具：模型只看得到下面組出來的公開店家資料，客人的字影響不了系統。
- * - 有上限：每個帳號每天、每位客人每天各有則數上限；60 秒內重複同一句直接回上次的答案。
+ * - 有上限：每個帳號每天、每位客人每天各有則數上限；同一帳號與客人在 60 秒內重複同一句直接回上次的答案。
  * - 需要 AI_CS_ENABLED=1、ANTHROPIC_API_KEY、Upstash；缺任何一個就不啟用（上限檢查不可失效）。
  * @see docs/LINE.md
  */
@@ -128,7 +128,25 @@ const INSTRUCTIONS = `你是「昇咖啡」LINE 官方帳號的客服助理，�
 `;
 
 type Turn = { role: "user" | "assistant"; content: string };
-export type AssistantResult = { text: string; outcome: "answer" | "repeat" | "limit" | "too_long" | "refusal" | "error" };
+type Usage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens: number | null;
+  cache_read_input_tokens: number | null;
+};
+export type AssistantResult = {
+  text: string;
+  outcome: "answer" | "repeat" | "limit" | "too_long" | "refusal" | "incomplete" | "error";
+  usage?: Usage;
+};
+
+function counters(usage?: Usage): { usage?: Usage } {
+  if (!usage) return {};
+  const { input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens } = usage;
+  const counts = { input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens };
+  if (!Object.values(counts).every((n) => n === null || (Number.isSafeInteger(n) && n >= 0))) return {};
+  return { usage: counts };
+}
 
 let client: Anthropic | undefined;
 /** 12s keeps the reply inside LINE's reply-token window and the function's time limit. */
@@ -152,10 +170,11 @@ export async function askAssistant(p: {
 }): Promise<AssistantResult> {
   const question = p.question.trim();
   if (question.length > MAX_QUESTION_CHARS) return { text: AI_TOO_LONG_TEXT, outcome: "too_long" };
+  let measured: { usage?: Usage } = {};
   try {
     const redis = Redis.fromEnv();
     const today = taipeiDateString();
-    const repeatKey = `ai:r:${p.userId}:${createHash("sha256").update(question).digest("hex").slice(0, 24)}`;
+    const repeatKey = `ai:r2:${createHash("sha256").update(JSON.stringify([p.accountKey, p.userId, today, question])).digest("hex").slice(0, 32)}`;
     const repeated = await redis.get<string>(repeatKey);
     if (repeated) return { text: repeated, outcome: "repeat" };
 
@@ -187,21 +206,23 @@ export async function askAssistant(p: {
       ...fallback,
     });
 
+    measured = counters(response.usage);
     const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
-    if (response.stop_reason === "refusal" || !text) return { text: AI_FALLBACK_TEXT, outcome: "refusal" };
+    if (response.stop_reason === "refusal" || !text) return { text: AI_FALLBACK_TEXT, outcome: "refusal", ...measured };
+    if (response.stop_reason !== "end_turn") return { text: AI_FALLBACK_TEXT, outcome: "incomplete", ...measured };
 
     await Promise.all([
       redis.set(historyKey, [...history, asked, { role: "assistant", content: text }].slice(-HISTORY_MESSAGES), { ex: HISTORY_TTL_S }),
       redis.set(repeatKey, text, { ex: REPEAT_TTL_S }),
     ]);
-    return { text, outcome: "answer" };
+    return { text, outcome: "answer", ...measured };
   } catch (err) {
     const kind = err instanceof Anthropic.RateLimitError ? "rate_limited"
       : err instanceof Anthropic.AuthenticationError ? "auth"
       : err instanceof Anthropic.APIConnectionError ? "connection"
       : err instanceof Anthropic.APIError ? `api_${err.status}`
       : "internal";
-    console.error(`[ai-assistant] ${kind}:`, err instanceof Error ? err.message : err);
-    return { text: AI_FALLBACK_TEXT, outcome: "error" };
+    console.error(`[ai-assistant] ${kind}`);
+    return { text: AI_FALLBACK_TEXT, outcome: "error", ...measured };
   }
 }

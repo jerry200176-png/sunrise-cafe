@@ -173,6 +173,28 @@ describe("LINE webhook chat booking", () => {
     expect(mocks.replyMessages).not.toHaveBeenCalled();
   });
 
+  it("records bounded counters and delivery separately, without conversation or user details", async () => {
+    mocks.aiOn = true;
+    const usage = { input_tokens: 35, output_tokens: 8, cache_read_input_tokens: 0, cache_creation_input_tokens: null };
+    const response = { text: "private response", outcome: "answer", usage };
+    mocks.ask.mockResolvedValueOnce(response);
+    mocks.replyMessages.mockRejectedValueOnce(new Error("private transport details"));
+    try {
+      await POST(typed("private question"));
+      expect(mocks.replyMessages).toHaveBeenCalledTimes(1);
+      expect(mocks.logOps).toHaveBeenCalledWith("webhook", "webhook.event_error", expect.objectContaining({
+        ...usage, handler: "ai_assistant", outcome: "answer", delivery: "unknown",
+        assistant_ms: expect.any(Number), duration_ms: expect.any(Number), attempt_id: expect.stringMatching(/^[a-f0-9-]{36}$/),
+      }));
+      await POST(typed("幾點開？"));
+      expect(mocks.logOps).toHaveBeenCalledWith("webhook", "webhook.event_handled",
+        expect.objectContaining({ handler: "ai_assistant", delivery: "accepted" }));
+      expect(JSON.stringify(mocks.logOps.mock.calls)).not.toMatch(/private|U-guest|rt-q|幾點開|平日每小時/);
+    } finally {
+      mocks.aiOn = false;
+    }
+  });
+
   it("answers a typed question with the AI assistant plus the menu buttons, never payment reports", async () => {
     mocks.aiOn = true;
     await POST(typed("平日多少錢"));
