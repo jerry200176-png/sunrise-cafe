@@ -5,6 +5,8 @@
  * 否則會出現少 8 小時的錯誤（歷史上已多次出包）。
  */
 
+import { taipeiDateForInstant } from "@/lib/booking-utils";
+
 /**
  * 將任意可解析的時間字串轉成「台灣時區當地時間」的 Date。
  *
@@ -18,14 +20,20 @@ export function toTaipei(s: string): Date {
 
 /** Calendar date in Asia/Taipei as YYYY-MM-DD (for date inputs min/max). */
 export function taipeiDateString(d = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(d);
+  // No locale guarantees display text in ISO order. Use the same calendar parts as the booking page.
+  const key = taipeiDateForInstant(d.toISOString());
+  if (!key) throw new RangeError("Invalid time value");
+  return key;
 }
+
+// Do calendar math on the Taipei date only. Parsing a wall-clock time in the host zone can add a second offset.
+const taipeiCalendarDay = (from: Date) => new Date(`${taipeiDateString(from)}T00:00:00.000Z`);
 
 /** Taipei calendar date + N months (for booking max date). */
 export function taipeiDatePlusMonths(months: number, from = new Date()): string {
-  const tw = toTaipei(from.toISOString());
-  tw.setMonth(tw.getMonth() + months);
-  return taipeiDateString(tw);
+  const day = taipeiCalendarDay(from);
+  day.setUTCMonth(day.getUTCMonth() + months);
+  return day.toISOString().slice(0, 10);
 }
 
 /** Group/display key for a reservation start_time in Taipei local date. */
@@ -65,7 +73,7 @@ export function formatTaipeiTime(
 
 /** Taipei calendar date + N days (YYYY-MM-DD). */
 export function taipeiDatePlusDays(days: number, from = new Date()): string {
-  const tw = toTaipei(from.toISOString());
-  tw.setDate(tw.getDate() + days);
-  return taipeiDateString(tw);
+  const day = taipeiCalendarDay(from);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
 }
