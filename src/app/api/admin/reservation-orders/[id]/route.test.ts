@@ -342,8 +342,16 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
     });
   });
 
+  it("rejects an outdated displayed end before a legacy write", async () => {
+    const response = await post({ action: "extend", expected_end_time: at("15:30"), end_time: at("16:30") });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "stale_end_time" });
+    expect(mocks.calls.some(c => hasOp(c, "update"))).toBe(false);
+    expect(mocks.logOps).not.toHaveBeenCalled();
+  });
+
   it("extends the end time within the next group's start and returns the recomputed bill", async () => {
-    const response = await post({ action: "extend", end_time: at("17:00") });
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("17:00") });
     expect(response.status).toBe(200);
     const update = mocks.calls.find((c) => c.table === "reservations" && hasOp(c, "update"))!;
     expect(update.ops.find(([op]) => op === "update")![1][0]).toEqual({ end_time: at("17:00") });
@@ -355,16 +363,28 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
   });
 
   it("never writes total_price on extend (no deposit re-request)", async () => {
-    await post({ action: "extend", end_time: at("16:30") });
+    await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
     const update = mocks.calls.find((c) => c.table === "reservations" && hasOp(c, "update"))!;
     expect(Object.keys(update.ops.find(([op]) => op === "update")![1][0] as object)).toEqual(["end_time"]);
   });
 
   it("refuses to overlap the next group in the same room", async () => {
-    const response = await post({ action: "extend", end_time: at("17:30") });
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("17:30") });
     expect(response.status).toBe(409);
     expect((await response.json()).error).toMatch(/下一組/);
     expect(mocks.calls.some((c) => c.table === "reservations" && hasOp(c, "update"))).toBe(false);
+  });
+
+  it("refreshes on a lost conditional update after the legacy read", async () => {
+    const base = mocks.respond;
+    mocks.respond = (call) => call.table === "reservations" && hasOp(call, "update")
+      ? { data: [], error: null } : base(call);
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "stale_end_time" });
+    const update = mocks.calls.find(c => c.table === "reservations" && hasOp(c, "update"))!;
+    expect(update.ops).toContainEqual(["eq", ["end_time", at("16:00")]]);
+    expect(mocks.logOps).not.toHaveBeenCalled();
   });
 
   it("maps a DB exclusion violation to 409", async () => {
@@ -372,16 +392,16 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
     const base = mocks.respond;
     mocks.respond = (call) => call.table === "reservations" && hasOp(call, "update")
       ? { data: null, error: { code: "23P01", message: "conflicting key value violates exclusion constraint" } } : base(call);
-    const response = await post({ action: "extend", end_time: at("18:00") });
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("18:00") });
     expect(response.status).toBe(409);
   });
 
   it("refuses extend before check-in but allows it after a food-only settlement", async () => {
     mocks.getReservationForPreorder.mockResolvedValue({ id: "res-1", status: "confirmed", room: { name: "A", branch_id: "b1" } });
-    expect((await post({ action: "extend", end_time: at("16:30") })).status).toBe(409);
+    expect((await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") })).status).toBe(409);
     mocks.getReservationForPreorder.mockResolvedValue({ id: "res-1", status: "checked_in", room: { name: "A", branch_id: "b1" } });
     order.paid_at = at("15:00");
-    expect((await post({ action: "extend", end_time: at("16:30") })).status).toBe(200);
+    expect((await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") })).status).toBe(200);
   });
 
   // 14:00–16:00 weekday at 200/h = 400, food 360, paid deposit 50% of 400 = 200 → due 560
@@ -498,11 +518,11 @@ describe("POST /api/admin/reservation-orders/[id] — extend & checkout", () => 
     expect(mocks.calls.some((call) => call.table === "orders" && hasOp(call, "insert"))).toBe(false);
   });
   it("extend is conditional on the end time it read, so a concurrent extension gets 409", async () => {
-    await post({ action: "extend", end_time: at("16:30") });
+    await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
     const update = mocks.calls.find((call) => call.table === "reservations" && hasOp(call, "update"))!;
     expect(update.ops).toContainEqual(["eq", ["end_time", reservationRow.end_time]]);
     mocks.respond = ((base) => (call: Call) => call.table === "reservations" && hasOp(call, "update") ? { data: [], error: null } : base(call))(mocks.respond);
-    expect((await post({ action: "extend", end_time: at("16:30") })).status).toBe(409);
+    expect((await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") })).status).toBe(409);
   });
 
   it("refuses room checkout before the group has checked in", async () => {
@@ -623,8 +643,36 @@ describe("POST /api/admin/reservation-orders/[id] — settlement RPCs (#444 migr
     expect(mocks.logOps).toHaveBeenCalledWith("admin", "admin.room_checkout_side_effect_failed", expect.anything());
   });
 
+  it.each([undefined, null, false, 0, "not-a-date", "2026-10-14T08:00:00", "2026-02-30T08:00:00Z", "2026-10-14T16:00:00+88:00"])(
+    "does not extend from an absent or ambiguous displayed end time (%j)", async (expected_end_time) => {
+      const response = await post({ action: "extend", end_time: at("16:30"), expected_end_time });
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toContain("重新整理");
+      expect(mocks.rpc).not.toHaveBeenCalled();
+      expect(mocks.calls.some(c => hasOp(c, "update"))).toBe(false);
+    },
+  );
+
+  it("rejects an old +30 that would shorten a stay already extended to 17:00", async () => {
+    const base = mocks.respond;
+    mocks.respond = call => call.table === "reservations" && !hasOp(call, "limit")
+      ? { data: { ...reservationRow, end_time: at("17:00") }, error: null } : base(call);
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "stale_end_time" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.logOps).not.toHaveBeenCalled();
+    expect(mocks.calls.some(c => hasOp(c, "update"))).toBe(false);
+  });
+
+  it("compares instants with their offsets, while keeping the database value as the write guard", async () => {
+    const response = await post({ action: "extend", expected_end_time: "2026-10-14T16:00:00+08:00", end_time: at("16:30") });
+    expect(response.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("extend_reservation_stay", expect.objectContaining({ p_expected_end: at("16:00") }));
+  });
+
   it("extends through extend_reservation_stay with the end time it read", async () => {
-    const response = await post({ action: "extend", end_time: at("16:30") });
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
     expect(response.status).toBe(200);
     expect(mocks.rpc).toHaveBeenCalledWith("extend_reservation_stay", expect.objectContaining({
       p_reservation_id: "res-1", p_expected_end: at("16:00"), p_new_end: at("16:30"),
@@ -634,14 +682,16 @@ describe("POST /api/admin/reservation-orders/[id] — settlement RPCs (#444 migr
 
   it("maps a concurrent extension and a slot conflict to 409", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "stale_end_time" } });
-    expect((await post({ action: "extend", end_time: at("16:30") })).status).toBe(409);
+    const conflict = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") });
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toMatchObject({ code: "stale_end_time" });
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "23P01", message: "conflicting key value" } });
-    expect((await post({ action: "extend", end_time: at("16:30") })).status).toBe(409);
+    expect((await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("16:30") })).status).toBe(409);
   });
 
   it("lets a stay extend past a group that was marked no_show", async () => {
     nextGroups = [{ id: "res-2", room_id: "room-a", start_time: at("16:30"), status: "no_show" }];
-    const response = await post({ action: "extend", end_time: at("17:30") });
+    const response = await post({ action: "extend", expected_end_time: at("16:00"), end_time: at("17:30") });
     expect(response.status).toBe(200);
     expect(mocks.rpc).toHaveBeenCalledWith("extend_reservation_stay", expect.anything());
   });

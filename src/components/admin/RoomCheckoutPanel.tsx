@@ -10,7 +10,7 @@ import type { DraftItemInput } from "@/lib/reservation-preorder";
 import type { MenuCategory, MenuItem, Order, OrderItem } from "@/types";
 import { EXTEND_STEPS_MINUTES, addMinutes, foodStillOwed, newEndProblem, overtimeSettledEnd, resolveClockNear, type CheckoutBill } from "@/lib/room-checkout";
 import { fmtClock, minutesText } from "@/components/admin/RoomFloor3D";
-import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/room-settlement";
+import { PAYMENT_METHODS, STALE_END_TIME, type PaymentMethod } from "@/lib/room-settlement";
 import { useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
 import { OrderAddRecovery } from "@/components/admin/OrderAddRecovery";
 import { useAddOutcomeWarning } from "@/lib/use-add-outcome-warning";
@@ -133,7 +133,10 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
 
   const firstLoad = useCallback(() => {
     setLoadFailed("");
-    load().catch((cause) => setLoadFailed(thrownMessage(cause, "這組的資料載入失敗")));
+    const version = identity.current.generation;
+    load().catch((cause) => {
+      if (mounted.current && identity.current.generation === version) setLoadFailed(thrownMessage(cause, "這組的資料載入失敗"));
+    });
   }, [load]);
 
   useEffect(() => {
@@ -196,6 +199,16 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
         const response = await fetch(requested, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action, ...extra }) });
         data = await response.json();
+        if (action === "extend" && response.status === 409 && data?.code === STALE_END_TIME.code) {
+          // Replace the stale time and bill together. Never replay a relative time change.
+          if (!mounted.current || identity.current.generation !== operationGeneration || gen !== requestGen.current) return false;
+          setView(null);
+          setConfirmCheckout(false);
+          setError("結束時間已變更，這次調整未套用。請核對最新時段和帳單，再決定是否調整。");
+          firstLoad();
+          onChanged();
+          return false;
+        }
         if (!response.ok) throw new Error(friendlyMessage(typeof data.error === "string" ? data.error : undefined, response.status));
       }
       // 回應已帶最新資料：直接套用。動作已成功，就不要因為之後的重新整理失敗而回報失敗（避免重按而重複加點）。
@@ -269,7 +282,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
   function setEnd(candidate: string) {
     const problem = endProblem(candidate);
     if (problem) { setError(problem); return; }
-    void act("extend", { end_time: candidate });
+    if (billing) void act("extend", { end_time: candidate, expected_end_time: billing.end_time });
   }
   function customEndIso() {
     return billing ? resolveClockNear(customEnd, billing.end_time) : null;

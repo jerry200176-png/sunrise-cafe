@@ -20,6 +20,11 @@ export const ADMIN_ORDER_LIST_SELECT = `${ORDER_FIELDS.join(",")},${ORDER_RELATI
 export const ADMIN_ORDER_LIST_SELECT_WITHOUT_RESERVATION = `${REQUIRED_ORDER_FIELDS.join(",")},${ORDER_RELATIONS}`;
 const ORDER_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 
+/** Require an explicit offset for timestamps shared by the order board and checkout. */
+export function isOrderTimestamp(value: unknown): value is string {
+  return typeof value === "string" && ORDER_TIME.test(value) && isValid(parseISO(value));
+}
+
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid order list data");
   return value as Record<string, unknown>;
@@ -34,7 +39,7 @@ export function projectAdminOrderList(value: unknown): AdminOrderListRow {
   if (typeof source.id !== "string" || !source.id || typeof source.branch_id !== "string" || !source.branch_id ||
       typeof source.status !== "string" || !["pending", "preparing", "ready", "completed", "cancelled"].includes(source.status) ||
       typeof source.is_printed !== "boolean" ||
-      !(source.created_at === null || (typeof source.created_at === "string" && ORDER_TIME.test(source.created_at) && isValid(parseISO(source.created_at)))) ||
+      !(source.created_at === null || isOrderTimestamp(source.created_at)) ||
       typeof source.total_amount !== "number" || !Number.isFinite(source.total_amount) ||
       !(source.notes === null || typeof source.notes === "string") ||
       (source.reservation_id !== undefined && source.reservation_id !== null && typeof source.reservation_id !== "string")) {

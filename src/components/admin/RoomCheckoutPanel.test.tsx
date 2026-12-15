@@ -28,6 +28,74 @@ function renderPanel(onClose: () => void = () => undefined) {
 beforeEach(() => { sessionStorage.removeItem("sunrise:add-outcomes:v1"); localStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+describe("RoomCheckoutPanel time changes", () => {
+  const latest = { ...view, billing: { ...view.billing, end_time: "2026-10-21T09:00:00Z" } };
+
+  it.each(["+30分", "−30分", "確定"])("sends the displayed end with %s and refreshes once after a conflict", async (action) => {
+    let reads = 0;
+    const posts: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/menu")) return json(menu);
+      if (init?.method === "POST") {
+        posts.push(JSON.parse(String(init.body)));
+        return json({ code: "stale_end_time", error: "結束時間已變更" }, 409);
+      }
+      return json(++reads === 1 ? view : latest);
+    }));
+    renderPanel();
+    const button = await screen.findByRole("button", { name: action });
+    if (action === "確定") fireEvent.change(screen.getByLabelText("結束時間改成"), { target: { value: "16:20" } });
+    fireEvent.click(button);
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({ action: "extend", expected_end_time: view.billing.end_time });
+    expect(await screen.findByText(/14:00 – 17:00/)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("未套用");
+    expect(reads).toBe(2);
+    expect(posts).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "+30分" }));
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toMatchObject({ expected_end_time: latest.billing.end_time, end_time: "2026-10-21T09:30:00.000Z" });
+  });
+
+  it("keeps stale controls unavailable until a failed time refresh is retried", async () => {
+    let reads = 0;
+    let posts = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/menu")) return json(menu);
+      if (init?.method === "POST") { posts++; return json({ code: "stale_end_time" }, 409); }
+      reads++;
+      return reads === 1 ? json(view) : reads === 2 ? html(503) : json(latest);
+    }));
+    renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "+30分" }));
+    const retry = await screen.findByRole("button", { name: "重試" });
+    expect(screen.queryByRole("button", { name: "+30分" })).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText(/14:00 – 17:00/)).toBeTruthy();
+    expect(posts).toBe(1);
+    expect(reads).toBe(3);
+  });
+
+  it("ignores a late time conflict when the panel switched reservations", async () => {
+    let finish!: (response: Response) => void;
+    const delayed = new Promise<Response>(resolve => { finish = resolve; });
+    let reads = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/menu")) return json(menu);
+      if (init?.method === "POST") return delayed;
+      return json(++reads === 1 ? view : latest);
+    }));
+    const screenPanel = renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "+30分" }));
+    screenPanel.rerender(<RoomCheckoutPanel reservationId="r2" roomName="B 廳" branchId="b1" nowMs={Date.parse("2026-10-21T07:00:00Z")}
+      onClose={() => undefined} onChanged={() => undefined} />);
+    expect(await screen.findByText(/14:00 – 17:00/)).toBeTruthy();
+    await act(async () => { finish(json({ code: "stale_end_time", error: "舊訂位" }, 409)); });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(reads).toBe(2);
+  });
+});
+
 describe("RoomCheckoutPanel load failures", () => {
   it("uses no-store for initial and post-add order reads", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
