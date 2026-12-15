@@ -32,8 +32,10 @@ export function isSettlementSchemaMissing(error: DbError): boolean {
   return Boolean(error && ["42P01", "42883", "PGRST202", "PGRST205"].includes(error.code ?? ""));
 }
 
+export const STALE_END_TIME = { code: "stale_end_time", error: "這組剛剛被別人改過，請重新整理再試一次" } as const;
+
 const MESSAGES: Record<string, string> = {
-  stale_end_time: "這組剛剛被別人改過，請重新整理再試一次",
+  [STALE_END_TIME.code]: STALE_END_TIME.error,
   not_checked_in: "客人到了以後才能改時間",
   end_before_start: "結束時間要比開始時間晚",
   no_change: "時間沒有變",

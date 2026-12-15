@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { isOrderTimestamp } from "@/lib/admin-order-list";
 import { getAdminContext, requirePermission } from "@/lib/admin-api-auth";
 import { getReservationForPreorder, getReservationPreorder, validateAndSnapshotItems, canonicalDraftItems, type DraftItemInput } from "@/lib/reservation-preorder";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { computeCheckoutBill, newEndProblem, nextBlockingStart } from "@/lib/room-checkout";
 import { isPostgresExclusionViolation } from "@/lib/slot-conflict";
 import { afterSettledComplete, transitionHttp, transitionReservation } from "@/lib/reservation-lifecycle";
-import { canAdjustMoney, isPaymentMethod, isSettlementSchemaMissing, settlementFailure } from "@/lib/room-settlement";
+import { canAdjustMoney, isPaymentMethod, isSettlementSchemaMissing, settlementFailure, STALE_END_TIME } from "@/lib/room-settlement";
 import { canAccessBranch, type AdminContext } from "@/lib/rbac";
 import { logOps } from "@/lib/ops-log";
 
@@ -141,7 +142,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (auth.denied) return auth.denied;
     const body = await request.json() as {
       action: Action; item?: DraftItemInput; items?: DraftItemInput[];
-      item_id?: string; notes?: string | null; quantity?: number; end_time?: string; expected_due?: number; expected_refund?: number;
+      item_id?: string; notes?: string | null; quantity?: number; end_time?: string; expected_end_time?: string;
+      expected_due?: number; expected_refund?: number;
       payment_method?: string; discount_amount?: number; discount_reason?: string | null;
       idempotency_key?: string;
     };
@@ -217,8 +219,17 @@ export async function POST(request: NextRequest, { params }: Params) {
       if (auth.reservation!.status !== "checked_in") return NextResponse.json({ error: "客人到了以後才能改時間" }, { status: 409 });
       const endTime = typeof body.end_time === "string" ? new Date(body.end_time) : null;
       if (!endTime || Number.isNaN(endTime.getTime())) return NextResponse.json({ error: "時間沒填好，請重新選一次" }, { status: 400 });
-      const { reservation, nextStart } = await loadBilling(id);
-      const problem = newEndProblem(reservation.start_time, endTime.toISOString(), nextStart);
+      // Compare against the time the operator actually saw. A fresh server read alone
+      // would let an old "+30 min" shorten a stay already extended on another device.
+      const previous = body.expected_end_time;
+      const expected = isOrderTimestamp(previous) ? Date.parse(previous) : NaN;
+      if (!Number.isFinite(expected)) {
+        return NextResponse.json({ error: "缺少原本的結束時間，請重新整理後再調整" }, { status: 400 });
+      }
+      const staleEnd = () => NextResponse.json(STALE_END_TIME, { status: 409 });
+      const reservation = current;
+      if (reservation.status !== "checked_in" || expected !== Date.parse(reservation.end_time)) return staleEnd();
+      const problem = newEndProblem(reservation.start_time, endTime.toISOString(), reservation.next_start);
       if (problem) return NextResponse.json({ error: problem }, { status: 409 });
       if (settlementsReady) {
         // 改時間＋記延長紀錄在同一個 transaction；帶上剛讀到的結束時間，兩台同時延長時後到的會失敗
@@ -226,6 +237,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         const result = await db.rpc("extend_reservation_stay", { p_reservation_id: id, p_expected_end: reservation.end_time,
           p_new_end: endTime.toISOString(), p_actor: ctx.user_id ?? ctx.role });
         if (result.error) {
+          if (result.error.message?.trim() === STALE_END_TIME.code) return staleEnd();
           const failure = settlementFailure(result.error);
           if (failure) return NextResponse.json({ error: failure.error }, { status: failure.status });
           throw result.error;
@@ -240,7 +252,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         if (isPostgresExclusionViolation(result.error)) return NextResponse.json({ error: "會跟這間的其他客人時間重疊，請換包廂或先問問對方" }, { status: 409 });
         throw result.error;
       }
-      if (!result.data.length) return NextResponse.json({ error: "這組剛剛被別人改過，請重新整理再試一次" }, { status: 409 });
+      if (!result.data.length) return staleEnd();
       const ctx = await getAdminContext(request);
       logOps("admin", "admin.reservation_extended", { reservation_id: id, from: reservation.end_time, to: endTime.toISOString(), actor: ctx.user_id ?? ctx.role });
       return NextResponse.json({ ok: true, ...(await load(id)) });

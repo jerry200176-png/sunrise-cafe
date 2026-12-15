@@ -52,6 +52,8 @@ const toTaipei = (s: string) =>
 // 錯誤：直接用 new Date() 或 parseISO() 不轉換
 ```
 
+櫃檯在 `POST /api/admin/reservation-orders/[id]` 調整時段（`action: "extend"`）時，將面板原先取得的 `billing.end_time` 原樣傳入 `expected_end_time`，另傳目標 `end_time`。缺少原值或時區時回 400，請重整頁面。收到 409 且 `code` 為 `stale_end_time` 時，這次調整未套用。重新讀取時段與帳單，交由櫃檯決定，避免自動重送。其他 409 仍顯示原來的衝突原因。
+
 ### Cron Job
 
 `vercel.json` 設定 `"0 12 * * *"` = UTC 12:00 = **台灣時間 20:00**，每日處理明日訂位提醒。Vercel Hobby **可能延遲至 20:59** 才觸發。無待通知訂位時不發送貓咪或「皆已通知過」群組訊息，以減少訊息配額消耗；不是靠群組靜默判斷排程失敗，應查看 `job_runs.metadata` 與 `GET /api/admin/reminders/verify`。同日成功後再觸發（含 GitHub 備援）會 `duplicate_skip` 不重送；GitHub 備援若延遲跨過台北 00:00 會記錄 `schedule_window_skip` 並安全略過。
