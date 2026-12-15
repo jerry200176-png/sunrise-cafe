@@ -7,11 +7,13 @@ import { responseError, thrownMessage } from "@/lib/friendly-error";
 import { fetchWithTimeout, readJsonWithTimeout } from "@/lib/fetch-with-timeout";
 import { useAdminBranches } from "@/lib/use-admin-branches";
 import type { BusinessSummary } from "@/lib/business-metrics";
+import type { ReturningGuestReport } from "@/lib/returning-guest-metrics";
 
 type Part = BusinessSummary & { label: string };
-type Overview = { this_month: Part; last_month: Part };
+type Overview = { this_month: Part; last_month: Part; returning_guests?: ReturningGuestReport };
 
 const nt = (n: number) => `NT$${n.toLocaleString("zh-TW")}`;
+const rateText = (r: number | null | undefined) => (r == null ? "—" : `${Math.round(r * 100)}%`);
 
 function Row({ label, hint, now, before }: { label: string; hint?: string; now: string; before: string }) {
   return (
@@ -143,6 +145,47 @@ export default function ExecutivePage() {
             <Row label="已取消" now={`${a.cancelled}`} before={`${b.cancelled}`} />
             <Row label="訂金收款率" hint={`${a.deposit_paid_count} / ${a.bookings} 筆訂位已付訂金`} now={pct(a)} before={pct(b)} />
           </section>
+
+          {visibleData?.returning_guests && (() => {
+            const rg = visibleData.returning_guests;
+            const w90 = rg.window_90d;
+            const w180 = rg.window_180d;
+            const n = rg.nasld;
+            return (
+              <section aria-label="回頭客量測" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/80">
+                <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 pb-2">
+                  <h2 className="text-sm font-semibold text-stone-700">回頭客與來訪分群（無個資）</h2>
+                  <span className="min-w-[5.5rem] text-right text-xs font-medium text-stone-700">近 90 天</span>
+                  <span className="min-w-[5.5rem] text-right text-xs text-stone-400">近 180 天</span>
+                </div>
+                <Row label="不重複客人數" hint="依電話或 LINE 去重，只算未取消／未爽約" now={`${w90.unique_guests}`} before={`${w180.unique_guests}`} />
+                <Row label="回訪率（來 2 次以上）" hint={`近 90 天 ${w90.returning_guests} 人／近 180 天 ${w180.returning_guests} 人`} now={rateText(w90.returning_rate)} before={rateText(w180.returning_rate)} />
+                <Row label="回訪間隔中位數" hint="同客相鄰兩次來店天數" now={w90.median_revisit_days == null ? "—" : `${w90.median_revisit_days} 天`} before={w180.median_revisit_days == null ? "—" : `${w180.median_revisit_days} 天`} />
+                <Row label="平均客單價" hint="有效到店訂位平均金額" now={w90.avg_ticket == null ? "—" : nt(w90.avg_ticket)} before={w180.avg_ticket == null ? "—" : nt(w180.avg_ticket)} />
+                <Row label="取消／沒來率" hint={`近 90 天沒來 ${rateText(w90.no_show_rate)}`} now={rateText(w90.cancel_rate)} before={rateText(w180.cancel_rate)} />
+
+                <div className="mt-3 border-t border-stone-100 pt-3">
+                  <p className="mb-2 text-xs text-stone-500">
+                    NASLD 五組客人分群（以回訪週期 {n.revisit_cycle_days} 天{n.revisit_cycle_fallback ? "預設值" : ""} × 3／× 6 切分，只輸出人數）
+                  </p>
+                  <div className="grid grid-cols-5 gap-2 text-center">
+                    {[
+                      ["新客", n.new],
+                      ["活躍", n.active],
+                      ["沉睡", n.sleeping],
+                      ["流失", n.churning],
+                      ["已逝", n.lost],
+                    ].map(([label, count]) => (
+                      <div key={String(label)} className="rounded-xl bg-stone-50 px-2 py-2.5">
+                        <p className="text-xs text-stone-500">{label}</p>
+                        <p className="mt-0.5 text-lg font-semibold tabular-nums text-stone-900">{count}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
         </div>
       )}
     </AdminShell>
