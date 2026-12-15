@@ -1,13 +1,8 @@
 {
-  "baseline": "7f0059d05e23b9d0caf119afa108b0b8bd50df26",
+  "baseline": "2420d35621b9663a6f7cab34061909b0fb28944c",
   "approved_files": {
-    "CHANGELOG.md": "3079d8bdb40b34ea6e0f81e16bf6a3794e947dce",
-    "docs/AI_DOMAIN_NOTES.md": "6f6dcb36eb7fae2bfce915f37e254c8d1d99228e",
-    "src/app/api/admin/reservation-orders/[id]/route.test.ts": "c129fbaf29449c9e54be4e39936e5eabd8d9c6c5",
-    "src/app/api/admin/reservation-orders/[id]/route.ts": "35e388f705a4227d7e04a92a182edd34ac2c7666",
-    "src/components/admin/RoomCheckoutPanel.test.tsx": "94eecb24cc2dc1f4ea0d70537e4f2f3bf201cddd",
-    "src/components/admin/RoomCheckoutPanel.tsx": "501975d8dd1a44e2896cbd4befdbab9b2f39d61d",
-    "src/lib/admin-order-list.ts": "976ee9fe0a0ddcbd2f324e8caa21e5d09d685ecf",
-    "src/lib/room-settlement.ts": "8052ce24a13e88b633127641f6a6666b69a1a028"
+    "CHANGELOG.md": "73849fc4ceb8310352b614dea10fc2b896fffe7b",
+    "src/app/admin/floor/page.test.tsx": "79843e4539acb93d1202a093543c65358b2fc50a",
+    "src/app/admin/floor/page.tsx": "96fafe93978f55f417e3b0d773ec1608d2104dda"
   }
 }
