@@ -159,4 +159,17 @@ describe("durable add request recovery", () => {
     await waitFor(() => expect(other.result.current.ready).toBe(true));
     expect(other.result.current.storageError).toBe("");
   });
+
+  it("rejects a reference to the same key on a different reservation before a status lookup", async () => {
+    localStorage.setItem(storedKey, JSON.stringify({ version: 2, key, reservationId: "r1" }));
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    const { result } = renderHook(() => useOrderAddRecovery("r1"));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const other = { ...result.current.pending[0], reservationId: "r2" };
+    await expect(result.current.check(other)).rejects.toThrow();
+    await expect(result.current.cancel(other)).rejects.toThrow();
+    expect(request).not.toHaveBeenCalled();
+    expect(localStorage.getItem(storedKey)).not.toBeNull();
+  });
 });

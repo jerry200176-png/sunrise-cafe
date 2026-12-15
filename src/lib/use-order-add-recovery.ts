@@ -38,7 +38,12 @@ function readPending(reservationId: string): PendingOrderAdd[] {
 
 const STORAGE_ERROR = "無法安全保存加點狀態，已暫停加點。請檢查瀏覽器儲存空間並聯絡管理者。";
 const UNKNOWN = "加點結果尚未確認，請稍後再查詢或先安全取消，請勿另行加點。";
-type Resolution = "committed" | "canceled";
+export type Resolution = "committed" | "canceled";
+
+/** A confirmed add can be acknowledged only with this reservation's refreshed order. */
+export function hasRefreshedOrder(order: { reservation_id?: string | null } | null, reservationId: string) {
+  return Boolean(order && (order.reservation_id === undefined || order.reservation_id === reservationId));
+}
 
 /** Persist only a random request ID; unknown outcomes never become new orders automatically. */
 export function useOrderAddRecovery(reservationId: string) {
@@ -89,12 +94,13 @@ export function useOrderAddRecovery(reservationId: string) {
   }
 
   /** Sends one add with a durable key; only an unknown outcome keeps the key pending. */
-  async function begin(items: DraftItemInput[]): Promise<AddItemsOutcome> {
+  async function begin(items: DraftItemInput[], newOperation?: string): Promise<AddItemsOutcome & { requestKey?: string }> {
     if (inFlight.current) return { kind: "not_attempted", message: "加點仍在處理，請稍候。" };
     inFlight.current = true;
     try {
       if (!window.crypto?.randomUUID) return { kind: "not_attempted", message: STORAGE_ERROR };
-      const record: PendingOrderAdd = { version: 2, reservationId, key: window.crypto.randomUUID() };
+      // Both views pass a freshly created operation, never an ID from an old warning.
+      const record: PendingOrderAdd = { version: 2, reservationId, key: newOperation ?? window.crypto.randomUUID() };
       try {
         if (readPending(reservationId).length) return { kind: "not_attempted", message: "有一筆加點結果待確認，請先處理。" };
         const serialized = JSON.stringify(record);
@@ -112,7 +118,7 @@ export function useOrderAddRecovery(reservationId: string) {
       } catch { outcome = { kind: "unknown", message: UNKNOWN }; }
       if (outcome.kind === "unknown") { try { refresh(); } catch { /* surfaced by refresh */ } }
       else clearResolved(record);
-      return outcome;
+      return outcome.kind === "unknown" ? { ...outcome, requestKey: record.key } : outcome;
     } finally { inFlight.current = false; }
   }
 
@@ -120,7 +126,7 @@ export function useOrderAddRecovery(reservationId: string) {
     if (inFlight.current) throw new Error("加點仍在處理，請稍候。");
     inFlight.current = true;
     try {
-      const stored = readPending(reservationId).find((item) => item.key === record.key);
+      const stored = readPending(reservationId).find((item) => item.reservationId === record.reservationId && item.key === record.key);
       if (!stored) throw new Error("這筆待確認加點已處理，請重新整理訂單。");
       const response = await post({ action, idempotency_key: stored.key });
       if (response.ok !== true || (response.state !== "committed" && response.state !== "canceled")) throw new Error(UNKNOWN);

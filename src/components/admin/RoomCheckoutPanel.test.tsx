@@ -233,7 +233,10 @@ describe("RoomCheckoutPanel add submission", () => {
     await waitFor(() => expect(addCount).toBe(2));
     await screen.findByText("缺少餐點");
     expect(localStorage.length).toBe(0);
-    expect(screen.getByText(/上次加點結果未確認，原請求可能稍後完成/)).toBeTruthy();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/已安全取消.*你仍要加點嗎/));
+    expect(screen.getByText(/已安全取消/)).toBeTruthy();
+    expect(screen.queryByText(/上次加點結果未確認，原請求可能稍後完成/)).toBeNull();
   });
 
   it("keeps a validated view and marks the committed add stale when its reload is incomplete", async () => {
