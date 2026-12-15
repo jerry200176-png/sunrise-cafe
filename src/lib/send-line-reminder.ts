@@ -127,18 +127,25 @@ async function claimRows(
 ): Promise<ClaimRowsResult> {
   const toSend: ClaimedRow[] = [];
   const handledRows: Record<string, unknown>[] = [];
-  for (const row of rows) {
-    const result = await claimLineReminderDelivery({
-      reminderType,
-      reminderDate: reminderDateValue,
-      reservationId: String(row.id),
-      recipientType,
-      recipientId,
-    });
-    // Before the migration is available, preserve the old flag-based behavior.
-    // Once the ledger exists, only an explicit claim may send.
-    if (!result.available || result.id) toSend.push({ row, deliveryId: result.id });
-    else handledRows.push(row);
+  try {
+    for (const row of rows) {
+      const result = await claimLineReminderDelivery({
+        reminderType,
+        reminderDate: reminderDateValue,
+        reservationId: String(row.id),
+        recipientType,
+        recipientId,
+      });
+      // Before the migration is available, preserve the old flag-based behavior.
+      // Once the ledger exists, only an explicit claim may send.
+      if (!result.available || result.id) toSend.push({ row, deliveryId: result.id });
+      else handledRows.push(row);
+    }
+  } catch (error) {
+    if (toSend.length > 0) {
+      await settleClaimsBestEffort(toSend, "failed", error);
+    }
+    throw error;
   }
   return { toSend, handledRows };
 }
@@ -156,6 +163,18 @@ async function settleClaims(claimed: ClaimedRow[], status: "sent" | "failed", er
   );
 }
 
+async function settleClaimsBestEffort(
+  claimed: ClaimedRow[],
+  status: "sent" | "failed",
+  error?: unknown
+): Promise<void> {
+  try {
+    await settleClaims(claimed, status, error);
+  } catch (settleError) {
+    console.error(`[send-line] 傳送狀態回寫失敗: ${safeLineDeliveryError(settleError)}`);
+  }
+}
+
 async function pushDigestToGroup(
   rows: Record<string, unknown>[],
   groupId: string | null,
@@ -170,18 +189,19 @@ async function pushDigestToGroup(
   const date = reminderDate(rows[0]!);
   for (let offset = 0; offset < rows.length; offset += REMINDER_DIGEST_CAROUSEL_MAX) {
     const rowChunk = rows.slice(offset, offset + REMINDER_DIGEST_CAROUSEL_MAX);
-    const claims = await claimRows(rowChunk, reminderType, date, "group", recipientId);
-    handledRows.push(...claims.handledRows);
-    if (claims.toSend.length === 0) continue;
-    const claimed = claims.toSend;
-    handledRows.push(...claimed.map((item) => item.row));
-    const enriched = claimed.map((item) => toEnriched(item.row));
-    const part = rows.length > REMINDER_DIGEST_CAROUSEL_MAX
-      ? `（${Math.floor(offset / REMINDER_DIGEST_CAROUSEL_MAX) + 1}/${Math.ceil(rows.length / REMINDER_DIGEST_CAROUSEL_MAX)}）`
-      : "";
-    const alt = `${labelPrefix}，共 ${rows.length} 筆${part}`;
+    let claimed: ClaimedRow[] = [];
     let accepted = false;
     try {
+      const claims = await claimRows(rowChunk, reminderType, date, "group", recipientId);
+      handledRows.push(...claims.handledRows);
+      if (claims.toSend.length === 0) continue;
+      claimed = claims.toSend;
+      handledRows.push(...claimed.map((item) => item.row));
+      const enriched = claimed.map((item) => toEnriched(item.row));
+      const part = rows.length > REMINDER_DIGEST_CAROUSEL_MAX
+        ? `（${Math.floor(offset / REMINDER_DIGEST_CAROUSEL_MAX) + 1}/${Math.ceil(rows.length / REMINDER_DIGEST_CAROUSEL_MAX)}）`
+        : "";
+      const alt = `${labelPrefix}，共 ${rows.length} 筆${part}`;
       const [chunk] = buildReminderDigestFlexChunks(enriched);
       if (groupId) await sendLineFlexToGroup(alt, chunk!, groupId);
       else await sendLineFlex(alt, chunk!);
@@ -194,7 +214,9 @@ async function pushDigestToGroup(
       sentRows.push(...claimed.map((item) => item.row));
     } catch (error) {
       errorCount++;
-      await settleClaims(claimed, accepted ? "sent" : "failed", error);
+      if (claimed.length > 0) {
+        await settleClaimsBestEffort(claimed, accepted ? "sent" : "failed", error);
+      }
       console.error(`[send-line] 群組摘要傳送失敗: ${safeLineDeliveryError(error)}`);
     }
   }
@@ -226,8 +248,8 @@ async function sendInformationalMessageToGroup(
   heartbeatKey: string,
   now: Date
 ) {
-  if (await findRecentSendLineHeartbeat(heartbeatKey, now)) return false;
   try {
+    if (await findRecentSendLineHeartbeat(heartbeatKey, now)) return false;
     await sendLineMessageToGroup(text, groupId, { priority: "informational" });
     return true;
   } catch (error) {
@@ -449,30 +471,37 @@ export async function runSendLineReminder(
     const allRows = (await fetchReservationsForReminder(force)) as Record<string, unknown>[];
     let totalSent = 0;
     let line_rejected = 0;
+    let staffError: string | undefined;
     let heartbeat: ReminderHeartbeat = "none";
     const heartbeat_keys: string[] = [];
     let skipped_count = 0;
+    const hasEligibleGuests = allRows.some(
+      (row) => Boolean(row.line_user_id) && !row.d1_guest_reminder_sent_at
+    );
 
     if (useLegacyMode) {
       if (!isLineConfigured()) {
-        const observability = finalizeObs(
-          {
-            ...base,
-            reservation_count: allRows.length,
-            sent_count: 0,
-            skipped_count: 0,
-            guest_sent_count: 0,
-            result: "error",
-            heartbeat: "none",
-            duplicate: false,
-            error: "未設定 LINE_CHANNEL_ACCESS_TOKEN 或 LINE_GROUP_ID",
-          },
-          started
-        );
-        return NextResponse.json({ ok: false, ...observability }, { status: 503 });
-      }
-
-      if (allRows.length === 0) {
+        staffError = "未設定 LINE_CHANNEL_ACCESS_TOKEN 或 LINE_GROUP_ID";
+        if (!hasEligibleGuests) {
+          const observability = finalizeObs(
+            {
+              ...base,
+              reservation_count: allRows.length,
+              sent_count: 0,
+              skipped_count: 0,
+              guest_sent_count: 0,
+              result: "error",
+              heartbeat: "none",
+              duplicate: false,
+              error: staffError,
+            },
+            started
+          );
+          return NextResponse.json({ ok: false, ...observability }, { status: 503 });
+        }
+        line_rejected += 1;
+        console.error(`[send-line] 店家群組通知未設定，改繼續發送客人提醒: ${staffError}`);
+      } else if (allRows.length === 0) {
         if (sendHeartbeatOnEmpty) {
           const allTomorrow = await fetchTomorrowsReservations();
           const tomorrowRows = (allTomorrow ?? []) as Record<string, unknown>[];
@@ -525,15 +554,28 @@ export async function runSendLineReminder(
           message: "沒有尚未通知的明日訂位（可能已全部發送過）",
           ...observability,
         });
+      } else {
+        const result = await pushDigestToGroup(allRows, null, "📅 明日訂位提醒");
+        totalSent = result.sent;
+        line_rejected += result.errors;
+        heartbeat = result.sent > 0 ? "digest" : "none";
       }
-
-      const result = await pushDigestToGroup(allRows, null, "📅 明日訂位提醒");
-      totalSent = result.sent;
-      line_rejected += result.errors;
-      heartbeat = result.sent > 0 ? "digest" : "none";
     } else {
       const matchedIds = new Set<string>();
-      const allTomorrow = sendHeartbeatOnEmpty ? await fetchTomorrowsReservations() : null;
+      let allTomorrow: Record<string, unknown>[] | null = null;
+      if (sendHeartbeatOnEmpty) {
+        if (allRows.length === 0) {
+          allTomorrow = (await fetchTomorrowsReservations()) as Record<string, unknown>[];
+        } else {
+          try {
+            allTomorrow = (await fetchTomorrowsReservations()) as Record<string, unknown>[];
+          } catch (error) {
+            line_rejected += 1;
+            staffError = safeLineDeliveryError(error);
+            console.error(`[send-line] 空分店心跳查詢失敗，不影響訂位與客人提醒: ${staffError}`);
+          }
+        }
+      }
 
       for (const branch of activeBranches) {
         const groupId = branch.line_group_id!;
@@ -577,7 +619,7 @@ export async function runSendLineReminder(
         }
 
         const result = await pushDigestToGroup(branchRows, groupId, "📅 明日訂位提醒");
-        for (const r of result.handled) matchedIds.add(r.id as string);
+        for (const r of branchRows) matchedIds.add(r.id as string);
         totalSent += result.sent;
         line_rejected += result.errors;
         heartbeat = result.sent > 0 ? "digest" : heartbeat;
@@ -628,17 +670,18 @@ export async function runSendLineReminder(
       const lineUserId = String(rows[0]!.line_user_id);
       for (let offset = 0; offset < rows.length; offset += REMINDER_DIGEST_CAROUSEL_MAX) {
         const rowChunk = rows.slice(offset, offset + REMINDER_DIGEST_CAROUSEL_MAX);
-        const claims = await claimRows(
-          rowChunk,
-          "d1_guest",
-          reminderDate(rowChunk[0]!),
-          "guest",
-          lineUserId
-        );
-        if (claims.toSend.length === 0) continue;
-        const claimed = claims.toSend;
+        let claimed: ClaimedRow[] = [];
         let accepted = false;
         try {
+          const claims = await claimRows(
+            rowChunk,
+            "d1_guest",
+            reminderDate(rowChunk[0]!),
+            "guest",
+            lineUserId
+          );
+          if (claims.toSend.length === 0) continue;
+          claimed = claims.toSend;
           const flexRows = claimed.map(({ row }) => {
             const room = row.room as { name?: string; branch?: { name?: string } } | undefined;
             const reservationId = String(row.id);
@@ -670,7 +713,9 @@ export async function runSendLineReminder(
           );
         } catch (error) {
           guest_rejected += 1;
-          await settleClaims(claimed, accepted ? "sent" : "failed", error);
+          if (claimed.length > 0) {
+            await settleClaimsBestEffort(claimed, accepted ? "sent" : "failed", error);
+          }
           console.error(`[send-line] 客人摘要傳送失敗: ${safeLineDeliveryError(error)}`);
         }
       }
@@ -706,6 +751,7 @@ export async function runSendLineReminder(
         accepted_count:
           totalMessages,
         rejected_count: totalRejected,
+        ...(staffError ? { error: staffError } : {}),
       },
       started
     );
