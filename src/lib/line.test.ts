@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), observeRejection: vi.fn() }));
 vi.mock("@/lib/supabase-admin", () => ({ supabaseAdmin: () => ({ from: mocks.from }) }));
+vi.mock("@/lib/line-provider-observability", () => ({
+  observeLineProviderRejection: mocks.observeRejection,
+}));
 
 import { sendLineFlexMessage } from "./line";
 
@@ -50,5 +53,68 @@ describe("customer push picks the store's own LINE account", () => {
     mocks.from.mockReturnValue(chain({ room: { branch_id: "99999999-2222-4333-8444-555555555555" } }));
     await sendLineFlexMessage("U1", "alt", { type: "bubble" } as never, { reservationId: "res-2" });
     expect(authOf().Authorization).toBe("Bearer daan-token");
+  });
+});
+
+describe("customer push provider acceptance and rejection handling", () => {
+  it("reconciles HTTP 409 as accepted only when x-line-accepted-request-id is non-empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: "Conflict" }), {
+            status: 409,
+            headers: { "x-line-accepted-request-id": "req-accepted-123" },
+          })
+      )
+    );
+
+    await expect(
+      sendLineFlexMessage("U1", "alt", { type: "bubble" } as never, { retryKey: "rk-1" })
+    ).resolves.toBeUndefined();
+    expect(mocks.observeRejection).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing header", {}],
+    ["blank header", { "x-line-accepted-request-id": "   " }],
+  ])("rejects HTTP 409 without provider acceptance evidence (%s)", async (_label, headers) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: "Conflict" }), {
+            status: 409,
+            headers: headers as Record<string, string>,
+          })
+      )
+    );
+
+    await expect(
+      sendLineFlexMessage("U1", "alt", { type: "bubble" } as never, { retryKey: "rk-2" })
+    ).rejects.toThrow(/LINE push 失敗：409/);
+    expect(mocks.observeRejection).toHaveBeenCalledWith({
+      channel: "customer",
+      operation: "push",
+      status: 409,
+      retryKey: "rk-2",
+    });
+  });
+
+  it("rejects HTTP 429 quota failures and records provider rejection", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ message: "Monthly limit reached" }), { status: 429 }))
+    );
+
+    await expect(
+      sendLineFlexMessage("U1", "alt", { type: "bubble" } as never, { retryKey: "rk-429" })
+    ).rejects.toThrow(/LINE push 失敗：429/);
+    expect(mocks.observeRejection).toHaveBeenCalledWith({
+      channel: "customer",
+      operation: "push",
+      status: 429,
+      retryKey: "rk-429",
+    });
   });
 });

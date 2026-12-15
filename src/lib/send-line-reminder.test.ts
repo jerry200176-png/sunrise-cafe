@@ -15,6 +15,13 @@ vi.mock("@/lib/line-notify", () => ({
   sendLineFlex: vi.fn(async () => {}),
   sendLineFlexToGroup: vi.fn(async () => {}),
   buildReminderDigestFlexChunks: vi.fn(() => [{ type: "bubble" }]),
+  LineInformationalSuppressedError: class extends Error {
+    readonly reason: string;
+    constructor(reason: string) {
+      super(reason);
+      this.reason = reason;
+    }
+  },
 }));
 
 vi.mock("@/lib/line", () => ({
@@ -58,11 +65,13 @@ import {
   updateReservationAdmin,
 } from "@/lib/supabase-admin";
 import {
+  isLineConfigured,
   sendLineMessage,
   sendLineMessageToGroup,
   sendLineFlexToGroup,
 } from "@/lib/line-notify";
 import { sendLineFlexMessage } from "@/lib/line";
+import { claimLineReminderDelivery, markLineReminderDelivery } from "@/lib/line-delivery";
 import { findRecentSendLineHeartbeat, findSuccessfulSendLineRunToday } from "@/lib/job-runs";
 
 describe("alreadyNotifiedCronMessage / emptyCatMessage", () => {
@@ -474,5 +483,168 @@ describe("runSendLineReminder — retry regression", () => {
     expect(json.guest_sent_count).toBe(0);
     expect(sendLineFlexToGroup).toHaveBeenCalledTimes(1);
     expect(updateReservationAdmin).toHaveBeenCalledWith("unpaid-1", { is_notified: true });
+  });
+});
+
+describe("runSendLineReminder — staff/guest fault isolation (#471)", () => {
+  const paidGuestRow = (id: string, userId: string, branchId = "b1") => ({
+    id,
+    booking_code: id.toUpperCase(),
+    start_time: "2026-07-17T10:00:00+08:00",
+    end_time: "2026-07-17T12:00:00+08:00",
+    customer_name: "Test Guest",
+    phone: "0900",
+    line_user_id: userId,
+    is_deposit_paid: true,
+    room: { name: "包廂1", branch_id: branchId, branch: { id: branchId, name: "大安店" } },
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-04T12:30:00.000Z"));
+    vi.clearAllMocks();
+    vi.mocked(findSuccessfulSendLineRunToday).mockResolvedValue(null);
+    vi.mocked(findRecentSendLineHeartbeat).mockResolvedValue(false);
+    vi.mocked(isLineConfigured).mockReturnValue(true);
+    vi.mocked(claimLineReminderDelivery).mockResolvedValue({ available: false, id: null });
+    vi.mocked(markLineReminderDelivery).mockResolvedValue(undefined);
+    vi.mocked(sendLineFlexToGroup).mockResolvedValue(undefined);
+    vi.mocked(sendLineFlexMessage).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("still delivers guest D-1 reminders when legacy staff LINE config is missing", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([]);
+    vi.mocked(isLineConfigured).mockReturnValue(false);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([paidGuestRow("p1", "U1")] as never);
+
+    const res = await runSendLineReminder({ trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("partial");
+    expect(json.guest_sent_count).toBe(1);
+    expect(json.rejected_count).toBe(1);
+    expect(json.error).toContain("LINE_CHANNEL_ACCESS_TOKEN");
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns 503 when legacy staff LINE config is missing and no guests are eligible", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([]);
+    vi.mocked(isLineConfigured).mockReturnValue(false);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([]);
+
+    const res = await runSendLineReminder({ trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(503);
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("error");
+    expect(sendLineFlexMessage).not.toHaveBeenCalled();
+  });
+
+  it("still delivers guest D-1 reminders when staff group push fails with 429 quota rejection", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([paidGuestRow("p1", "U1")] as never);
+    vi.mocked(sendLineFlexToGroup).mockRejectedValueOnce(new Error("LINE API 錯誤 (429): quota exceeded"));
+
+    const res = await runSendLineReminder({ trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("partial");
+    expect(json.guest_sent_count).toBe(1);
+    expect(json.rejected_count).toBe(1);
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("still delivers guest D-1 reminders when staff claim or settlement throws", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([paidGuestRow("p1", "U1")] as never);
+    vi.mocked(claimLineReminderDelivery).mockImplementation(async (input) => {
+      if (input.recipientType === "group") throw new Error("staff ledger unavailable");
+      return { available: true, id: "guest-claim-1" };
+    });
+
+    const res = await runSendLineReminder({ trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("partial");
+    expect(json.guest_sent_count).toBe(1);
+    expect(json.rejected_count).toBe(1);
+    expect(sendLineFlexToGroup).not.toHaveBeenCalled();
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
+    expect(markLineReminderDelivery).toHaveBeenCalledWith("guest-claim-1", {
+      status: "sent",
+      error: null,
+    });
+  });
+
+  it("isolates one guest claim or send failure from other guests and settles partial claims", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      paidGuestRow("p1", "U1"),
+      paidGuestRow("p2", "U1"),
+      paidGuestRow("p3", "U2"),
+    ] as never);
+    vi.mocked(claimLineReminderDelivery).mockImplementation(async (input) => {
+      if (input.recipientType === "group") return { available: true, id: `grp-${input.reservationId}` };
+      if (input.reservationId === "p1") return { available: true, id: "guest-p1" };
+      if (input.reservationId === "p2") throw new Error("claim failed on second row");
+      return { available: true, id: "guest-p3" };
+    });
+
+    const res = await runSendLineReminder({ trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("partial");
+    expect(json.guest_sent_count).toBe(1);
+    expect(json.rejected_count).toBe(1);
+    // p1's partial claim was rolled back to failed so a retry can pick it up.
+    expect(markLineReminderDelivery).toHaveBeenCalledWith("guest-p1", {
+      status: "failed",
+      error: expect.stringContaining("claim failed on second row"),
+    });
+    // U2 still received its reminder independently.
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
+    expect(sendLineFlexMessage).toHaveBeenCalledWith(
+      "U2",
+      "明日訂位提醒",
+      expect.anything(),
+      { reservationId: "p3" }
+    );
+  });
+
+  it("still delivers guest reminders when another branch's empty heartbeat lookup throws", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b-empty", name: "空分店", line_group_id: "G-empty" },
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([paidGuestRow("p1", "U1", "b1")] as never);
+    vi.mocked(fetchTomorrowsReservations).mockResolvedValue([paidGuestRow("p1", "U1", "b1")] as never);
+    vi.mocked(findRecentSendLineHeartbeat).mockRejectedValueOnce(new Error("job_runs unavailable"));
+
+    const res = await runSendLineReminder({ sendHeartbeatOnEmpty: true, trigger_source: "cron" });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.guest_sent_count).toBe(1);
+    expect(sendLineFlexToGroup).toHaveBeenCalledTimes(1);
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
   });
 });

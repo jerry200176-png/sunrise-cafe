@@ -112,11 +112,13 @@ async function sendGroupPayload(
     body: JSON.stringify({ to: groupId, messages }),
   });
   if (res.status === 409 && options?.retryKey) {
-    const acceptedReqId = res.headers.get("x-line-accepted-request-id");
-    console.info(
-      `[line-notify] 409 Conflict: retryKey ${options.retryKey} already accepted by LINE Platform (acceptedReqId: ${acceptedReqId})`
-    );
-    return;
+    const acceptedReqId = res.headers.get("x-line-accepted-request-id")?.trim();
+    if (acceptedReqId) {
+      console.info(
+        `[line-notify] 409 Conflict: retryKey ${options.retryKey} already accepted by LINE Platform (acceptedReqId: ${acceptedReqId})`
+      );
+      return;
+    }
   }
   if (!res.ok) {
     const body = await res.text();
