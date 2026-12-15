@@ -5,6 +5,10 @@ import {
   type MetricOrder,
   type MetricReservation,
 } from "@/lib/business-metrics";
+import {
+  summarizeReturningGuests,
+  type GuestHistoryRow,
+} from "@/lib/returning-guest-metrics";
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
@@ -67,11 +71,31 @@ export async function fetchReportRows(db: SupabaseClient, scope: string[] | null
 
 const iso = (s: string) => new Date(s).toISOString();
 
+/** 讀取近 365 天訂位摘要欄位做回頭客與 NASLD 彙總（#600 Phase 0），絕不回傳原始電話或 LINE ID。 */
+async function fetchGuestHistoryRows(db: SupabaseClient, scope: string[] | null, from: string, to: string) {
+  if (scope !== null && scope.length === 0) return [] as GuestHistoryRow[];
+  return fetchAll<GuestHistoryRow>((a, b) => {
+    let q = db
+      .from("reservations")
+      .select("status,phone,line_user_id,start_time,total_price,is_deposit_paid,room:rooms!inner(branch_id)")
+      .gte("start_time", from)
+      .lte("start_time", to)
+      .order("start_time")
+      .range(a, b);
+    if (scope) q = q.in("room.branch_id", scope);
+    return q as unknown as Page<GuestHistoryRow>;
+  });
+}
+
 /** scope 說明同 fetchReportRows。 */
 export async function loadOverview(db: SupabaseClient, scope: string[] | null, now = new Date()) {
   const thisMonth = taipeiMonthRange(now, 0);
   const lastMonth = taipeiMonthRange(now, -1);
-  const { reservations, orders } = await fetchReportRows(db, scope, lastMonth.from, thisMonth.to);
+  const yearAgo = new Date(now.getTime() - 365 * 86_400_000).toISOString();
+  const [{ reservations, orders }, guestHistory] = await Promise.all([
+    fetchReportRows(db, scope, lastMonth.from, thisMonth.to),
+    fetchGuestHistoryRows(db, scope, yearAgo, now.toISOString()),
+  ]);
   const part = (r: { from: string; to: string; label: string }) => ({
     label: r.label,
     ...summarizeBusiness(
@@ -80,5 +104,9 @@ export async function loadOverview(db: SupabaseClient, scope: string[] | null, n
       now
     ),
   });
-  return { this_month: part(thisMonth), last_month: part(lastMonth) };
+  return {
+    this_month: part(thisMonth),
+    last_month: part(lastMonth),
+    returning_guests: summarizeReturningGuests(guestHistory, now),
+  };
 }
