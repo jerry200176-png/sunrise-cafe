@@ -53,6 +53,41 @@ afterEach(() => {
 });
 
 describe("ReservationList server-scoped lists", () => {
+  it("never sends the prior branch's history query after a branch change", async () => {
+    const { listCalls } = mockApi(() => ({ items: [], total: 0 }));
+    const view = renderList();
+    fireEvent.click(await screen.findByRole("button", { name: "歷史紀錄" }));
+    fireEvent.change(screen.getByLabelText("搜尋訂位"), { target: { value: "A01" } });
+    await waitFor(() => expect(listCalls().some((p) => p.get("q") === "A01")).toBe(true));
+    fireEvent.change(screen.getByLabelText("搜尋訂位"), { target: { value: "A02" } });
+    view.rerender(<ReservationList branchId="b2" rooms={[]} />);
+    await screen.findByText("這段期間沒有歷史紀錄，可改選較長的期間或「全部」");
+    expect((screen.getByLabelText("搜尋訂位") as HTMLInputElement).value).toBe("");
+    const second = listCalls().filter((p) => p.get("branchId") === "b2");
+    expect(second.some((p) => p.get("scope") === "history")).toBe(true);
+    expect(second.every((p) => !p.has("q"))).toBe(true);
+  });
+
+  it("does not call a failed history search empty and refetches the prior list after clearing", async () => {
+    const history = row("past", "completed", "2026-10-10T06:00:00Z");
+    const { listCalls } = mockApi((p) => {
+      if (p.get("scope") === "active") return { items: [] };
+      if (p.get("q")) throw new Error("查詢暫時失敗");
+      return { items: [history], total: 1 };
+    });
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: "歷史紀錄" }));
+    await screen.findByText("客past");
+    fireEvent.change(screen.getByLabelText("搜尋訂位"), { target: { value: "A01" } });
+    expect(screen.queryByText(/找不到符合/)).toBeNull();
+    await screen.findByText(/查詢暫時失敗/);
+    expect(screen.queryByText(/找不到符合/)).toBeNull();
+    expect(screen.queryByText("共 0 筆")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "清除搜尋" }));
+    await screen.findByText("客past");
+    expect(listCalls().filter((p) => p.get("scope") === "history").map((p) => p.get("q"))).toEqual([null, "A01", null]);
+  });
+
   it("loads only unfinished bookings first and asks for history (30 days, 50 rows) only when the tab opens", async () => {
     const { listCalls } = mockApi((p) =>
       p.get("scope") === "active"

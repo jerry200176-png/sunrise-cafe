@@ -5,7 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import { formatReservationDateKey, reservationDateKey, toTaipei } from "@/lib/datetime";
-import { Calendar, Clock, DoorOpen, Pencil, Users, X, Send } from "lucide-react";
+import { Calendar, Clock, DoorOpen, Pencil, Users, X, Send, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { isDepositRequired, isWeekendDate } from "@/lib/booking-utils";
 import { buildPaymentMessage, type BranchPaymentConfig } from "@/lib/payment-message";
@@ -117,6 +117,8 @@ const STATUS_STYLES: Record<string, string> = {
 const normalizeText = (value: string) =>
   value.toLowerCase().replace(/\s+/g, "");
 
+const emptySearch = (branchId: string | null) => ({ branchId, text: "", history: "", narrow: false });
+
 const toTaiwanParts = (iso: string) => {
   const d = new Date(iso);
   const tw = new Date(d.getTime() + 8 * 60 * 60 * 1000);
@@ -165,8 +167,15 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
   const realtimeVersion = useRef(0);
   const [realtimePending, setRealtimePending] = useState(false);
   const [activeTab, setActiveTab] = useState<"pending" | "upcoming" | "history">("pending");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [historySearch, setHistorySearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState(() => emptySearch(branchId));
+  // A history request can start on the first render after switching branches.
+  // Scope both the input and the debounced value before any effect can run.
+  const { text: searchTerm, history: historySearch, narrow } = search.branchId === branchId
+    ? search : emptySearch(branchId);
+  const query = normalizeText(searchTerm.trim());
+  const searchAll = Boolean(query) && activeTab !== "history" && !narrow;
+  const historyTyping = activeTab === "history" && searchTerm.trim() !== historySearch;
   const [historyRange, setHistoryRange] = useState<HistoryRange>("30d");
   const [historyStatus, setHistoryStatus] = useState<HistoryStatus>("all");
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
@@ -524,6 +533,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
   useLayoutEffect(() => {
     currentBranch.current = branchId;
     branchGeneration.current += 1;
+    setSearch(emptySearch(branchId));
     activeRequest.current += 1;
     verificationRequired.current = false;
     realtimeVersion.current += 1;
@@ -598,6 +608,13 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       if (mode === "append") setHistoryLoadingMore(true);
       if (mode === "replace") {
         setHistoryLoading(true);
+        // A failed or superseded search must not leave an empty page marked
+        // as the previous successful result or reuse its pagination cursor.
+        historyKeyRef.current = null;
+        historyCursorRef.current = null;
+        setHistoryCursor(null);
+        setHistoryTotal(null);
+        setHistoryWarnings([]);
         historyRowsRef.current = [];
         publishRows();
       }
@@ -761,17 +778,21 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   // 搜尋字輸入停 300ms 才送到伺服器（只用於歷史紀錄；未結案列表已全部載入，在本機篩選）
   useEffect(() => {
-    const timer = setTimeout(() => setHistorySearch(searchTerm.trim()), 300);
+    if (!historyTyping) return;
+    const timer = setTimeout(() => {
+      setSearch((prev) => prev.branchId === branchId && prev.text === searchTerm
+        ? { ...prev, history: searchTerm.trim() } : prev);
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [branchId, historyTyping, searchTerm]);
 
   // 第一次打開歷史紀錄、或篩選條件改變時，才向伺服器要第一頁
   useEffect(() => {
-    if (activeTab !== "history" || !branchId) return;
+    if (activeTab !== "history" || !branchId || historyTyping) return;
     if (historyKeyRef.current === historyKey) return;
     void fetchHistory("replace");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在分頁或篩選條件改變時觸發
-  }, [activeTab, branchId, historyKey]);
+  }, [activeTab, branchId, historyKey, historyTyping]);
 
   useEffect(() => {
     fetchReservations();
@@ -1030,6 +1051,9 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   /** 切換分頁；歷史紀錄預設新到舊，其他分頁預設早到晚（使用者之後仍可自行改排序）。 */
   const selectTab = (tab: "pending" | "upcoming" | "history") => {
+    if (query) {
+      setSearch((prev) => ({ ...prev, narrow: tab !== "history", history: tab === "history" ? prev.text.trim() : prev.history }));
+    }
     if (tab === activeTab) return;
     setActiveTab(tab);
     setSortBy(tab === "history" ? "time_desc" : "time_asc");
@@ -1358,36 +1382,8 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
     );
   }
 
-  const pendingList = reservations.filter((r) => r.status === "pending");
-  const upcomingList = reservations.filter((r) =>
-    ["confirmed", "paid", "checked_in"].includes(r.status)
-  );
-  // 歷史紀錄的範圍、狀態與搜尋已在伺服器端套用；這裡再套一次狀態，讓剛在畫面上改狀態的訂位也守同樣的篩選
-  const historyList = reservations.filter(
-    (r) =>
-      TERMINAL_STATUSES.includes(r.status) &&
-      (historyStatus === "all" ||
-        (historyStatus === "auto_cancelled" ? Boolean(r.deposit_auto_cancelled) : r.status === historyStatus))
-  );
-  const onlyDepositAutoCancelled = historyStatus === "auto_cancelled";
-  const pendingCount = pendingList.length;
-  const listWarnings = [...activeWarnings, ...(activeTab === "history" ? historyWarnings : [])];
-
-  const listForTab =
-    activeTab === "pending" ? pendingList : activeTab === "upcoming" ? upcomingList : historyList;
-
-  const REGULAR_CUSTOMER_THRESHOLD = 3;
-  const phoneCounts = new Map<string, number>();
-  reservations.forEach((r) => {
-    if (r.status === "cancelled" || !r.phone) return;
-    phoneCounts.set(r.phone, (phoneCounts.get(r.phone) ?? 0) + 1);
-  });
-  // 伺服器有算整個分店的次數（visit_count）就用它；只看已載入的列表會低估
-  const visitCountOf = (r: Reservation) => r.visit_count ?? phoneCounts.get(r.phone) ?? 0;
-
   const roomNameMap = new Map(rooms.map((r) => [r.id, r.name]));
-  const query = normalizeText(searchTerm.trim());
-  const filteredList = listForTab.filter((r) => {
+  const matches = reservations.filter((r) => {
     if (!query) return true;
     const roomName = roomNameMap.get(r.room_id) ?? "";
     const haystack = [
@@ -1401,7 +1397,34 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       .toLowerCase();
     return normalizeText(haystack).includes(query);
   });
-  const sortedList = [...filteredList].sort((a, b) => {
+  const pendingList = matches.filter((r) => r.status === "pending");
+  const upcomingList = matches.filter((r) =>
+    ["confirmed", "paid", "checked_in"].includes(r.status)
+  );
+  // 歷史紀錄的範圍、狀態與搜尋已在伺服器端套用；這裡再套一次狀態，讓剛在畫面上改狀態的訂位也守同樣的篩選
+  const historyList = matches.filter(
+    (r) =>
+      TERMINAL_STATUSES.includes(r.status) &&
+      (historyStatus === "all" ||
+        (historyStatus === "auto_cancelled" ? Boolean(r.deposit_auto_cancelled) : r.status === historyStatus))
+  );
+  const onlyDepositAutoCancelled = historyStatus === "auto_cancelled";
+  const pendingCount = pendingList.length;
+  const listWarnings = [...activeWarnings, ...(activeTab === "history" ? historyWarnings : [])];
+
+  const listForTab = searchAll ? [...pendingList, ...upcomingList]
+    : activeTab === "pending" ? pendingList : activeTab === "upcoming" ? upcomingList
+      : historyTyping ? [] : historyList;
+
+  const REGULAR_CUSTOMER_THRESHOLD = 3;
+  const phoneCounts = new Map<string, number>();
+  reservations.forEach((r) => {
+    if (r.status === "cancelled" || !r.phone) return;
+    phoneCounts.set(r.phone, (phoneCounts.get(r.phone) ?? 0) + 1);
+  });
+  // 伺服器有算整個分店的次數（visit_count）就用它；只看已載入的列表會低估
+  const visitCountOf = (r: Reservation) => r.visit_count ?? phoneCounts.get(r.phone) ?? 0;
+  const sortedList = [...listForTab].sort((a, b) => {
     switch (sortBy) {
       case "time_desc":
         return b.start_time.localeCompare(a.start_time);
@@ -1439,51 +1462,83 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
   const allVisibleSelected = selectableIds.length > 0 && selectableSelectedCount === selectableIds.length;
   const someVisibleSelected = selectableSelectedCount > 0 && !allVisibleSelected;
 
+  const historyBusy = activeTab === "history" && (historyTyping || historyLoading);
+  const tabClass = "min-h-11 rounded-lg px-1 text-xs font-medium text-gray-700 hover:bg-gray-100 aria-pressed:bg-amber-100 aria-pressed:text-amber-950 focus-visible:outline-2 focus-visible:outline-amber-700 min-[375px]:text-sm sm:px-3";
+  const clearSearch = () => {
+    setSearch(emptySearch(branchId));
+    searchInput.current?.focus();
+  };
+
   return withDepositDialog(
     <>
       {realtimePending && <p role="status" className="mx-4 my-2 text-sm text-amber-800">資料正在更新，請稍候並重新確認。</p>}
-      <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-        <button
-          type="button"
-          onClick={() => selectTab("pending")}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${activeTab === "pending"
-            ? "bg-amber-600 text-white"
-            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-        >
-          待審核
-          {pendingCount > 0 && (
-            <span className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-              {pendingCount}
-            </span>
+      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 pb-2">
+        <div className="relative w-full lg:min-w-64 lg:flex-1">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+          <input
+            ref={searchInput}
+            type="text"
+            enterKeyHint="search"
+            value={searchTerm}
+            onChange={(event) => {
+              const text = event.target.value;
+              setSearch((prev) => ({ ...prev, text, narrow: prev.narrow && Boolean(text.trim()) }));
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Escape" && searchTerm) clearSearch();
+              if (event.key === "Enter" && window.matchMedia?.("(pointer: coarse)").matches) event.currentTarget.blur();
+            }}
+            autoComplete="off"
+            className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-11 text-base text-gray-900 placeholder:text-gray-500 focus:border-amber-700 focus:ring-1 focus:ring-amber-700 sm:text-sm"
+            placeholder="姓名、電話、代號、包廂或備註"
+            aria-label="搜尋訂位"
+          />
+          {searchTerm && (
+            <button type="button" aria-label="清除搜尋" onClick={clearSearch}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100">
+              <X className="h-5 w-5" />
+            </button>
           )}
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTab("upcoming")}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${activeTab === "upcoming"
-            ? "bg-amber-600 text-white"
-            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-        >
-          即將到來
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTab("history")}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${activeTab === "history"
-            ? "bg-amber-600 text-white"
-            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-        >
-          歷史紀錄
-        </button>
+        </div>
+        <div role="group" aria-label="訂位範圍"
+          className={`grid w-full gap-1 sm:flex sm:w-auto ${query && activeTab !== "history" ? "grid-cols-[1fr_1.25fr_1fr_1fr]" : "grid-cols-3"}`}>
+          {query && activeTab !== "history" && (
+            <button type="button" aria-label="全部進行中" aria-pressed={searchAll} className={tabClass}
+              onClick={() => setSearch((prev) => ({ ...prev, narrow: false }))}>
+              <span className="hidden min-[430px]:inline">全部</span>進行中
+            </button>
+          )}
+          <button type="button" onClick={() => selectTab("pending")} className={tabClass}
+            aria-pressed={!searchAll && activeTab === "pending"}>
+            待審核
+            {pendingCount > 0 && (
+              <span className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+          <button type="button" onClick={() => selectTab("upcoming")} className={tabClass}
+            aria-pressed={!searchAll && activeTab === "upcoming"}>
+            即將到來
+          </button>
+          <button type="button" onClick={() => selectTab("history")} className={tabClass}
+            aria-pressed={activeTab === "history"}>
+            歷史紀錄
+          </button>
+        </div>
+        <span role="status" className="text-sm text-gray-600">
+          {historyBusy || (activeTab === "history" && historyError) ? null
+            : activeTab === "history" && historyTotal != null && historyTotal > sortedList.length
+              ? `已顯示 ${sortedList.length}／共 ${historyTotal} 筆`
+              : `共 ${sortedList.length} 筆`}
+        </span>
         <button
           type="button"
           onClick={handleSendLine}
           disabled={sendingLine || !branchId || !branchName}
           title={branchName ? `僅發送${branchName}明天待提醒的訂位` : "請先選擇分店"}
-          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-lg border border-green-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           {sendingLine ? "發送中..." : "發送 LINE 明日提醒"}
@@ -1562,8 +1617,8 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       {branchConfigStatus === "error" && <p role="status" className="mx-4 mb-3 text-sm text-amber-800">無法讀取或無權查看分店繳費設定，暫無法複製繳費通知。 <button type="button" className="underline" onClick={() => { setBranchConfigStatus("loading"); setBranchConfigRetry((value) => value + 1); }}>重試</button></p>}
       {branchConfigStatus === "ready" && !branchConfig?.payment_info && !branchConfig?.line_pay_url && <p role="status" className="mx-4 mb-3 text-sm text-amber-800">此分店尚未設定匯款或 LINE Pay 資訊，複製內容會請客人依店內指示付款。</p>}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 px-4">
-        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:justify-start">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-2 text-sm text-gray-700">
           <input
             type="checkbox"
             checked={allVisibleSelected}
@@ -1573,31 +1628,19 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             aria-label="選取目前列表訂位"
             className="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
           />
-          全選目前可用訂位
+          <span>全選<span className="sr-only sm:not-sr-only">目前可用訂位</span></span>
         </label>
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:w-64"
-          placeholder="搜尋姓名/電話/代號/包廂/備註"
-          aria-label="搜尋訂位"
-        />
         <select
+          aria-label="訂位排序"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="min-h-11 rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm"
         >
           <option value="time_asc">時間：早 → 晚</option>
           <option value="time_desc">時間：晚 → 早</option>
           <option value="price_desc">金額：高 → 低</option>
           <option value="price_asc">金額：低 → 高</option>
         </select>
-        <span className="text-xs text-gray-500">
-          {activeTab === "history" && historyTotal != null && historyTotal > sortedList.length
-            ? `已顯示 ${sortedList.length}／共 ${historyTotal} 筆`
-            : `共 ${sortedList.length} 筆`}
-        </span>
       </div>
 
       {selectedReservationIds.length > 0 && (
@@ -1629,7 +1672,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         </div>
       )}
 
-      {activeTab === "history" && historyError && (
+      {activeTab === "history" && !historyBusy && historyError && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {historyError}
           <button
@@ -1642,14 +1685,16 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         </p>
       )}
 
-      {query && sortedList.length === 0 && !historyLoading && (
+      {query && sortedList.length === 0 && !historyBusy && !(activeTab === "history" && historyError) && (
         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          找不到符合「{searchTerm.trim()}」的訂位，請調整關鍵字或切換分頁
-          {activeTab === "history" && historyRange !== "all" ? "；較早的紀錄請把期間改成「全部」" : ""}。
+          找不到符合「<span className="break-all">{searchTerm.trim()}</span>」的訂位。
+          {activeTab === "history"
+            ? historyRange !== "all" ? "較早的紀錄請把期間改成「全部」。" : "請調整關鍵字或狀態。"
+            : searchAll ? "已結束或取消的訂位請查「歷史紀錄」。" : "可改查「全部進行中」。"}
         </p>
       )}
 
-      {!query && sortedList.length === 0 && !(activeTab === "history" && (historyLoading || historyError)) && (
+      {!query && sortedList.length === 0 && !historyBusy && !(activeTab === "history" && historyError) && (
         <div className="mb-3 rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
           {activeTab === "history"
             ? historyRange === "all"
@@ -1663,7 +1708,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         </div>
       )}
 
-      {activeTab === "history" && historyLoading && (
+      {historyBusy && (
         <div className="mb-3 rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500" role="status">
           載入中…
         </div>
@@ -1685,7 +1730,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             return (
               <li key={r.id} aria-busy={pendingMutations.has(r.id)} className="space-y-2 p-4 hover:bg-gray-50/80">
                 {/* Row 1: Name · Phone · Status */}
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <input
                     type="checkbox"
                     checked={selectedReservationIds.includes(r.id)}
@@ -1694,16 +1739,18 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                     aria-label={`選取 ${r.customer_name} ${r.booking_code ?? ""} ${format(toTaipei(r.start_time), "yyyy/MM/dd")}`}
                     className="h-5 w-5 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-base font-semibold text-gray-900">{r.customer_name}</span>
-                  <span className="text-sm text-gray-500">{r.phone}</span>
-                  {visitCount >= REGULAR_CUSTOMER_THRESHOLD && (
-                    <span
-                      className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200"
-                      title={`此電話累積 ${visitCount} 筆未取消訂位`}
-                    >
-                      🌟 熟客 ×{visitCount}
-                    </span>
-                  )}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 break-all">
+                    <span className="text-base font-semibold text-gray-900">{r.customer_name}</span>
+                    <span className="text-sm tabular-nums text-gray-600">{r.phone}</span>
+                    {visitCount >= REGULAR_CUSTOMER_THRESHOLD && (
+                      <span
+                        className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200"
+                        title={`此電話累積 ${visitCount} 筆未取消訂位`}
+                      >
+                        🌟 熟客 ×{visitCount}
+                      </span>
+                    )}
+                  </div>
                   <span
                     className={`ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[r.status] ?? "bg-gray-100 text-gray-700"
                       }`}
@@ -1711,7 +1758,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                     {reservationStatusLabel(r.status)}
                   </span>
                   {r.deposit_auto_cancelled && (
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                    <span className="basis-full rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 sm:basis-auto">
                       未付訂金自動取消
                     </span>
                   )}
@@ -1823,7 +1870,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                 )}
 
                 {/* Row 4: Actions */}
-                {activeTab === "pending" ? (
+                {activeTab !== "history" && r.status === "pending" ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
@@ -1909,18 +1956,8 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         {pendingMutations.has(r.id) ? "處理中…" : "💬 重送 LINE 繳費"}
                       </button>
                     )}
-                    {r.status === "cancelled" && (
-                      <button
-                        type="button"
-                        onClick={() => restoreReservation(r.id)}
-                        disabled={realtimePending || restoringId !== null || pendingMutations.has(r.id)}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                      >
-                        {restoringId === r.id ? "還原中…" : "↩️ 還原"}
-                      </button>
-                    )}
                   </div>
-                ) : activeTab === "upcoming" ? (
+                ) : activeTab !== "history" ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
@@ -1987,7 +2024,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                       type="button"
                       onClick={() => openEdit(r)}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100"
+                      className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
                       aria-label="編輯訂位"
                     >
                       <Pencil className="h-4 w-4" />
@@ -2014,7 +2051,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                       type="button"
                       onClick={() => openEdit(r)}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100"
+                      className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
                       aria-label="檢視/編輯訂位"
                     >
                       <Pencil className="h-4 w-4" />
@@ -2052,7 +2089,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         </ul>
       </div>
 
-      {activeTab === "history" && historyCursor && !historyLoading && (
+      {activeTab === "history" && historyCursor && !historyBusy && (
         <div className="mt-3 flex justify-center px-4">
           <button
             type="button"
