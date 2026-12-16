@@ -1,5 +1,6 @@
 {
   "baseline": "2420d35621b9663a6f7cab34061909b0fb28944c",
+  "review_base": "610ba5d13103357a92f1b92b86a6fe754c183c3b",
   "approved_files": {
     "CHANGELOG.md": "d603af89c016ac594436b09a3de2e002da153450",
     "docs/LINE.md": "7cd3d612f5eb8f9e1335eca2a674dc4cfa65dc2e",
@@ -35,6 +36,7 @@
     "src/lib/line-richmenu-rollout.ts": "78fd6bbe33cdeeedf3fac9f58b9cd1827f1537be",
     "src/lib/line-richmenu.test.ts": "aac3e72de977f7f09ca9df7183d2b221e8db6f89",
     "src/lib/line-richmenu.ts": "b2bab2162f4f809bc514d239ed684576a0ac4611",
+    "src/lib/migration-drift-ci.test.ts": "d7f29bd1f9417f63d9e7104cb93bc2b719e403f0",
     "src/lib/public-site.test.ts": "b62f0da3f9e27d15020523e5052e8cea345f3c5b",
     "src/lib/public-site.ts": "7c435071a8b4c281b1da71bd064a8c2d6991f6c5",
     "src/lib/room-guide.ts": "5ee75de155938bd27484b4829ab86cbcbe1aef36",
