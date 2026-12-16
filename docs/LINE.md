@@ -135,8 +135,19 @@ await (await fetch("/api/admin/line-richmenu", { method: "POST", headers: { "Con
 - 試用結束：用同一個 `userId` 執行 `action: "remove"`；全帳號的 `remove` 不會動到個別試用者。
 - 取得 userId：用那支手機對官方帳號打「我的ID」，機器人只回給本人。
 - 分店自己的客人帳號加 `branchId`。沒有自己帳號的分店不能指定（不會落到別家店的帳號）。
-- 重新發布會刪掉本系統先前建立的選單；在 LINE 官方後台手動做的選單不會被動到，但「預設選單」只能有一個，發布後以這個為準。
+- 共用選單重新發布會清掉未保留的同名舊圖。LINE 官方後台的手動選單不會刪除。大安店專用圖片請用下方流程。
 - 換圖：換掉 PNG（同尺寸、格子位置不變）後重新發布。
+
+### 大安店專用版
+
+只用店主權限，先在客人帳號稽核確認預設帳號為大安店、與員工群組無重疊。沿用上方 JSON POST 路由，不填 `branchId` 或 `userId`。不發訊息，也不改個人試用或其他分店的設定。
+
+1. 送出 `{"action":"inspect-daan"}`。核對目前的 `kind` 與 `version`。若已是 `daan` 且 `verified` 為真，無需再送。
+2. 發布時送 `{"action":"publish-daan","expectedVersion":"上一步版本"}`。伺服器會核對店名、圖片指紋、四個動作和現行版本，通過後才切換。版本比對與 LINE 切換是兩次呼叫，請勿多人同時發布。
+3. 再檢查一次。新版本必須與發布回傳的版本相同，並確認 `kind=daan`、`verified=true`。若回應逾時先查現況，切勿直接重發或清除。
+4. 需要還原時，用當下的版本送 `{"action":"restore-daan","expectedVersion":"目前版本"}`，再檢查是否已回到原版本。舊版會保留，原先沒有 API 預設時會移除大安店的預設覆蓋。
+
+[圖稿](assets/line-richmenu-daan.svg) 對應 `public/line/richmenu-daan.png`。任何換圖須重新審核圖稿與 `DAAN_ART_SHA256`，先處理已上線的前版。不要以共用選單流程覆蓋大安店版本。
 
 ## AI 客服（客人打字問問題）
 

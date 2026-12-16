@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="843" viewBox="0 0 2500 843" role="img" aria-labelledby="name">
+  <!-- Render with Noto Sans CJK TC in Chromium at 2500 x 843 CSS pixels, device scale 1.
+       Export the viewport to public/line/richmenu-daan.png. Check the four areas before release. -->
+  <title id="name">昇咖啡大安店 LINE 圖文選單。我要訂位、我的訂位、看菜單、店家資訊</title>
+  <defs>
+    <linearGradient id="coffee" x2=".95" y2=".67">
+      <stop stop-color="#633921"/><stop offset="1" stop-color="#402318"/>
+    </linearGradient>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#ffdeb0"/><stop offset="1" stop-color="#e49a50"/>
+    </linearGradient>
+    <clipPath id="main"><path d="M0 0H1000V843H0z"/></clipPath>
+    <style>
+      text { font-family: "Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif; font-weight: 700; text-anchor: middle }
+      .art { stroke: #4c3024; stroke-linejoin:round; stroke-linecap:round; stroke-width:14; fill:none }
+      .accent { fill:#e4a55c }
+      .paper { fill:#fffcf4 }
+      .ink { fill:#4c3024 }
+      .labels { fill:#40281e; font-size:98px }
+    </style>
+  </defs>
+  <path fill="#faf6ef" d="M0 0H2500V843H0z"/>
+  <path stroke="#e4d5c3" stroke-width="5" d="M1500 161V682M2000 161V682"/>
+  <g clip-path="url(#main)">
+    <path fill="url(#coffee)" d="M0 0H1000V843H0z"/>
+    <g fill="none" stroke="#b87f52" stroke-width="5" opacity=".34">
+      <path d="M-80 297Q57 276 168 192T367 -27M-79 353Q85 326 213 229T410 -28"/>
+      <path d="M677 912Q770 682 1070 660M747 910Q857 725 1060 730"/>
+    </g>
+    <!-- The morning sun meets the rim of the cup. -->
+    <g transform="translate(500 274)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-85 -11a85 85 0 0 1 170 0" fill="url(#dawn)"/>
+      <path d="M0 -133v-47M-70 -116l-19 -32M70 -116l19 -32M-121 -70l-34 -19M121 -70l34 -19" fill="none" stroke="#f8c27f" stroke-width="13"/>
+      <path d="M-139 -10h272C127 60 79 108 -3 108S-134 58 -139 -10ZM132 4c86 -19 59 71 -25 67M-177 126q179 27 344 0" fill="none" stroke="#fff6e4" stroke-width="15"/>
+      <path d="M-91 41q40 45 108 30" fill="none" stroke="#efb66b" stroke-width="12"/>
+    </g>
+    <text x="457" y="613" fill="#fffaf0" font-size="142" letter-spacing="7">我要訂位</text>
+    <path d="M796 555h85m-37 -37 38 37-38 37" stroke="#f6c17f" fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="500" y="750" font-size="70" letter-spacing="7" fill="#ffdab0">昇咖啡 · 大安店</text>
+  </g>
+  <!-- Calendar -->
+  <g class="art" transform="translate(1250 328)">
+    <ellipse cx="0" cy="146" rx="133" ry="15" fill="#ead9c3" stroke="none"/>
+    <rect class="paper" x="-116" y="-101" width="232" height="225" rx="34"/>
+    <path class="accent" d="M-116 -68q0 -33 34 -33H82q34 0 34 33v37h-232Z"/>
+    <path d="M-62 -133v64M62 -133v64M-49 46l34 32 66 -68" stroke-width="19"/>
+  </g>
+  <!-- Cappuccino -->
+  <g class="art" transform="translate(1750 328)">
+    <ellipse cx="1" cy="146" rx="142" ry="15" fill="#ead9c3" stroke="none"/>
+    <path stroke="#b7712d" d="M-66 -62c-27 -33 33 -41 8 -76M-9 -63c-31 -37 31 -57 8 -96M47 -62c-22 -31 27 -44 8 -72"/>
+    <path d="M94 -8C179 -32 160 73 85 68" stroke-width="17"/>
+    <path class="paper" d="M-130 -17H99C96 68 50 111 -16 111S-127 67 -130 -17Z"/>
+    <path class="accent" d="M-126 12H95q-7 50 -38 73H-88q-29 -28 -38 -73Z" stroke="none"/>
+    <path d="M-130 -17H99C96 68 50 111 -16 111S-127 67 -130 -17ZM-149 104q124 46 264 0"/>
+    <path d="M-79 29q5 19 24 29" stroke="#fffaeb" stroke-width="12"/>
+  </g>
+  <!-- Shopfront -->
+  <g class="art" transform="translate(2250 321)">
+    <ellipse cx="0" cy="153" rx="141" ry="15" fill="#ead9c3" stroke="none"/>
+    <path class="paper" d="M-110 -30V124H110V-30Z"/>
+    <path fill="#e8bc88" d="M-72 34h55v90h-55z"/>
+    <path fill="#f2dbb9" d="M25 34h48v49H25z"/>
+    <path d="M-143 124h286M-127 -49l29 -66H98l29 66"/>
+    <path class="accent" d="M-127 -49l29 -66H98l29 66v15a32 32 0 0 1 -64 0 31.5 31.5 0 0 1 -63 0 31.5 31.5 0 0 1 -63 0 32 32 0 0 1 -64 0Z"/>
+    <path class="paper" d="M-63 -34v-15l15 -66H0v81a31.5 31.5 0 0 1 -63 0ZM63 -34v-15l-15 -66H0v81a31.5 31.5 0 0 0 63 0Z"/>
+    <path d="M-126 -49H126M0 -113v78"/>
+  </g>
+  <g class="labels">
+    <text x="1250" y="633">我的訂位</text>
+    <text x="1750" y="633">看菜單</text>
+    <text x="2250" y="633">店家資訊</text>
+  </g>
+</svg>

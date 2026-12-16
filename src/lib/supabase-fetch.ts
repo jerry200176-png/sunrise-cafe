@@ -55,11 +55,11 @@ export async function fetchBranches(includeArchived = false): Promise<unknown[]>
 }
 
 /** Guest-facing branch list — excludes internal LINE/payment fields. */
-export async function fetchPublicBranches(): Promise<unknown[]> {
+export async function fetchPublicBranches(signal?: AbortSignal): Promise<unknown[]> {
   const { url: baseUrl } = base();
   const res = await fetch(
     `${baseUrl}/rest/v1/branches?select=id,name,address,phone,open_time,close_time,closed_dates,display_name,rental_notes,deposit_info&archived_at=is.null&order=name.asc`,
-    { method: "GET", headers: headers(), cache: "no-store" }
+    { method: "GET", headers: headers(), cache: "no-store", signal }
   );
   if (!res.ok) {
     const text = await res.text();
@@ -166,11 +166,11 @@ export async function updateSettings(
 }
 
 // --- Rooms ---
-export async function fetchRooms(branchId: string): Promise<unknown[]> {
+export async function fetchRooms(branchId: string, signal?: AbortSignal): Promise<unknown[]> {
   const { url: baseUrl } = base();
   const res = await fetch(
     `${baseUrl}/rest/v1/rooms?select=*&branch_id=eq.${encodeURIComponent(branchId)}&order=name.asc`,
-    { method: "GET", headers: headers(), cache: "no-store" }
+    { method: "GET", headers: headers(), cache: "no-store", signal }
   );
   if (!res.ok) {
     const text = await res.text();

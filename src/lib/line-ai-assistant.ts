@@ -16,6 +16,7 @@ import { formatBookingPolicyLines } from "@/lib/booking-policy";
 import { MAX_DURATION_HOURS, MIN_DURATION_HOURS } from "@/lib/slot-grid";
 import { formatTaipeiTime, taipeiDateString } from "@/lib/datetime";
 import { LINE_SITE_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import type { RentalNoteSection } from "@/types";
 
 /** Override with AI_CS_MODEL (for example claude-haiku-5-5 for lower cost). */
@@ -107,7 +108,7 @@ export function buildStoreFacts(input: StoreFactsInput): string {
       `- 一次最少 ${MIN_DURATION_HOURS} 小時、最多 ${MAX_DURATION_HOURS} 小時，以 30 分鐘為單位；可訂今天起一個月內。`,
       "- 假日價格適用週六、週日。",
       ...formatBookingPolicyLines().map((l) => l.replace(/^・/, "- ")),
-      `- 菜單：${LINE_SITE_URL}/menu`,
+      `- 菜單：${BOOKING_ORIGIN}/menu`,
       `- 查詢、改期、取消訂位：${LINE_SITE_URL}/book/query`,
     ].join("\n")
   );

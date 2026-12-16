@@ -5,10 +5,12 @@
  * @see docs/LINE.md
  */
 import { LINE_SITE_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 
-const API = "https://api.line.me/v2/bot";
-const DATA_API = "https://api-data.line.me/v2/bot";
+export const API = "https://api.line.me/v2/bot";
+export const DATA_API = "https://api-data.line.me/v2/bot";
 export const RICH_MENU_NAME = "sunrise-main";
+export const DAAN_MENU_PREFIX = "sunrise-daan-v2:";
 const WIDTH = 2500;
 const HEIGHT = 843;
 
@@ -25,15 +27,18 @@ export function richMenuDefinition() {
     areas: [
       cell(0, 1000, postback("我要訂位", "a=book")),
       cell(1000, 500, postback("我的訂位", "a=mine")),
-      cell(1500, 500, { type: "uri", label: "看菜單", uri: `${LINE_SITE_URL}/menu` }),
+      cell(1500, 500, { type: "uri", label: "看菜單", uri: `${BOOKING_ORIGIN}/menu` }),
       cell(2000, 500, postback("店家資訊", "a=info")),
     ],
   };
 }
 
-async function line(token: string, method: string, url: string, body?: BodyInit, contentType = "application/json") {
+export async function line(token: string, method: string, url: string, body?: BodyInit, contentType = "application/json") {
+  if (!url.startsWith(API + "/") && !url.startsWith(DATA_API + "/")) throw new Error("Invalid LINE destination");
   const res = await fetch(url, {
     method,
+    cache: "no-store",
+    redirect: "error",
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": contentType } : {}) },
     body,
   });
@@ -44,7 +49,7 @@ async function line(token: string, method: string, url: string, body?: BodyInit,
 
 /**
  * Create the menu, upload the image, then show it: to one user (trial) or to everyone (default).
- * A menu that could not be completed is deleted. Publishing to everyone also deletes our older menus.
+ * The generic flow cleans up only older unreserved generic menus. Use daanMenu for the Daan artwork.
  */
 export async function publishRichMenu(token: string, userId?: string): Promise<string> {
   const image = await fetch(`${LINE_SITE_URL}/line/richmenu.png`);
@@ -64,7 +69,11 @@ export async function publishRichMenu(token: string, userId?: string): Promise<s
     // The new menu is already live; a failed tidy-up must not be reported as a failed publish.
     try {
       const list = (await (await line(token, "GET", `${API}/richmenu/list`)).json()) as { richmenus?: { richMenuId: string; name: string }[] };
+      // Keep the rollback target of any staged or published Daan menu.
+      const reserved = new Set(list.richmenus?.filter((m) => m.name.startsWith(DAAN_MENU_PREFIX))
+        .map((m) => m.name.slice(DAAN_MENU_PREFIX.length)));
       for (const old of list.richmenus ?? []) {
+        if (reserved.has(old.richMenuId)) continue;
         if (old.name === RICH_MENU_NAME && old.richMenuId !== richMenuId) {
           await line(token, "DELETE", `${API}/richmenu/${old.richMenuId}`).catch(() => {});
         }
