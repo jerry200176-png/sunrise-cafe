@@ -1,10 +1,8 @@
 {
-  "baseline": "cd867118d1934e0e8dc180177ee4c394374c4deb",
+  "baseline": "f01c124a13b6d245de90d2b2a541d7e76b8d9844",
   "approved_files": {
-    "e2e/reservation-message-workbench.spec.ts": "317159a6baaf72f8fd4f13a840d780265bf85b5d",
-    "src/app/admin/page.tsx": "9065c5ea726eed6c5307fb30e4eed2f9eb43e82b",
-    "src/components/ReservationList.history.test.tsx": "814ef44d36f8cc59c27a6f23c0f4facae7f916ff",
-    "src/components/ReservationList.selection.test.tsx": "8d1dfd6f02358876c7cedf7ac43830da4168fade",
-    "src/components/ReservationList.tsx": "816341597d89dc0904a0865312a51987bbedfae9"
+    "CHANGELOG.md": "f78e65a918d0be0dfde9193ab7fc38787de6487f",
+    "src/app/admin/floor/page.test.tsx": "79843e4539acb93d1202a093543c65358b2fc50a",
+    "src/app/admin/floor/page.tsx": "96fafe93978f55f417e3b0d773ec1608d2104dda"
   }
 }
