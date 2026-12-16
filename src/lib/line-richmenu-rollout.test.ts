@@ -16,7 +16,7 @@ const png = () => new Response(new Uint8Array(bytes));
 function fakeLine() {
   const state = {
     active: ORIGINAL as string | null,
-    label: "昇咖啡｜大安店",
+    label: "昇咖啡 x 大安店",
     menu: {} as Record<string, unknown>,
     writes: [] as string[],
     fail: "",
@@ -75,6 +75,15 @@ describe("大安店預設選單", () => {
     expect(bytes.subarray(1, 4).toString()).toBe("PNG");
     expect(bytes.length).toBeLessThan(1_000_000);
     expect({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }).toEqual(richMenuDefinition().size);
+  });
+
+  it("recognizes the documented account but never a different account with similar branding", async () => {
+    expect((await status()).kind).toBe("original");
+    for (const other of ["昇咖啡 x 大安店 員工", "昇咖啡 x 同德店", "昇咖啡大安店", "大安店"]) {
+      state.label = other;
+      await expect(status()).rejects.toThrow("Account not verified");
+    }
+    expect(state.writes).toEqual([]);
   });
 
   it("inspects without writing, switches once, reads back and restores the original without deleting it", async () => {
