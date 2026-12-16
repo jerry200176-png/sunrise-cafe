@@ -5,6 +5,7 @@
  * @see docs/LINE.md
  */
 import { flexBubble, LINE_BOOK_URL, LINE_BRAND, LINE_SITE_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import {
   MIN_DURATION_HOURS,
   availableStarts,
@@ -79,7 +80,7 @@ export function menuMessage(body = "歡迎來到昇咖啡 ☕ 想做什麼呢？
   return text(body, [
     postback("我要訂位", { a: "book" }),
     postback("我的訂位", { a: "mine" }),
-    quick({ type: "uri", label: "看菜單", uri: `${LINE_SITE_URL}/menu` }),
+    quick({ type: "uri", label: "看菜單", uri: `${BOOKING_ORIGIN}/menu` }),
     postback("店家資訊", { a: "info" }),
   ]);
 }

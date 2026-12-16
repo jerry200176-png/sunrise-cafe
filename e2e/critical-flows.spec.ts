@@ -1,6 +1,21 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("公開頁面", () => {
+  test("從首頁查看大安店指南，保留訂位入口，查詢頁不繼承訂位網址", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('a[href="/guide"]').click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("租借指南");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://reserve.sunrisecafes.com/guide");
+    await expect(page.getByRole("link", { name: "查看可訂時段" })).toHaveAttribute("href", "/book");
+    await expect(page.locator("figure img")).toHaveJSProperty("complete", true);
+    await page.getByText("週五晚上算週末嗎？").click();
+    await expect(page.locator("details[open] p").filter({ hasText: "週五晚上仍按平日費率" })).toBeVisible();
+    await page.getByRole("link", { name: "查詢我的訂位" }).click();
+    await expect(page).toHaveURL(/\/book\/query$/);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  });
+
   test("首頁可載入", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("body")).toBeVisible();

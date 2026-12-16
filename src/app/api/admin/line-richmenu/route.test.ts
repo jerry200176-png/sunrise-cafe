@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 const mocks = vi.hoisted(() => ({ requirePermission: vi.fn(), publish: vi.fn(async () => "richmenu-1"), remove: vi.fn(async () => {}) }));
 vi.mock("@/lib/admin-api-auth", () => ({ requirePermission: mocks.requirePermission }));
 vi.mock("@/lib/line-richmenu", () => ({ publishRichMenu: mocks.publish, removeRichMenu: mocks.remove }));
+const rollout = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/line-richmenu-rollout", () => ({ daanMenu: rollout }));
 
 import { POST } from "./route";
 
@@ -22,6 +24,44 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("POST /api/admin/line-richmenu", () => {
+  const version = "a".repeat(64);
+  const request = (body: unknown) => POST(new NextRequest("http://localhost/api/admin/line-richmenu", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  }));
+
+  it("only the owner can inspect, publish, or restore Daan", async () => {
+    for (const action of ["inspect-daan", "publish-daan", "restore-daan"]) {
+      mocks.requirePermission.mockResolvedValueOnce(NextResponse.json({}, { status: 403 }));
+      expect((await request({ action, expectedVersion: version })).status).toBe(403);
+      expect(mocks.requirePermission).toHaveBeenLastCalledWith(expect.anything(), "line:audit");
+    }
+    expect(rollout).not.toHaveBeenCalled();
+  });
+
+  it("does not accept a stale browser request, an unguarded switch, or scope overrides", async () => {
+    expect((await post({ action: "publish-daan", expectedVersion: version })).status).toBe(400);
+    for (const action of ["publish-daan", "restore-daan"]) {
+      for (const extra of [{}, { expectedVersion: "bad" }, { expectedVersion: version, userId: USER }, { expectedVersion: version, branchId: STORE }]) {
+        expect((await request({ action, ...extra })).status).toBe(400);
+      }
+    }
+    expect(rollout).not.toHaveBeenCalled();
+  });
+
+  it("keeps the default customer account separate, excludes upstream errors and never falls back to legacy publishing", async () => {
+    rollout.mockResolvedValueOnce({ version, changed: false });
+    const res = await request({ action: "inspect-daan" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ ok: true, version, changed: false });
+    expect(rollout).toHaveBeenCalledWith("default-token", "inspect-daan", undefined);
+    rollout.mockRejectedValueOnce(new Error("do-not-forward"));
+    const failed = await request({ action: "publish-daan", expectedVersion: version });
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).not.toContain("do-not-forward");
+    expect(mocks.publish).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
   it("is owner-only (line:audit) and does not call LINE when denied", async () => {
     mocks.requirePermission.mockResolvedValue(NextResponse.json({ error: "Forbidden" }, { status: 403 }));
     expect((await post({ action: "publish" })).status).toBe(403);

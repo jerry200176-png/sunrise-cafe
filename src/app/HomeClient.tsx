@@ -106,9 +106,10 @@ export default function HomeClient({ stores }: { stores: StoreInfo[] }) {
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </span>
             </Link>
-            <Link href="/menu" className="self-start px-2 py-1 text-sm font-medium text-caramel-deep underline underline-offset-4">
-              不訂位也能先看菜單 →
-            </Link>
+            <div className="flex flex-wrap gap-x-4 text-sm font-medium text-caramel-deep underline-offset-4">
+              <Link href="/guide" prefetch={false} className="px-2 py-3 underline">{t("home.guide")} →</Link>
+              <Link href="/menu" className="px-2 py-3 underline">{t("home.menu")} →</Link>
+            </div>
           </nav>
         </header>
 

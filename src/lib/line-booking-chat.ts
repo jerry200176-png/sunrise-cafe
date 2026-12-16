@@ -16,6 +16,7 @@ import { canSelectStart, roomSlotsForDay } from "@/lib/slot-grid";
 import { taipeiDatePlusMonths, taipeiDateString } from "@/lib/datetime";
 import { branchCustomerBots } from "@/lib/customer-line-bots";
 import { flexBubble, LINE_QUERY_URL, LINE_SITE_URL } from "@/lib/line-flex";
+import { MAIN_SITE } from "@/lib/public-site";
 import { buildGuestMyBookingFlex } from "@/lib/line-cards";
 import { isLookupSigningConfigured, signLookupToken } from "@/lib/lookup-token";
 import { isReservationPreorderEnabled } from "@/lib/reservation-preorder";
@@ -116,7 +117,7 @@ async function storeInfo(ctx: Ctx): Promise<LineMessage> {
             ...(b.address ? [{ label: "地址", value: b.address }] : []),
             ...(b.phone ? [{ label: "電話", value: b.phone }] : []),
           ],
-          primaryAction: { label: "開啟昇咖啡官網", uri: LINE_SITE_URL },
+          primaryAction: { label: "查看官網門市", uri: `${MAIN_SITE}/store` },
         })
       ),
     },
