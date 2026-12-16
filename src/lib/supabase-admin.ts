@@ -477,7 +477,7 @@ export async function fetchTomorrowsReservations() {
 // ✅ 明日 LINE 自動提醒包含 pending / confirmed 訂位，不論是否已付訂金。
 // force=true 只略過 is_notified 限制。
 // delivery ledger additionally prevents overlapping sends.
-export async function fetchReservationsForReminder(force: boolean = false) {
+export async function fetchReservationsForReminder(force: boolean = false, branchId?: string) {
   const nowTW = new Date(
     new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" })
   );
@@ -508,7 +508,7 @@ export async function fetchReservationsForReminder(force: boolean = false) {
       notes,
       line_user_id,
       d1_guest_reminder_sent_at,
-      room:rooms (
+      room:rooms${branchId ? "!inner" : ""} (
         name,
         branch_id,
         branch:branches (
@@ -522,6 +522,7 @@ export async function fetchReservationsForReminder(force: boolean = false) {
     .in("status", ["pending", "confirmed"])
     .order("start_time", { ascending: true });
 
+  if (branchId) query = query.eq("room.branch_id", branchId);
   if (!force) {
     query = query.or("is_notified.eq.false,d1_guest_reminder_sent_at.is.null");
   }
@@ -531,18 +532,20 @@ export async function fetchReservationsForReminder(force: boolean = false) {
   if (error && /d1_guest_reminder_sent_at/i.test(error.message)) {
     // Compatibility during the migration rollout; the delivery ledger still
     // protects any rows returned by this legacy query from duplicate pushes.
-    const { data: fallback, error: fallbackError } = await supabaseAdmin()
+    let fallbackQuery = supabaseAdmin()
       .from("reservations")
       .select(`
       id, booking_code, room_id, start_time, end_time, customer_name, phone,
       email, guest_count, is_notified, status, is_deposit_paid, notes, line_user_id,
-      room:rooms (name, branch_id, branch:branches(id, name))
+      room:rooms${branchId ? "!inner" : ""} (name, branch_id, branch:branches(id, name))
     `)
       .gte("start_time", startRange)
       .lte("start_time", endRange)
       .in("status", ["pending", "confirmed"])
       .eq("is_notified", false)
       .order("start_time", { ascending: true });
+    if (branchId) fallbackQuery = fallbackQuery.eq("room.branch_id", branchId);
+    const { data: fallback, error: fallbackError } = await fallbackQuery;
     if (fallbackError) throw fallbackError;
     return fallback;
   }

@@ -68,6 +68,7 @@ import {
   isLineConfigured,
   sendLineMessage,
   sendLineMessageToGroup,
+  sendLineFlex,
   sendLineFlexToGroup,
 } from "@/lib/line-notify";
 import { sendLineFlexMessage } from "@/lib/line";
@@ -514,6 +515,81 @@ describe("runSendLineReminder — staff/guest fault isolation (#471)", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("limits manual group, guest, claims, writes and counts to the selected store", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G1" },
+      { id: "b2", name: "大安店", line_group_id: "G2" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      paidGuestRow("p1", "U1"),
+      paidGuestRow("p2", "U1", "b2"),
+      paidGuestRow("p3", "U3", "b2"),
+      { ...paidGuestRow("p4", "U4"), room: null },
+      { ...paidGuestRow("p5", "U5"), room: { branch_id: "b1", branch: { id: "b2" } } },
+      { ...paidGuestRow("p6", "U6"), room: { branch: { name: "大安店" } } },
+      { ...paidGuestRow("p7", "U7"), branch_id: "b2" },
+    ] as never);
+    const result = await runSendLineReminder({ branchId: "b1", trigger_source: "manual" });
+    expect(await result.json()).toMatchObject({ ok: true, reservation_count: 1, guest_sent_count: 1 });
+    expect(sendLineFlexToGroup).toHaveBeenCalledTimes(1);
+    expect(sendLineFlexToGroup).toHaveBeenCalledWith(expect.anything(), expect.anything(), "G1");
+    expect(sendLineFlex).not.toHaveBeenCalled();
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
+    expect(sendLineFlexMessage).toHaveBeenCalledWith("U1", "明日訂位提醒", expect.anything(), { reservationId: "p1" });
+    expect(vi.mocked(claimLineReminderDelivery).mock.calls.map(([claim]) => claim.reservationId)).toEqual(["p1", "p1"]);
+    expect(vi.mocked(updateReservationAdmin).mock.calls.map(([id]) => id)).toEqual(["p1", "p1"]);
+  });
+
+  it.each(["gone", "b1", ""])("does not substitute a global group for unavailable manual destination %s", async (branchId) => {
+    vi.mocked(fetchBranches).mockResolvedValue([{ id: "b1", name: "大安店", line_group_id: null }] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([paidGuestRow("p1", "U1")] as never);
+    const res = await runSendLineReminder({ branchId, trigger_source: "manual" });
+    expect(res.status).toBe(409);
+    expect(fetchReservationsForReminder).not.toHaveBeenCalled();
+    expect(claimLineReminderDelivery).not.toHaveBeenCalled();
+    expect(sendLineFlexMessage).not.toHaveBeenCalled();
+    expect(sendLineFlex).not.toHaveBeenCalled();
+    expect(updateReservationAdmin).not.toHaveBeenCalled();
+  });
+
+  it("allows the next scheduled run to reach the other store after a manual run", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "甲店", line_group_id: "G1" },
+      { id: "b2", name: "乙店", line_group_id: "G2" },
+    ] as never);
+    const pending = new Map([
+      ["p1", paidGuestRow("p1", "U1")],
+      ["p2", paidGuestRow("p2", "U2", "b2")],
+    ]);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValueOnce(Array.from(pending.values()) as never);
+    const manual = await runSendLineReminder({ branchId: "b1", trigger_source: "manual" });
+    expect(await manual.json()).toMatchObject({ ok: true, reservation_count: 1, guest_sent_count: 1 });
+    expect(findSuccessfulSendLineRunToday).not.toHaveBeenCalled();
+    for (const [id, change] of vi.mocked(updateReservationAdmin).mock.calls) {
+      if (change.d1_guest_reminder_sent_at) pending.delete(id);
+    }
+    expect(Array.from(pending.keys())).toEqual(["p2"]);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValueOnce(Array.from(pending.values()) as never);
+    const scheduled = await runSendLineReminder({ trigger_source: "cron", enforceDayIdempotency: true });
+    expect(await scheduled.json()).toMatchObject({ ok: true, reservation_count: 1, guest_sent_count: 1 });
+    expect(findSuccessfulSendLineRunToday).toHaveBeenCalledOnce();
+    expect(vi.mocked(sendLineFlexToGroup).mock.calls.map((call) => call[2])).toEqual(["G1", "G2"]);
+    expect(vi.mocked(sendLineFlexMessage).mock.calls.map((call) => call[0])).toEqual(["U1", "U2"]);
+    expect(sendLineFlex).not.toHaveBeenCalled();
+  });
+
+  it("does not retry an already accepted staff digest for a guest-only retry", async () => {
+    vi.mocked(fetchBranches).mockResolvedValue([{ id: "b1", name: "大安店", line_group_id: "G1" }] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { ...paidGuestRow("p1", "U1"), is_notified: true },
+    ] as never);
+    const res = await runSendLineReminder({ branchId: "b1" });
+    expect(await res.json()).toMatchObject({ ok: true, guest_sent_count: 1 });
+    expect(sendLineFlexToGroup).not.toHaveBeenCalled();
+    expect(sendLineFlex).not.toHaveBeenCalled();
+    expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
   });
 
   it("still delivers guest D-1 reminders when legacy staff LINE config is missing", async () => {

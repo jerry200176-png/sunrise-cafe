@@ -1,7 +1,7 @@
 {
-  "baseline": "2420d35621b9663a6f7cab34061909b0fb28944c",
+  "baseline": "f01c124a13b6d245de90d2b2a541d7e76b8d9844",
   "approved_files": {
-    "CHANGELOG.md": "73849fc4ceb8310352b614dea10fc2b896fffe7b",
+    "CHANGELOG.md": "f78e65a918d0be0dfde9193ab7fc38787de6487f",
     "src/app/admin/floor/page.test.tsx": "79843e4539acb93d1202a093543c65358b2fc50a",
     "src/app/admin/floor/page.tsx": "96fafe93978f55f417e3b0d773ec1608d2104dda"
   }

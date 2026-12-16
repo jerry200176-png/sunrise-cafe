@@ -224,6 +224,40 @@ test("不同聯絡資料只顯示警告並阻止複製全部", async ({ page, co
   expect(actions).toHaveLength(0);
 });
 
+test("手機搜尋同名訂位時保留各自的審核及到店操作", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await seedAdminSession(context, { role: "staff", branch_ids: ["branch-1"], legacy: false });
+  const actions: Array<Record<string, unknown>> = [];
+  const name = "測試客人";
+  await mockReservationApis(page, actions, [
+    { ...reservation, customer_name: name },
+    { ...reservation2, customer_name: name, status: "confirmed", is_deposit_paid: true },
+  ]);
+  await page.goto("/admin");
+  const search = page.getByRole("textbox", { name: "搜尋訂位" });
+  await search.fill(name);
+  const pending = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: /MSG001/ }) });
+  const confirmed = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: /MSG002/ }) });
+  await expect(pending.getByRole("button", { name: /拒絕/ })).toBeVisible();
+  await expect(confirmed.getByRole("button", { name: /拒絕/ })).toHaveCount(0);
+  await expect(confirmed.getByRole("button", { name: /已到店/ })).toBeVisible();
+  const customer = confirmed.getByText(name, { exact: true });
+  await expect(customer).toBeVisible();
+  expect(await customer.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  })).toBe(1);
+  for (const control of [search, page.getByRole("button", { name: "即將到來" }), confirmed.getByRole("button", { name: "編輯訂位" })]) {
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await search.press("Escape");
+  await expect(confirmed).toHaveCount(0);
+  await expect(search).toBeFocused();
+  expect(actions).toEqual([]);
+});
+
 test("部分選取與隱藏項目在鍵盤操作和篩選後保持清楚", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAdminSession(context);

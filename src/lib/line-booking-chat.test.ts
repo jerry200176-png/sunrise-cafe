@@ -43,6 +43,16 @@ afterEach(() => {
 });
 
 describe("bookingReply", () => {
+  it("keeps the store details in chat and opens the actual store directory", async () => {
+    db.branches = [{ ...db.branch, address: "測試門市地址", phone: "測試門市電話" }];
+    const [message] = await bookingReply({ a: "info" }, guest);
+    const card = JSON.stringify(message);
+    expect(card).toContain("測試門市地址");
+    expect(card).toContain("測試門市電話");
+    expect(card).toContain("https://www.sunrisecafes.com/store");
+    expect(card).not.toContain("vercel.app");
+  });
+
   it("a free slot ends with the prefilled /book link", async () => {
     const [message] = await bookingReply(dur, guest);
     expect(JSON.stringify(message)).toContain(`roomId=${ROOM}`);

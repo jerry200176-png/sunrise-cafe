@@ -715,7 +715,7 @@ export default function AdminBranchesRoomsPage() {
               <CalendarDays className="h-4 w-4 text-violet-500" />
               <h2 className="text-sm font-semibold tracking-wide text-stone-700">訂位列表</h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto [&>div]:min-w-0 [&_select]:min-h-11 [&_select]:min-w-0">
               <BranchSwitcher
                 branches={branches}
                 currentBranchId={reservationBranchId}
@@ -723,7 +723,7 @@ export default function AdminBranchesRoomsPage() {
                 disabled={loading || Boolean(branchError)}
               />
               <button type="button" onClick={() => setAddFormOpen(true)} disabled={!reservationBranchId || Boolean(branchError) || reservationRoomState.branchId !== reservationBranchId || reservationRoomState.status !== "ready"}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-700 px-3 text-sm font-medium text-white transition-colors hover:bg-amber-800 disabled:opacity-50">
                 <Plus className="h-3.5 w-3.5" /> 新增訂位
               </button>
             </div>
@@ -759,6 +759,7 @@ export default function AdminBranchesRoomsPage() {
             ) : (
               <ReservationList
                 branchId={reservationBranchId}
+                branchName={branches.find((branch) => branch.id === reservationBranchId)?.name}
                 rooms={roomsForReservations}
                 focusReservationId={focusReservationId}
               />
