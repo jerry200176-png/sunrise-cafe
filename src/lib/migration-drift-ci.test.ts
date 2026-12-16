@@ -11,6 +11,10 @@ import { fetchMigrationDrift, formatDriftReport, isRealSupabaseConfigured } from
 describe("migration drift CI gate", () => {
   it.skipIf(!process.env.CHECK_MIGRATION_DRIFT || !isRealSupabaseConfigured())(
     "production DB must pass migration drift verification",
+    // The ledger (3 attempts) precedes parallel schema probes (2 attempts).
+    // 5 × 15 s plus 1.6 s backoff exceeds this project's 15 s test default.
+    // Leave individual requests, retries, assertions and job deadline intact.
+    { timeout: 90_000 },
     async () => {
       const report = await fetchMigrationDrift();
       expect(
