@@ -759,6 +759,7 @@ export default function AdminBranchesRoomsPage() {
             ) : (
               <ReservationList
                 branchId={reservationBranchId}
+                branchName={branches.find((branch) => branch.id === reservationBranchId)?.name}
                 rooms={roomsForReservations}
                 focusReservationId={focusReservationId}
               />

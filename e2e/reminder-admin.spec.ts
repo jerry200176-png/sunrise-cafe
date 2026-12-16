@@ -172,12 +172,36 @@ for (const vp of VIEWPORTS) {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
       expect(await noHorizontalOverflow(page)).toBe(true);
 
+      const requests: unknown[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/admin/reminders/send-line") {
+          requests.push({ method: request.method(), body: request.postDataJSON() });
+        }
+      });
       await sendBtn.click();
-      const confirm = page.getByRole("button", { name: /確定|確認|發送/ }).last();
-      if (await confirm.isVisible().catch(() => false)) {
-        await confirm.click();
-      }
-      await expect(page.getByText(/已發送|成功發送|明日提醒/).first()).toBeVisible({ timeout: 10_000 });
+      const dialog = page.getByRole("dialog", { name: /發送明日提醒.*大安店/ });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("搜尋及勾選不會縮小範圍");
+      await expect(dialog).toContainText("已綁定 LINE 的客人");
+      await dialog.getByRole("button", { name: "取消", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      expect(requests).toEqual([]);
+      await sendBtn.click();
+      await dialog.getByRole("button", { name: "確認", exact: true }).click();
+      await expect(page.getByText("大安店的提醒已由 LINE 接受，共 1 則。")).toBeVisible();
+      expect(requests).toEqual([{ method: "POST", body: { branch_id: "b1" } }]);
+    });
+
+    test("部分投遞失敗時不鼓勵立即重送", async ({ page }) => {
+      await mockReminderApis(page);
+      await page.route("**/api/admin/reminders/send-line", (route) =>
+        route.fulfill({ json: { ok: false, sent: 1, errors: 1, result: "partial" } }));
+      await page.goto("/admin");
+      await page.getByRole("button", { name: /發送 LINE 明日提醒/ }).click();
+      await page.getByRole("dialog", { name: /發送明日提醒/ })
+        .getByRole("button", { name: "確認", exact: true }).click();
+      await expect(page.getByText(/大安店的提醒未能全部確認/)).toBeVisible();
+      await expect(page.getByText(/已由 LINE 接受/)).toHaveCount(0);
     });
 
     test("時間軸日期快捷鍵與訂金／狀態標籤可讀", async ({ page }) => {

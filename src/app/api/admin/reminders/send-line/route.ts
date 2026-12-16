@@ -1,5 +1,5 @@
 import { requirePermissionUnlessCron } from "@/lib/admin-api-auth";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { runCronJob } from "@/lib/job-runs";
 import { authorizeCronGet } from "@/lib/cron-request-auth";
 import { runSendLineReminder } from "@/lib/send-line-reminder";
@@ -28,20 +28,27 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = await requirePermissionUnlessCron(request, "reservations:message_send");
+  const body = await request.json().catch(() => null);
+  const branchId = typeof body?.branch_id === "string" ? body.branch_id.trim() : "";
+  if (!branchId) {
+    return NextResponse.json({ error: "請重新整理並選擇分店後再發送。" }, { status: 400 });
+  }
+  const denied = await requirePermissionUnlessCron(request, "reservations:message_send", branchId);
   if (denied) return denied;
   const trigger_source = resolveReminderTriggerSource(request, "POST");
   await runBootstrapMigrations();
-  // Manual: never day-lock (staff may intentionally re-check); still no re-send of is_notified rows
+  // A store run must never satisfy the all-store daily lock or schedule verification.
+  // The operator receives the outcome directly. Do not notify a global group on manual errors.
   return runCronJob(
-    "send-line",
+    "send-line-manual",
     () =>
       runSendLineReminder({
+        branchId,
         force: false,
         sendHeartbeatOnEmpty: false,
         enforceDayIdempotency: false,
         trigger_source,
       }),
-    { trigger_source }
+    { trigger_source, notifyFailure: false }
   );
 }
