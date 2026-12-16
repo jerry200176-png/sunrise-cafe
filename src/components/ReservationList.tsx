@@ -131,11 +131,12 @@ const toTaiwanParts = (iso: string) => {
 
 interface ReservationListProps {
   branchId: string | null;
+  branchName?: string;
   rooms?: Room[];
   focusReservationId?: string | null;
 }
 
-export function ReservationList({ branchId, rooms = [], focusReservationId = null }: ReservationListProps) {
+export function ReservationList({ branchId, branchName, rooms = [], focusReservationId = null }: ReservationListProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const pendingMutations = useSyncExternalStore(subscribeReservationMutations, reservationMutationsSnapshot, reservationMutationsServerSnapshot);
   const stalePendingMutations = useRef(new Set(reservationMutationsSnapshot().keys()));
@@ -1228,21 +1229,36 @@ export function ReservationList({ branchId, rooms = [], focusReservationId = nul
   };
 
   const handleSendLine = async () => {
-    if (currentBranch.current !== branchId) return;
+    if (!branchId || !branchName || sendingLine || currentBranch.current !== branchId) return;
     const generation = branchGeneration.current;
     const isCurrent = () => currentBranch.current === branchId && branchGeneration.current === generation;
     const ok = await openConfirm(
-      "發送明日提醒",
-      "確定要手動發送明日訂位提醒嗎？\n\n僅會發送「尚未通知」的訂位，不會重複推播已發送過的。"
+      `發送明日提醒給${branchName}？`,
+      "僅通知這家店的 LINE 群組和已綁定 LINE 的客人。範圍是明天全店尚待提醒的訂位，搜尋及勾選不會縮小範圍。"
     );
     if (!ok || !isCurrent()) return;
     setSendingLine(true);
     try {
-      const res = await fetchWithTimeout("/api/admin/reminders/send-line", { method: "POST" });
-      const data = await readJsonWithTimeout<{ error?: string; message?: string; sent?: number }>(res);
+      const res = await fetchWithTimeout("/api/admin/reminders/send-line", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branch_id: branchId }),
+      });
+      const data = await readJsonWithTimeout<{ ok?: boolean; sent?: number }>(res);
       if (!isCurrent()) return;
-      if (!res.ok) throw new Error(data.error || "發送失敗");
-      showToast(data.message || `成功發送，共 ${data.sent} 筆`, "success");
+      if ([400, 401, 403, 409].includes(res.status)) {
+        const why = res.status === 409 ? "請確認分店及 LINE 群組設定。" :
+          res.status === 403 ? "你沒有這家店的發送權限。" : "請重新整理並確認分店。";
+        showToast(`${branchName}未發送。${why}`, "error");
+        return;
+      }
+      if (!res.ok || data?.ok !== true || !Number.isSafeInteger(data.sent)) {
+        showToast(`${branchName}的提醒未能全部確認，請先核對通知紀錄，勿立即重送。`, "error");
+      } else {
+        showToast(data.sent
+          ? `${branchName}的提醒已由 LINE 接受，共 ${data.sent} 則。`
+          : `${branchName}沒有新的明日提醒要發送。`, "success");
+      }
       fetchReservations(false);
     } catch {
       if (isCurrent()) showToast("無法確認提醒是否已送出；請先核對通知紀錄，勿立即重送。", "error");
@@ -1520,7 +1536,8 @@ export function ReservationList({ branchId, rooms = [], focusReservationId = nul
         <button
           type="button"
           onClick={handleSendLine}
-          disabled={sendingLine}
+          disabled={sendingLine || !branchId || !branchName}
+          title={branchName ? `僅發送${branchName}明天待提醒的訂位` : "請先選擇分店"}
           className="ml-auto flex min-h-11 items-center gap-1.5 rounded-lg border border-green-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
