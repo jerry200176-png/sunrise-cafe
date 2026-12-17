@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseBookingPostback } from "./line-booking-menu";
+import { menuMessage, parseBookingPostback } from "./line-booking-menu";
 import { publishRichMenu, removeRichMenu, richMenuDefinition, RICH_MENU_NAME } from "./line-richmenu";
 
 type Call = { method: string; url: string };
-function stubLine(fail?: (c: Call) => boolean) {
+function stubLine(fail?: (c: Call) => boolean, retained?: string) {
   const calls: Call[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const call = { method: init?.method ?? "GET", url: String(url) };
@@ -11,6 +11,7 @@ function stubLine(fail?: (c: Call) => boolean) {
     if (fail?.(call)) return new Response("secret detail", { status: 400 });
     if (call.url.endsWith("/richmenu") && call.method === "POST") return Response.json({ richMenuId: "richmenu-new" });
     if (call.url.endsWith("/richmenu/list")) return Response.json({ richmenus: [
+      ...(retained ? [{ richMenuId: "richmenu-daan", name: "sunrise-daan-v2:" + retained }] : []),
       { richMenuId: "richmenu-new", name: RICH_MENU_NAME }, { richMenuId: "richmenu-old", name: RICH_MENU_NAME }, { richMenuId: "richmenu-manual", name: "made in LINE manager" },
     ] });
     return new Response("{}", { status: 200 });
@@ -31,6 +32,9 @@ describe("richMenuDefinition", () => {
     const steps = areas.filter((a) => a.action.type === "postback").map((a) => parseBookingPostback(String(a.action.data)));
     expect(steps).toEqual([{ a: "book" }, { a: "mine" }, { a: "info" }]);
     expect(areas.map((a) => a.action.label)).toEqual(["我要訂位", "我的訂位", "看菜單", "店家資訊"]);
+    expect(areas.map((a) => a.bounds.width)).toEqual([1000, 500, 500, 500]);
+    expect(areas[2].action).toEqual({ type: "uri", label: "看菜單", uri: "https://reserve.sunrisecafes.com/menu" });
+    expect(JSON.stringify(menuMessage())).toContain("https://reserve.sunrisecafes.com/menu");
   });
 });
 
@@ -52,6 +56,12 @@ describe("publishRichMenu", () => {
     const paths = calls.map((c) => c.method + " " + new URL(c.url).pathname);
     expect(paths).toContain("POST /v2/bot/user/all/richmenu/richmenu-new");
     expect(paths.filter((p) => p.startsWith("DELETE"))).toEqual(["DELETE /v2/bot/richmenu/richmenu-old"]);
+  });
+
+  it("legacy cleanup preserves a Daan rollback target", async () => {
+    const calls = stubLine(undefined, "richmenu-old");
+    await publishRichMenu("tok");
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
   });
 
   it("deletes a half-made menu when the image upload fails, without leaking LINE's reply", async () => {

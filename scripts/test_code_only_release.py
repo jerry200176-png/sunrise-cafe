@@ -200,6 +200,95 @@ class Tests(unittest.TestCase):
     def test_recovery_only_rolls_back_expected_source(self):
         self.api.current = NEW; self.http.commit = SHA
         self.assertEqual(self.recover(NEW), 'rolled-back'); self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_recovery_checks_the_alias_and_version_until_they_converge(self):
+        self.api.current = NEW; self.http.commit = SHA
+        self.api.rollback = self.api.rollbacks.append
+        def tick(delay):
+            self.clock.sleep(delay)
+            self.api.current = BASE
+            if self.clock.now >= 4: self.http.commit = OLD
+        self.assertEqual(r.recover(self.api, self.http, self.record, NEW, clock=self.clock, sleep=tick, seconds=20),
+                         'rolled-back')
+        self.assertGreaterEqual(self.clock.now, 4)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_recovery_waits_only_until_its_deadline_for_the_baseline_alias(self):
+        self.api.current = NEW; self.http.commit = SHA
+        self.api.rollback = self.api.rollbacks.append
+        with self.assertRaises(r.Unknown):
+            self.recover(NEW)
+        self.assertEqual(self.clock.now, 10)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_recovery_does_not_claim_success_if_alias_changes_during_health_check(self):
+        self.api.current = NEW; self.http.commit = SHA
+        real = self.http.request
+        def switched(host, path, *args, **kwargs):
+            if path == '/api/booking-health': self.api.current = 'dpl_other'
+            return real(host, path, *args, **kwargs)
+        self.http.request = switched
+        with self.assertRaises(r.Unknown):
+            self.recover(NEW)
+        self.assertEqual(self.clock.now, 0)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_recovery_rechecks_ownership_immediately_before_rollback(self):
+        self.api.current = NEW; self.http.commit = SHA
+        real = self.api.deployment
+        def switched(ident):
+            self.api.current = 'dpl_other'
+            return real(ident)
+        self.api.deployment = switched
+        with self.assertRaises(r.Unknown):
+            self.recover(NEW)
+        self.assertEqual(self.api.rollbacks, [])
+
+    def test_recovery_health_failure_is_not_retried(self):
+        self.api.current = NEW; self.http.commit = SHA
+        real = self.api.rollback
+        def unhealthy(ident):
+            real(ident)
+            self.http.healthy = False
+        self.api.rollback = unhealthy
+        with self.assertRaises(r.Unknown):
+            self.recover(NEW)
+        self.assertEqual(self.clock.now, 0)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_rollback_never_waits_past_grace_or_retries_a_post(self):
+        self.api.current = NEW; self.http.commit = SHA
+        self.api.rollback = self.api.rollbacks.append
+        with self.assertRaisesRegex(r.Unknown, 'rollback could not be verified'):
+            r.recover(self.api, self.http, self.record, NEW, clock=self.clock, sleep=self.clock.sleep, seconds=600)
+        self.assertEqual(self.clock.now, r.HEALTH_GRACE_SECONDS)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_unrelated_alias_during_rollback_is_not_waited_out(self):
+        self.api.current = NEW; self.http.commit = SHA
+        self.api.rollback = self.api.rollbacks.append
+        def tick(delay):
+            self.clock.sleep(delay)
+            self.api.current = 'dpl_other'
+        with self.assertRaisesRegex(r.Unknown, 'rollback could not be verified'):
+            r.recover(self.api, self.http, self.record, NEW, clock=self.clock, sleep=tick, seconds=20)
+        self.assertEqual(self.clock.now, 2)
+        self.assertEqual(self.api.rollbacks, [BASE])
+
+    def test_failed_verification_waits_for_rollback_but_still_fails_release(self):
+        self.api.bad_health = True
+        self.api.rollback = self.api.rollbacks.append
+        def tick(delay):
+            self.clock.sleep(delay)
+            self.api.current = BASE
+            self.http.commit = OLD
+            self.http.healthy = True
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaisesRegex(r.Unknown, 'prior deployment restored'):
+            candidate = r.create_candidate(self.api, self.record)
+            r.verify_candidate(self.api, self.http, self.record, candidate, clock=self.clock, sleep=tick, seconds=20)
+        self.assertEqual(self.api.rollbacks, [BASE])
+        self.assertGreater(self.clock.now, 0)
+
     def test_live_candidate_still_building_is_unknown_not_rolled_back(self):
         self.api.current = NEW; self.api.ready = False
         with self.assertRaises(r.Unknown): self.recover(NEW)

@@ -287,6 +287,8 @@ async function pushTextToGroups(
 }
 
 export type SendLineReminderOptions = {
+  /** The admin POST always supplies the selected store. Only the scheduler runs across stores. */
+  branchId?: string;
   force?: boolean;
   /** Cron/GitHub GET: send cat or already-notified heartbeat when nothing pending */
   sendHeartbeatOnEmpty?: boolean;
@@ -388,8 +390,10 @@ export async function runSendLineReminder(
   options: SendLineReminderOptions = {}
 ): Promise<NextResponse> {
   const force = options.force ?? false;
-  const sendHeartbeatOnEmpty = options.sendHeartbeatOnEmpty ?? false;
-  const enforceDayIdempotency = options.enforceDayIdempotency ?? false;
+  const { branchId } = options;
+  const scoped = branchId !== undefined;
+  const sendHeartbeatOnEmpty = !scoped && !!options.sendHeartbeatOnEmpty;
+  const enforceDayIdempotency = !scoped && !!options.enforceDayIdempotency;
   const trigger_source = options.trigger_source ?? "manual";
   const started = new Date();
   const base = obsBase(trigger_source, started);
@@ -466,9 +470,18 @@ export async function runSendLineReminder(
     }
 
     const branches = (await fetchBranches()) as BranchRow[];
-    const activeBranches = branches.filter((b) => b.line_group_id);
+    const activeBranches = branches.filter((b) => b.line_group_id && (!scoped || b.id === branchId));
+    if (scoped && (!branchId || activeBranches.length !== 1 || !activeBranches[0]?.line_group_id?.trim())) {
+      return NextResponse.json({ ok: false, error: "無法確認分店或專屬 LINE 群組，未發送。" }, { status: 409 });
+    }
     const useLegacyMode = activeBranches.length === 0;
-    const allRows = (await fetchReservationsForReminder(force)) as Record<string, unknown>[];
+    const candidates = (await fetchReservationsForReminder(force, branchId)) as Record<string, unknown>[];
+    // Check both delivery paths before counts, recipient grouping, claims or mutations.
+    const allRows = scoped ? candidates.filter((row) => {
+      const { room, branch_id } = row as ReminderReservationShape;
+      return room?.branch_id === branchId && (branch_id == null || branch_id === branchId)
+        && (room.branch == null || room.branch.id === branchId);
+    }) : candidates;
     let totalSent = 0;
     let line_rejected = 0;
     let staffError: string | undefined;
@@ -579,8 +592,9 @@ export async function runSendLineReminder(
 
       for (const branch of activeBranches) {
         const groupId = branch.line_group_id!;
-        const branchRows = allRows.filter((r) =>
-          reservationMatchesBranch(r as ReminderReservationShape, branch)
+        const branchRows = allRows.filter((r) => scoped
+          ? r.is_notified !== true
+          : reservationMatchesBranch(r as ReminderReservationShape, branch)
         );
 
         if (branchRows.length === 0) {
@@ -625,7 +639,7 @@ export async function runSendLineReminder(
         heartbeat = result.sent > 0 ? "digest" : heartbeat;
       }
 
-      const unmatched = allRows.filter((r) => !matchedIds.has(r.id as string));
+      const unmatched = scoped ? [] : allRows.filter((r) => !matchedIds.has(r.id as string));
       if (unmatched.length > 0) {
         if (isLineConfigured()) {
           const result = await pushDigestToGroup(unmatched, null, "📅 明日訂位提醒（未設定分店群組）");

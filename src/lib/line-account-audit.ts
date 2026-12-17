@@ -95,6 +95,13 @@ async function botInfo(token: string): Promise<{ userId: string | null; displayN
   }
 }
 
+/** Check LINE itself before publishing store-specific artwork. Do not expose the bot userId. */
+export async function daanCustomerAccount(token: string): Promise<string | null> {
+  const { displayName, basicId, error } = await botInfo(token);
+  // docs/LINE.md names this account precisely. The basic ID also binds the operator's version check.
+  return !error && displayName === "昇咖啡 x 大安店" && basicId ? basicId : null;
+}
+
 function usageOf(audit: LineQuotaAudit): NonNullable<LineAccountReport["usage"]> {
   return {
     status: audit.status,

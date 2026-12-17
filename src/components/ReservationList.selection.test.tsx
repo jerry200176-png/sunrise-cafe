@@ -66,6 +66,72 @@ function list(items: typeof rows) {
 }
 
 describe("reservation selection visibility", () => {
+  it("finds an active booking before choosing its status and uses each row's own actions", async () => {
+    const confirmed = { ...rows[1], status: "confirmed" };
+    const fetch = vi.fn(async (url: string) => url.startsWith("/api/reservations?")
+      ? list([rows[0], confirmed])
+      : Response.json([{ id: "b1", payment_info: "門市", line_pay_url: null }]));
+    vi.stubGlobal("fetch", fetch);
+    const user = userEvent.setup();
+    render(<ReservationList branchId="b1" rooms={[]} />);
+    const search = await screen.findByRole("textbox", { name: "搜尋訂位" });
+    expect(screen.queryByRole("checkbox", { name: /乙 B02/ })).toBeNull();
+    const reads = fetch.mock.calls.length;
+    await user.type(search, "b02");
+    expect(screen.getByRole("checkbox", { name: /乙 B02/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /拒絕/ })).toBeNull();
+    await user.clear(search);
+    await user.type(search, "0900");
+    expect(screen.getByRole("checkbox", { name: /甲 A01/ })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /乙 B02/ })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /拒絕/ })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "即將到來" }));
+    expect(screen.queryByRole("checkbox", { name: /甲 A01/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "全部進行中" }));
+    expect(screen.getByRole("checkbox", { name: /甲 A01/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "清除搜尋" }));
+    expect(document.activeElement).toBe(search);
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("checkbox", { name: /甲 A01/ })).toBeNull();
+    expect(fetch.mock.calls.length).toBe(reads);
+  });
+
+  it("keeps namesakes distinct and only counts matches in pending while searching", async () => {
+    const fetch = vi.fn(async (url: string) => url.startsWith("/api/reservations?")
+      ? list([rows[0], { ...rows[1], customer_name: "甲", phone: "0901", status: "confirmed" }])
+      : Response.json([{ id: "b1", payment_info: "門市", line_pay_url: null }]));
+    vi.stubGlobal("fetch", fetch);
+    render(<ReservationList branchId="b1" rooms={[]} />);
+    const search = await screen.findByRole("textbox", { name: "搜尋訂位" });
+    await screen.findByRole("checkbox", { name: /甲 A01/ });
+    const pending = screen.getByRole("button", { name: /^待審核/ });
+    const reads = fetch.mock.calls.length;
+    fireEvent.change(search, { target: { value: "甲" } });
+    expect(screen.getAllByRole("checkbox", { name: /選取 甲 / })).toHaveLength(2);
+    expect(pending.textContent).toContain("1");
+    fireEvent.change(search, { target: { value: "0901" } });
+    expect(screen.queryByRole("checkbox", { name: /甲 A01/ })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /甲 B02/ })).toBeTruthy();
+    expect(pending.textContent).toBe("待審核");
+    fireEvent.click(pending);
+    expect(screen.queryByRole("checkbox", { name: /選取 甲 / })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "清除搜尋" }));
+    expect(pending.textContent).toContain("1");
+    expect(fetch.mock.calls).toHaveLength(reads);
+  });
+
+  it("discards search text when leaving a branch, including a quick return", async () => {
+    mockFetch();
+    const view = render(<ReservationList branchId="b1" rooms={[]} />);
+    const field = () => screen.findByRole("textbox", { name: "搜尋訂位" }) as Promise<HTMLInputElement>;
+    fireEvent.change(await field(), { target: { value: "A01" } });
+    view.rerender(<ReservationList branchId="b2" rooms={[]} />);
+    expect((await field()).value).toBe("");
+    view.rerender(<ReservationList branchId="b1" rooms={[]} />);
+    expect((await field()).value).toBe("");
+    expect(screen.getByRole("checkbox", { name: /乙 B02/ })).toBeTruthy();
+  });
+
   it("exposes partial, all and empty selection with the keyboard", async () => {
     mockFetch();
     const user = userEvent.setup();

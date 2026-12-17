@@ -27,7 +27,7 @@ HEALTH_GRACE_SECONDS = 60
 SETTLED_SECONDS = 120
 RETRYABLE_HEALTH = frozenset({'version_mismatch', 'version_unavailable'})
 SAFE_REASON = re.compile(r'[a-z0-9 ;,_-]{1,120}\Z', re.I)
-APPROVED_BASELINE = '7f0059d05e23b9d0caf119afa108b0b8bd50df26'
+APPROVED_BASELINE = 'f01c124a13b6d245de90d2b2a541d7e76b8d9844'
 CONTROL_FILES = frozenset({
     '.github/workflows/ci.yml', '.github/workflows/production-code-only.yml',
     '.github/workflows/production-deploy-migrate.yml', '.github/workflows/verify-production.yml',
@@ -280,6 +280,31 @@ def prepare(api, github, http, sha, tree):
     return {'baseline': baseline, 'previous': previous, 'commit': sha}
 
 
+def rollback_and_confirm(api, http, record, candidate, deadline, clock, sleep):
+    """Request one rollback. Only the subsequent identity reads can be retried."""
+    baseline = record['baseline']
+    if api.alias() != candidate:
+        raise Unknown('production changed before rollback')
+    api.rollback(baseline)
+    # Vercel assigns aliases asynchronously. A successful API response alone
+    # does not prove the old deployment is serving working traffic again.
+    until = min(deadline, clock() + HEALTH_GRACE_SECONDS)
+    while True:
+        current = api.alias()
+        if current == baseline:
+            failure = health_failure(http, record['previous'])
+            if api.alias() != baseline:
+                return False
+            if failure not in RETRYABLE_HEALTH:
+                return failure is None
+        elif current != candidate:
+            return False
+        remaining = until - clock()
+        if remaining <= 0:
+            return False
+        sleep(min(2, remaining))
+
+
 def recover(api, http, record, candidate=None, *, clock=time.monotonic, sleep=time.sleep, seconds=3000):
     baseline, previous = record['baseline'], record['previous']
     deadline = clock() + seconds
@@ -297,8 +322,8 @@ def recover(api, http, record, candidate=None, *, clock=time.monotonic, sleep=ti
                 # rollback. Do not claim recovery until its state is settled.
                 if state not in ('READY', 'ERROR', 'CANCELED', 'CANCELLED'):
                     raise Unknown('candidate is live but still in flight; manual recovery required')
-                api.rollback(baseline)
-                if api.alias() == baseline and health(http, previous): return 'rolled-back'
+                if rollback_and_confirm(api, http, record, candidate, deadline, clock, sleep):
+                    return 'rolled-back'
                 raise Unknown('rollback could not be verified')
             if candidate:
                 state = api.deployment(candidate).get('readyState')
@@ -362,9 +387,7 @@ def verify_candidate(api, http, record, candidate, *, clock=time.monotonic, slee
                 sleep(min(5, max(0, grace - clock())))
             if failure is None and api.alias() == candidate: return candidate
             if failure is not None: print('Verify diagnostic: health check failed:', failure, file=sys.stderr)
-            if api.alias() != candidate: raise Unknown('production changed before rollback')
-            api.rollback(baseline)
-            if api.alias() == baseline and health(http, record['previous']):
+            if rollback_and_confirm(api, http, record, candidate, deadline, clock, sleep):
                 raise Unknown('deployment verification failed; prior deployment restored')
             raise Unknown('deployment verification failed; rollback unconfirmed')
         if state in ('ERROR', 'CANCELED', 'CANCELLED'): raise Unknown('deployment did not become ready')

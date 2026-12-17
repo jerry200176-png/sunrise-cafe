@@ -3,6 +3,8 @@
  * @see DESIGN.md · docs/LINE.md
  */
 
+import { MAIN_SITE } from "@/lib/public-site";
+
 export type LineFlexContainer = Record<string, unknown>;
 
 /** 品牌色（對齊 DESIGN.md） */
@@ -130,7 +132,7 @@ function flexFooterActions(
       type: "button",
       style: "link",
       height: "sm",
-      action: { type: "uri", label: "開啟昇咖啡官網", uri: LINE_SITE_URL },
+      action: { type: "uri", label: "開啟昇咖啡官網", uri: MAIN_SITE },
     });
   }
   if (buttons.length === 0) return undefined;

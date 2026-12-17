@@ -59,7 +59,8 @@ export default function FloorConsolePage() {
   const [data, setData] = useState<FloorBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  // The static HTML and the browser must agree before the first live clock read.
+  const [now, setNow] = useState(0);
   const [view, setView] = useState<"3d" | "list">("3d");
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [webgl, setWebgl] = useState(false);
@@ -102,6 +103,7 @@ export default function FloorConsolePage() {
   }, []);
 
   useEffect(() => {
+    setNow(Date.now());
     setWebgl(supportsWebGL());
     try {
       const saved = window.localStorage.getItem(VIEW_KEY);
@@ -197,7 +199,7 @@ export default function FloorConsolePage() {
   return (
     <AdminShell
       title="包廂現況"
-      subtitle={`現在 ${fmtClock(new Date(now).toISOString())} · 點一間包廂就能點餐、延長、結帳`}
+      subtitle={`現在 ${now ? fmtClock(new Date(now).toISOString()) : "--:--"} · 點一間包廂就能點餐、延長、結帳`}
       maxWidth="5xl"
       actions={<button type="button" onClick={() => void (branchId ? load() : loadBranches())} disabled={loading} aria-label="重新整理"
         className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 disabled:opacity-50">
