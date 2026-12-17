@@ -14,6 +14,7 @@ import {
   type FlexRow,
   type LineFlexContainer,
 } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import { resolveStoreName, type BranchPaymentConfig } from "@/lib/payment-message";
 import {
   computeDepositDeadline,
@@ -192,7 +193,7 @@ export function buildWaitlistFlex(params: {
   endTime: string;
   confirmToken: string;
 }): LineFlexContainer {
-  const confirmUrl = `${LINE_SITE_URL}/book/waitlist/confirm?token=${params.confirmToken}`;
+  const confirmUrl = `${BOOKING_ORIGIN}/book/waitlist/confirm?token=${params.confirmToken}`;
 
   return flexBubble({
     icon: "🎉",

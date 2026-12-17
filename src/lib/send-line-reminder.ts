@@ -27,7 +27,7 @@ import { errorToDetail } from "@/lib/cron-alert";
 import { reservationMatchesBranch, type ReminderReservationShape } from "@/lib/reminder-branch-match";
 import { signAttendanceToken } from "@/lib/attendance-token";
 import { isLookupSigningConfigured, signLookupToken } from "@/lib/lookup-token";
-import { LINE_SITE_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import { taipeiDateString } from "@/lib/datetime";
 import {
   findSuccessfulSendLineRunToday,
@@ -706,7 +706,7 @@ export async function runSendLineReminder(
               startTime: String(row.start_time),
               endTime: String(row.end_time),
               bookingCode: (row.booking_code as string | null) ?? null,
-              confirmAttendanceUrl: `${LINE_SITE_URL}/book/confirm-visit?token=${encodeURIComponent(signAttendanceToken(reservationId))}`,
+              confirmAttendanceUrl: `${BOOKING_ORIGIN}/book/confirm-visit?token=${encodeURIComponent(signAttendanceToken(reservationId))}`,
               lookupToken: signLookupToken(reservationId),
             };
           });

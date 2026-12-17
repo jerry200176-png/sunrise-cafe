@@ -20,7 +20,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import { signAttendanceToken } from "@/lib/attendance-token";
 import { isLookupSigningConfigured, signLookupToken, verifyLookupToken } from "@/lib/lookup-token";
-import { LINE_SITE_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import { isLinePayConfigured } from "@/lib/line-pay";
 import { guestAllowedActions, type GuestAction } from "@/lib/reservation-lifecycle";
 
@@ -128,7 +128,7 @@ async function toGuestBookingItem(r: ReservationRow): Promise<GuestBookingItem> 
     created_at: r.created_at,
     guest_confirmed_at: r.guest_confirmed_at ?? null,
     confirm_attendance_url: shouldOfferAttendanceConfirm(r)
-      ? `${LINE_SITE_URL}/book/confirm-visit?token=${encodeURIComponent(signAttendanceToken(r.id))}`
+      ? `${BOOKING_ORIGIN}/book/confirm-visit?token=${encodeURIComponent(signAttendanceToken(r.id))}`
       : null,
     payment_review_status: await fetchLatestPaymentReviewStatus(r.id),
     lookup_token: signLookupToken(r.id),

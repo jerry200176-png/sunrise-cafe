@@ -3,7 +3,7 @@
  * @see DESIGN.md · docs/LINE.md
  */
 
-import { MAIN_SITE } from "@/lib/public-site";
+import { BOOKING_ORIGIN, MAIN_SITE } from "@/lib/public-site";
 
 export type LineFlexContainer = Record<string, unknown>;
 
@@ -26,8 +26,9 @@ export const LINE_SITE_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
   "https://sunrise-cafe-six.vercel.app";
 
-export const LINE_QUERY_URL = `${LINE_SITE_URL}/book/query`;
-export const LINE_BOOK_URL = `${LINE_SITE_URL}/book`;
+// Customer-facing links use the public booking host; LINE_SITE_URL stays for admin links and LINE Pay callbacks.
+export const LINE_QUERY_URL = `${BOOKING_ORIGIN}/book/query`;
+export const LINE_BOOK_URL = `${BOOKING_ORIGIN}/book`;
 
 export type FlexRow = { label: string; value: string };
 
