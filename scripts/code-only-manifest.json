@@ -1,7 +1,6 @@
 {
-  "baseline": "ae0f4e101bffb1517115455a9e7f5aa429c20685",
+  "baseline": "1e3f1bac27ccacf5bbeaed70832e2ae4a6f0f7c8",
   "approved_files": {
-    "package-lock.json": "f17b33c2d9e89265a8fff8125f026ad154c33609",
-    "package.json": "21108096f45ebb23a2113eff6273f0bfa0f5bcd6"
+    "package-lock.json": "299770e8537b966224bb1b5dbd962c7fa213d127"
   }
 }
