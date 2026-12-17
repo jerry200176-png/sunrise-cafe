@@ -1,8 +1,16 @@
 {
-  "baseline": "f01c124a13b6d245de90d2b2a541d7e76b8d9844",
+  "baseline": "ca5fa3f020bf6b698c488ecfd38f421bb6fdd053",
   "approved_files": {
-    "CHANGELOG.md": "f78e65a918d0be0dfde9193ab7fc38787de6487f",
-    "src/app/admin/floor/page.test.tsx": "79843e4539acb93d1202a093543c65358b2fc50a",
-    "src/app/admin/floor/page.tsx": "96fafe93978f55f417e3b0d773ec1608d2104dda"
+    "CHANGELOG.md": "0160057b499863d05f8bd29f5aa333ec4ae639a0",
+    "src/app/admin/reservation-orders/[id]/page.tsx": "b1d590bed920296fe985d7e295ec3b962f2bb7a7",
+    "src/components/admin/AddOutcomeWarning.tsx": "e5bf4be533d6069255d8706ef3442bb548cca29c",
+    "src/components/admin/OrderAddRecovery.integration.test.tsx": "592755cc97d4a080982b9d814e7c0ac240de8df0",
+    "src/components/admin/RoomCheckoutPanel.test.tsx": "fd8ec6c1989fd725a763b74817caaca441f0c1fb",
+    "src/components/admin/RoomCheckoutPanel.tsx": "dc56feb5fb3c5c7f93277e1080d534f0357254b2",
+    "src/lib/session-add-warning-research.ts": "d7738fbc21bb590c39ace68ac09dc95efd14c51c",
+    "src/lib/use-add-outcome-warning.ts": "7f41af8fff3e63e4232868a47a2f3eec1aaffd03",
+    "src/lib/use-order-add-recovery.test.tsx": "f4c9b654e7ca132eb8ab1cb9f6a53149c448e1e7",
+    "src/lib/use-order-add-recovery.ts": "e199c0321ec5ddbea6d7f50c462b318050330f01",
+    "src/lib/use-tab-add-warning.ts": "39658438bc7bdddfc249450949443595a5f9bd33"
   }
 }
