@@ -1,6 +1,6 @@
 {
-  "baseline": "1e3f1bac27ccacf5bbeaed70832e2ae4a6f0f7c8",
+  "baseline": "ae4ba63be15bb6a4d50e34a3030d2f42490a4017",
   "approved_files": {
-    "package-lock.json": "299770e8537b966224bb1b5dbd962c7fa213d127"
+    ".github/workflows/codeql.yml": "b05a0090b1723c9ee23f89a17039e8f60b802eb3"
   }
 }
