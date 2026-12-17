@@ -55,6 +55,17 @@ describe("public booking health", () => {
     expect(getBlockedSlots).not.toHaveBeenCalled();
   });
 
+  it("runs the branch check and the availability RPC concurrently", async () => {
+    let release!: () => void;
+    vi.mocked(fetchBranch).mockReturnValueOnce(
+      new Promise((r) => { release = () => r({ id: "active", archived_at: null } as never); })
+    );
+    const pending = GET(request());
+    await vi.waitFor(() => expect(getBlockedSlots).toHaveBeenCalled());
+    release();
+    expect((await pending).status).toBe(200);
+  });
+
   it.each([null, { id: "active", archived_at: "2026-01-01" }, { id: "wrong", archived_at: null }])(
     "fails when selected branch is missing, archived, or mismatched",
     async (branch) => {
@@ -62,7 +73,6 @@ describe("public booking health", () => {
       const result = await GET(request());
       expect(result.status).toBe(503);
       expect(await result.json()).toEqual({ ok: false });
-      expect(getBlockedSlots).not.toHaveBeenCalled();
     }
   );
 

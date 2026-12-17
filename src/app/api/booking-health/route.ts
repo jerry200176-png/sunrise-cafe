@@ -63,12 +63,12 @@ export async function GET(request: NextRequest) {
     const branches = (await branchesRes.json()) as { id: string }[];
     const branchId = Array.isArray(branches) && typeof branches[0]?.id === "string" ? branches[0].id : null;
     if (!branchId) throw new Error("no active branch available");
-    const branch = await fetchBranch(branchId);
+    const today = new Date().toISOString().slice(0, 10);
+    // Independent once branchId is known: run both in parallel (saves one DB round trip).
+    const [branch, slots] = await Promise.all([fetchBranch(branchId), getBlockedSlots(branchId, today)]);
     if (!branch || branch.id !== branchId || branch.archived_at !== null) {
       throw new Error("active branch unavailable");
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const slots = await getBlockedSlots(branchId, today);
     if (!Array.isArray(slots)) throw new Error("booking availability unavailable");
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
