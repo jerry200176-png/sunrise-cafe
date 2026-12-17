@@ -10,7 +10,7 @@ import { selectionProblem } from "@/lib/option-sets";
 import type { MenuItem, Order, OrderItem } from "@/types";
 import type { DraftItemInput } from "@/lib/reservation-preorder";
 import { ENDED_STAY_STATUSES, foodStillOwed } from "@/lib/room-checkout";
-import { useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
+import { hasRefreshedOrder, useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
 import { OrderAddRecovery } from "@/components/admin/OrderAddRecovery";
 import { useAddOutcomeWarning } from "@/lib/use-add-outcome-warning";
 import { AddOutcomeWarning } from "@/components/admin/AddOutcomeWarning";
@@ -60,8 +60,8 @@ export default function ReservationOrderPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const addWarning = useAddOutcomeWarning(id);
   const tabWarning = useTabAddWarning();
+  const addWarning = useAddOutcomeWarning(id, tabWarning);
   const recovery = useOrderAddRecovery(id);
   // An add whose result is unknown keeps its key; no new add until it is checked or safely canceled.
   const addBlocked = !recovery.ready || Boolean(recovery.storageError) || recovery.pending.length > 0;
@@ -83,7 +83,7 @@ export default function ReservationOrderPage() {
     }
     const data = await readJsonWithTimeout<unknown>(response);
     if (!isCurrent()) return false;
-    if (!isReservationView(data) || (requireOrder && !data.order)) throw new Error("訂單資料不完整，請重新載入");
+    if (!isReservationView(data) || (requireOrder && !hasRefreshedOrder(data.order, id))) throw new Error("訂單資料不完整，請重新載入");
     const next = data;
     const room = Array.isArray(next.reservation.room) ? next.reservation.room[0] : next.reservation.room;
     setView(next);
@@ -112,6 +112,7 @@ export default function ReservationOrderPage() {
 
   useEffect(() => {
     const sequence = requestSequence.current + 1;
+    setNotice("");
     setView(null);
     setMenu([]);
     setMenuError("");
@@ -139,10 +140,10 @@ export default function ReservationOrderPage() {
     let committed = false;
     try {
       if (action === "add_items") {
-        const outcome = await recovery.begin(extra.items as DraftItemInput[]);
+        const outcome = await recovery.begin(extra.items as DraftItemInput[], tabOperation?.operation);
         if (outcome.kind !== "committed") {
           tabWarning.mark(tabOperation, outcome.kind);
-          if (outcome.kind === "unknown") addWarning.mark(id, "unknown");
+          if (outcome.kind === "unknown") addWarning.mark(id, "unknown", outcome.requestKey);
           if (currentId.current === id) setError(outcome.message);
           return false;
         }
@@ -169,7 +170,7 @@ export default function ReservationOrderPage() {
     } catch (cause) {
       if (action === "add_items") {
         if (!committed) tabWarning.mark(tabOperation, "unknown");
-        addWarning.mark(id, committed ? "committed_stale" : "unknown");
+        addWarning.mark(id, committed ? "committed_stale" : "unknown", tabOperation?.operation);
       }
       if (currentId.current === id) setError(thrownMessage(cause));
       return false;
@@ -181,16 +182,13 @@ export default function ReservationOrderPage() {
     if (mutationInFlight.current) return;
     if (cancel && !window.confirm("若這筆加點尚未完成，系統會阻止原請求繼續寫入；若已完成，系統會顯示已完成，請先核對訂單。確定繼續？")) return;
     mutationInFlight.current = true;
+    const generation = identity.current.generation;
+    const stillViewing = () => mounted.current && identity.current.generation === generation && currentId.current === id;
     setBusy(true); setError(""); setNotice("");
     try {
       const state = await (cancel ? recovery.cancel(record) : recovery.check(record));
-      if (currentId.current !== id) return;
-      if (state === "committed") setNewItems([]);
-      setNotice(state === "committed" ? "這筆加點已完成，請確認訂單。" : "尚未完成的加點已安全取消，可重新選餐。");
-      await load().catch(() => {
-        if (currentId.current === id) setNotice("結果已確認，但畫面未更新。請重新載入並核對訂單，暫勿再次加點。");
-      });
-    } catch (cause) { if (currentId.current === id) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
+      await addWarning.refreshReceipt(record, state, { stillViewing, load, clearSelection: () => setNewItems([]) });
+    } catch (cause) { if (stillViewing()) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
     finally { mutationInFlight.current = false; setBusy(false); }
   }
 
@@ -206,7 +204,7 @@ export default function ReservationOrderPage() {
         <h1 className="text-2xl font-semibold">訂位餐點管理</h1>
         {view && <p className="mt-2 text-sm text-stone-600">{view.reservation.customer_name} · {room?.name ?? "包廂"} · 代碼 {view.reservation.booking_code} · {new Date(view.reservation.start_time).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })}</p>}
       </header>
-      <p role="status" aria-atomic="true" className={notice ? "rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900" : "sr-only"}>{notice}</p>
+      <p role="status" aria-atomic="true" className={notice || addWarning.notice ? "rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900" : "sr-only"}>{notice || addWarning.notice}</p>
       <TabAddWarning guard={tabWarning} />
       <AddOutcomeWarning warning={addWarning.warning} busy={busy} onReload={() => {
         load(addWarning.warning === "committed_stale").then((loaded) => {

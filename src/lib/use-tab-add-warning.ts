@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Resolution } from "@/lib/use-order-add-recovery";
 import { createSessionAddWarningResearch } from "@/lib/session-add-warning-research";
 
 const listeners = new Set<() => void>();
@@ -41,9 +42,24 @@ export function useTabAddWarning() {
     if (!operation.instance.mark(operation.operation, status)) writeFailed = true;
     notify();
   }
+  // A receipt can resolve only its own entry. Older versions and other tabs
+  // may have no matching warning, even if this reservation has a pending key.
+  function receipt(key: string, state: Resolution): ReturnType<typeof begin> {
+    const instance = store();
+    const snapshot = instance?.snapshot();
+    if (!instance || !snapshot?.ok) { writeFailed = true; notify(); return null; }
+    if (!snapshot.value.entries.some((item) => item.n === key)) return null;
+    const operation = { instance, operation: key };
+    mark(operation, state === "committed" ? "committed" : "not_attempted");
+    return state === "committed" ? operation : null;
+  }
   function acknowledgeRefreshed(operation: ReturnType<typeof begin>) {
     if (!operation) return;
-    if (!operation.instance.acknowledgeCommitted(operation.operation)) writeFailed = true;
+    if (!operation.instance.acknowledgeCommitted(operation.operation)) {
+      // Staff may have acknowledged this exact receipt while the refresh was pending.
+      const after = operation.instance.snapshot();
+      if (!after.ok || after.value.entries.some((item) => item.n === operation.operation)) writeFailed = true;
+    }
     notify();
   }
   function acknowledgeCommitted() {
@@ -56,5 +72,5 @@ export function useTabAddWarning() {
     }
     notify();
   }
-  return { state, confirmationMessage, begin, mark, acknowledgeRefreshed, acknowledgeCommitted };
+  return { state, confirmationMessage, begin, mark, receipt, acknowledgeRefreshed, acknowledgeCommitted };
 }

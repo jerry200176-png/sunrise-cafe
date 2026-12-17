@@ -1,7 +1,8 @@
 /**
- * Research-only, per-tab conservative warning ledger.
+ * Per-tab conservative warning ledger.
  * No reservation IDs, names, room names, telephone numbers, or order data are
- * stored. This is neither an idempotency key nor proof of a server outcome.
+ * stored. New adds use the same fresh random UUID for both records. An entry
+ * never initiates a retry and cannot prove a server outcome.
  */
 export const ADD_WARNING_KEY = "sunrise:add-outcomes:v1";
 const MAX_ENTRIES = 64;

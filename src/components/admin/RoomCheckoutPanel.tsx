@@ -11,7 +11,7 @@ import type { MenuCategory, MenuItem, Order, OrderItem } from "@/types";
 import { EXTEND_STEPS_MINUTES, addMinutes, foodStillOwed, newEndProblem, overtimeSettledEnd, resolveClockNear, type CheckoutBill } from "@/lib/room-checkout";
 import { fmtClock, minutesText } from "@/components/admin/RoomFloor3D";
 import { PAYMENT_METHODS, STALE_END_TIME, type PaymentMethod } from "@/lib/room-settlement";
-import { useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
+import { hasRefreshedOrder, useOrderAddRecovery, type PendingOrderAdd } from "@/lib/use-order-add-recovery";
 import { OrderAddRecovery } from "@/components/admin/OrderAddRecovery";
 import { useAddOutcomeWarning } from "@/lib/use-add-outcome-warning";
 import { AddOutcomeWarning } from "@/components/admin/AddOutcomeWarning";
@@ -98,8 +98,8 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
   const [loadFailed, setLoadFailed] = useState("");
   const [menuState, setMenuState] = useState<"loading" | "ready" | "error">("loading");
   const api = `/api/admin/reservation-orders/${encodeURIComponent(reservationId)}`;
-  const addWarning = useAddOutcomeWarning(reservationId);
   const tabWarning = useTabAddWarning();
+  const addWarning = useAddOutcomeWarning(reservationId, tabWarning);
   const recovery = useOrderAddRecovery(reservationId);
   // An add whose result is unknown keeps its key; no new add until it is checked or safely canceled.
   const addBlocked = !recovery.ready || Boolean(recovery.storageError) || recovery.pending.length > 0;
@@ -124,12 +124,12 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     const data: unknown = response.ok ? await readJsonWithTimeout<unknown>(response) : null;
     if (currentApi.current !== requested || gen !== requestGen.current) return false;
     if (!response.ok) throw new Error(await responseError(response));
-    if (!isPanelView(data) || (requireOrder && !data.order)) throw new Error("訂單資料不完整，請重新載入");
+    if (!isPanelView(data) || (requireOrder && !hasRefreshedOrder(data.order, reservationId))) throw new Error("訂單資料不完整，請重新載入");
     setView(data);
     setLoadFailed("");
     setCustomEnd(fmtClock(data.billing.end_time));
     return true;
-  }, [api]);
+  }, [api, reservationId]);
 
   const firstLoad = useCallback(() => {
     setLoadFailed("");
@@ -185,10 +185,10 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     try {
       let data: Record<string, unknown>;
       if (action === "add_items") {
-        const outcome = await recovery.begin(extra.items as DraftItemInput[]);
+        const outcome = await recovery.begin(extra.items as DraftItemInput[], tabOperation?.operation);
         if (outcome.kind !== "committed") {
           tabWarning.mark(tabOperation, outcome.kind);
-          if (outcome.kind === "unknown") addWarning.mark(reservationId, "unknown");
+          if (outcome.kind === "unknown") addWarning.mark(reservationId, "unknown", outcome.requestKey);
           if (currentApi.current === requested) setError(outcome.message);
           return false;
         }
@@ -232,7 +232,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
       const detail = thrownMessage(cause);
       if (action === "add_items") {
         if (!committed) tabWarning.mark(tabOperation, "unknown");
-        addWarning.mark(reservationId, committed ? "committed_stale" : "unknown");
+        addWarning.mark(reservationId, committed ? "committed_stale" : "unknown", tabOperation?.operation);
       }
       if (currentApi.current === requested) setError(detail);
       return false;
@@ -244,15 +244,14 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     if (mutationInFlight.current) return;
     if (cancel && !window.confirm("若這筆加點尚未完成，系統會阻止原請求繼續寫入；若已完成，系統會顯示已完成，請先核對訂單。確定繼續？")) return;
     mutationInFlight.current = true;
-    const requested = api;
+    const generation = identity.current.generation;
+    const stillViewing = () => mounted.current && identity.current.generation === generation && currentApi.current === api;
     setBusy(true); setError("");
     try {
       const state = await (cancel ? recovery.cancel(record) : recovery.check(record));
-      if (currentApi.current !== requested) { onChanged(); return; }
-      if (state === "committed") setPicking(null);
-      await load().catch(() => undefined);
+      await addWarning.refreshReceipt(record, state, { stillViewing, load, clearSelection: () => setPicking(null) });
       onChanged();
-    } catch (cause) { if (currentApi.current === requested) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
+    } catch (cause) { if (stillViewing()) setError(thrownMessage(cause, "加點結果仍未確認，請稍後再試。")); }
     finally { mutationInFlight.current = false; setBusy(false); }
   }
 
@@ -309,6 +308,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
       </header>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        {addWarning.notice && <p role="status" aria-atomic="true" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">{addWarning.notice}</p>}
         <TabAddWarning guard={tabWarning} />
         <AddOutcomeWarning warning={addWarning.warning} busy={busy} onReload={() => {
           load(addWarning.warning === "committed_stale").then((loaded) => {
