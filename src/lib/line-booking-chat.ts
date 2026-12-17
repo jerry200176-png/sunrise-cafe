@@ -15,8 +15,8 @@ import { resolveDay } from "@/lib/bookable";
 import { canSelectStart, roomSlotsForDay } from "@/lib/slot-grid";
 import { taipeiDatePlusMonths, taipeiDateString } from "@/lib/datetime";
 import { branchCustomerBots } from "@/lib/customer-line-bots";
-import { flexBubble, LINE_QUERY_URL, LINE_SITE_URL } from "@/lib/line-flex";
-import { MAIN_SITE } from "@/lib/public-site";
+import { flexBubble, LINE_QUERY_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN, MAIN_SITE } from "@/lib/public-site";
 import { buildGuestMyBookingFlex } from "@/lib/line-cards";
 import { isLookupSigningConfigured, signLookupToken } from "@/lib/lookup-token";
 import { isReservationPreorderEnabled } from "@/lib/reservation-preorder";
@@ -94,7 +94,7 @@ async function myBookings(ctx: Ctx): Promise<LineMessage> {
           queryUrl: signed
             ? `${LINE_QUERY_URL}?token=${token}`
             : r.booking_code ? `${LINE_QUERY_URL}?code=${encodeURIComponent(r.booking_code)}` : LINE_QUERY_URL,
-          preorderUrl: preorder ? `${LINE_SITE_URL}/book/preorder?id=${encodeURIComponent(r.id)}&token=${token}` : undefined,
+          preorderUrl: preorder ? `${BOOKING_ORIGIN}/book/preorder?id=${encodeURIComponent(r.id)}&token=${token}` : undefined,
         });
       }),
     },

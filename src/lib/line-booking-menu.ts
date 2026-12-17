@@ -4,7 +4,7 @@
  * 姓名／電話／人數不在聊天室收，交給 /book（個資不留在聊天紀錄）。
  * @see docs/LINE.md
  */
-import { flexBubble, LINE_BOOK_URL, LINE_BRAND, LINE_SITE_URL } from "@/lib/line-flex";
+import { flexBubble, LINE_BOOK_URL, LINE_BRAND } from "@/lib/line-flex";
 import { BOOKING_ORIGIN } from "@/lib/public-site";
 import {
   MIN_DURATION_HOURS,
@@ -96,7 +96,7 @@ export function branchChoiceMessage(branches: { id: string; name: string }[]): L
  */
 function linePhotoUrl(source?: string | null): string | null {
   if (!source || !/^https:\/\/[^?#]+\.(?:jpe?g|png)(?:[?#]|$)/i.test(source)) return null;
-  return `${LINE_SITE_URL}/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`;
+  return `${BOOKING_ORIGIN}/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`;
 }
 
 export function roomsMessage(branchName: string, rooms: Room[], dates: { min: string; max: string }): LineMessage {

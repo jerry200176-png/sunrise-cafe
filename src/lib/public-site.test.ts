@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { LINE_BOOK_URL, LINE_QUERY_URL } from "@/lib/line-flex";
+import { BOOKING_ORIGIN } from "@/lib/public-site";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { metadata as home } from "@/app/page";
@@ -32,5 +34,10 @@ describe("public discovery", () => {
       expect(page.openGraph).toBeNull();
       expect(page.robots).toMatchObject({ index: false });
     }
+  });
+
+  it("sends customers to the booking host, whatever NEXT_PUBLIC_APP_URL says", () => {
+    expect(LINE_BOOK_URL).toBe(`${BOOKING_ORIGIN}/book`);
+    expect(LINE_QUERY_URL).toBe(`${BOOKING_ORIGIN}/book/query`);
   });
 });

@@ -15,7 +15,6 @@ import { resolveBranchGuestSettings } from "@/lib/branch-guest-settings";
 import { formatBookingPolicyLines } from "@/lib/booking-policy";
 import { MAX_DURATION_HOURS, MIN_DURATION_HOURS } from "@/lib/slot-grid";
 import { formatTaipeiTime, taipeiDateString } from "@/lib/datetime";
-import { LINE_SITE_URL } from "@/lib/line-flex";
 import { BOOKING_ORIGIN } from "@/lib/public-site";
 import type { RentalNoteSection } from "@/types";
 
@@ -109,7 +108,7 @@ export function buildStoreFacts(input: StoreFactsInput): string {
       "- 假日價格適用週六、週日。",
       ...formatBookingPolicyLines().map((l) => l.replace(/^・/, "- ")),
       `- 菜單：${BOOKING_ORIGIN}/menu`,
-      `- 查詢、改期、取消訂位：${LINE_SITE_URL}/book/query`,
+      `- 查詢、改期、取消訂位：${BOOKING_ORIGIN}/book/query`,
     ].join("\n")
   );
   return parts.join("\n\n");
