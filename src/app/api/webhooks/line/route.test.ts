@@ -103,10 +103,11 @@ describe("LINE webhook with a store's own customer account", () => {
 
   const paid = (text: string, rt: string) => ({ type: "message", replyToken: rt, source: { type: "user", userId: "U-guest" }, message: { type: "text", text } });
 
-  it("a second payment keyword while one report waits for review notifies nobody again", async () => {
-    db();
+  it("a second payment keyword while one report waits for review is stored but notifies nobody again", async () => {
+    const calls = db();
     mocks.countPending.mockResolvedValueOnce(1);
     await POST(webhook([paid("末五碼 12345", "rt-2")], STORE.secret));
+    expect(calls.some((c) => c.table === "payment_events")).toBe(true);
     expect(mocks.groupSend).not.toHaveBeenCalled();
     expect(mocks.replyFlex).not.toHaveBeenCalled();
   });
