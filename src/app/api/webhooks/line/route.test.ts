@@ -4,14 +4,14 @@ import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(), replyText: vi.fn(), replyFlex: vi.fn(), replyMessages: vi.fn(), logOps: vi.fn(),
-  groupSend: vi.fn(async () => {}), countPending: vi.fn(async () => 0),
+  groupSend: vi.fn(async () => {}), countPending: vi.fn(async () => 0), firstPending: vi.fn(async (): Promise<string | null> => "ev-1"),
   aiOn: false, ask: vi.fn(async () => ({ text: "平日每小時 NT$300。", outcome: "answer" })),
 }));
 vi.mock("@/lib/line-ai-assistant", () => ({ aiAssistantEnabled: () => mocks.aiOn, askAssistant: mocks.ask, buildStoreFacts: () => "", worthAnswering: (t: string) => (t.match(/\p{L}/gu) ?? []).length >= 2 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: mocks.from }) }));
 vi.mock("@/lib/line", () => ({ replyLineTextMessage: mocks.replyText, replyLineFlexMessage: mocks.replyFlex, replyLineMessages: mocks.replyMessages, showLineLoading: async () => undefined }));
 vi.mock("@/lib/ops-log", () => ({ logOps: mocks.logOps }));
-vi.mock("@/lib/payment-events-admin", () => ({ countPendingPaymentEventsForReservation: mocks.countPending }));
+vi.mock("@/lib/payment-events-admin", () => ({ countPendingPaymentEventsForReservation: mocks.countPending, firstPendingPaymentEventId: mocks.firstPending }));
 vi.mock("@/lib/line-notify", () => ({ sendLineFlexToBranchGroup: mocks.groupSend, buildPaymentPendingReviewGroupFlex: () => ({}) }));
 vi.mock("@/lib/branch-line-group", () => ({ branchLineGroupIdForReservation: async () => "C-tongde-staff" }));
 
@@ -92,7 +92,7 @@ describe("LINE webhook with a store's own customer account", () => {
         eq: (col: string, val: unknown) => { call.eqs.push([col, val]); return chain; },
         in: () => chain, order: () => chain, limit: () => chain,
         single: async () => ({ data: table === "reservations" ? reservation : null, error: null }),
-        insert: async () => ({ error: null }),
+        insert: () => ({ select: () => ({ single: async () => ({ data: { id: "ev-1" }, error: null }) }) }),
       };
       return chain;
     });
@@ -100,6 +100,32 @@ describe("LINE webhook with a store's own customer account", () => {
   }
 
   beforeEach(() => vi.stubEnv("LINE_BRANCH_CUSTOMER_BOTS", JSON.stringify([STORE])));
+
+  const paid = (text: string, rt: string) => ({ type: "message", replyToken: rt, source: { type: "user", userId: "U-guest" }, message: { type: "text", text } });
+
+  it("a second payment keyword while one report waits for review notifies nobody again", async () => {
+    db();
+    mocks.countPending.mockResolvedValueOnce(1);
+    await POST(webhook([paid("末五碼 12345", "rt-2")], STORE.secret));
+    expect(mocks.groupSend).not.toHaveBeenCalled();
+    expect(mocks.replyFlex).not.toHaveBeenCalled();
+  });
+
+  it("two reports that arrive at once notify once: only the earliest row speaks", async () => {
+    db();
+    mocks.firstPending.mockResolvedValueOnce("ev-0"); // another request's row is earlier than ours (ev-1)
+    await POST(webhook([paid("已匯款", "rt-3")], STORE.secret));
+    expect(mocks.groupSend).not.toHaveBeenCalled();
+    expect(mocks.replyFlex).not.toHaveBeenCalled();
+  });
+
+  it("still notifies when the earliest-row check fails", async () => {
+    db();
+    mocks.firstPending.mockRejectedValueOnce(new Error("db"));
+    await POST(webhook([paid("已匯款", "rt-4")], STORE.secret));
+    expect(mocks.groupSend).toHaveBeenCalledTimes(1);
+    expect(mocks.replyFlex).toHaveBeenCalledTimes(1);
+  });
 
   it("a payment message to 同德店's account matches only 同德店 bookings and replies from that account", async () => {
     const calls = db();

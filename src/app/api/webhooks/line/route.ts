@@ -12,7 +12,7 @@ import {
   type PaymentEventSource,
 } from "@/lib/payment-events";
 import { buildLineImagePayload } from "@/lib/payment-event-payload";
-import { countPendingPaymentEventsForReservation } from "@/lib/payment-events-admin";
+import { countPendingPaymentEventsForReservation, firstPendingPaymentEventId } from "@/lib/payment-events-admin";
 import { logPayment } from "@/lib/payment-log";
 import { logOps } from "@/lib/ops-log";
 import {
@@ -222,26 +222,19 @@ async function handlePaymentReport(
         booking_code: reservation.booking_code,
         pending_count: pending,
       });
-      if (replyToken) {
-        await replyFlex(
-          replyToken,
-          "付款已收到",
-          buildGuestPaymentPendingFlex({ bookingCode: reservation.booking_code }),
-          account
-        );
-      }
+      // Already told once (staff group and guest). A second keyword or screenshot adds nothing; stay quiet.
       return;
     }
   } catch (dupErr) {
     console.error("[webhook] pending count check failed:", dupErr);
   }
 
-  const { error: eventErr } = await supabaseAdmin().from("payment_events").insert({
+  const { data: created, error: eventErr } = await supabaseAdmin().from("payment_events").insert({
     reservation_id: reservation.id,
     source,
     status: "pending_review",
     raw_payload: rawText,
-  });
+  }).select("id").single();
   if (eventErr) {
     logPayment("payment_event.insert_failed", {
       reservation_id: reservation.id,
@@ -262,6 +255,18 @@ async function handlePaymentReport(
     booking_code: reservation.booking_code,
     source,
   });
+
+  // Two messages at once (a screenshot plus "已匯款") both pass the check above. Only the earliest row notifies.
+  try {
+    const first = await firstPendingPaymentEventId(reservation.id);
+    if (first && created?.id && first !== created.id) {
+      logPayment("payment_event.duplicate_skipped", { reservation_id: reservation.id, booking_code: reservation.booking_code, reason: "not_earliest_pending" });
+      return;
+    }
+  } catch (dupErr) {
+    // Unknown is treated as first: a repeated notice is better than a payment nobody hears about.
+    console.error("[webhook] first pending check failed:", dupErr);
+  }
 
   try {
     const flex = buildPaymentPendingReviewGroupFlex({
