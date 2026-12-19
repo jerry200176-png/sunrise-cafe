@@ -1,5 +1,6 @@
 "use client";
 
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -406,18 +407,20 @@ export default function ExecutiveDashboardPage() {
 
             <section>
               <h2 className="mb-3 text-sm font-semibold text-stone-700">營收 & 付款</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className={`grid gap-3 sm:grid-cols-2 ${WAITLIST_OFFERED ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                 <Metric
                   icon={Wallet}
                   label="訂金率 (30d)"
                   value={pct(data.payment.deposit_rate_pct, 85)}
                   alert={depositLow}
                 />
-                <Metric
-                  icon={TrendingUp}
-                  label="候補轉換 (30d)"
-                  value={pct(data.waitlist.conversion_pct, 30)}
-                />
+                {WAITLIST_OFFERED && (
+                  <Metric
+                    icon={TrendingUp}
+                    label="候補轉換 (30d)"
+                    value={pct(data.waitlist.conversion_pct, 30)}
+                  />
+                )}
                 <Metric
                   icon={Headphones}
                   label="待審核付款"
@@ -500,7 +503,7 @@ export default function ExecutiveDashboardPage() {
 
             <section>
               <h2 className="mb-3 text-sm font-semibold text-stone-700">訂位 & 取消</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className={`grid gap-3 sm:grid-cols-2 ${WAITLIST_OFFERED ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                 <Metric
                   icon={CalendarDays}
                   label="訂位 (30d)"
@@ -531,11 +534,13 @@ export default function ExecutiveDashboardPage() {
                   value={String(data.cancellation.auto_release_proxy_7d)}
                   sub="未付訂金取消 proxy"
                 />
-                <Metric
-                  icon={TrendingUp}
-                  label="候補 (30d)"
-                  value={`${data.waitlist.converted_30d}/${data.waitlist.joined_30d}`}
-                />
+                {WAITLIST_OFFERED && (
+                  <Metric
+                    icon={TrendingUp}
+                    label="候補 (30d)"
+                    value={`${data.waitlist.converted_30d}/${data.waitlist.joined_30d}`}
+                  />
+                )}
               </div>
             </section>
 

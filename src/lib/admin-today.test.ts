@@ -1,11 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createClient } from "@supabase/supabase-js";
 import {
+  loadTodayWaitlist,
   filterPaymentReviewsForBranch,
   isWithinTaipeiDay,
   taipeiDateKey,
   taipeiDayWindow,
 } from "./admin-today";
 import type { PendingPaymentEvent } from "./payment-events-admin";
+
+vi.mock("@supabase/supabase-js", () => ({ createClient: vi.fn() }));
 
 describe("taipeiDayWindow", () => {
   it("bounds are +08:00 midnight and +24h", () => {
@@ -56,5 +60,22 @@ describe("filterPaymentReviewsForBranch", () => {
 describe("taipeiDateKey", () => {
   it("returns YYYY-MM-DD", () => {
     expect(taipeiDateKey(new Date("2026-07-15T02:00:00.000Z"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("loadTodayWaitlist (#685)", () => {
+  it("flag off: never queries waitlist and reports no failed part", async () => {
+    vi.mocked(createClient).mockClear();
+    await expect(loadTodayWaitlist(["r1"], false)).resolves.toEqual({ waitlist: [] });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("flag on: a failing query still becomes a waitlist partial error", async () => {
+    const query = { select: () => query, in: () => query, order: () => query,
+      limit: async () => ({ data: null, error: new Error("column waitlist.line_user_id does not exist") }) };
+    vi.mocked(createClient).mockReturnValue({ from: () => query } as never);
+    const result = await loadTodayWaitlist(["r1"], true);
+    expect(result.waitlist).toEqual([]);
+    expect(result.error?.source).toBe("waitlist");
   });
 });

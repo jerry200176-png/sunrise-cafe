@@ -9,6 +9,7 @@ import {
   type PendingPaymentEvent,
 } from "@/lib/payment-events-admin";
 import { computeDepositDeadline } from "@/lib/deposit-deadline";
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 
 function db() {
   return createClient(
@@ -257,47 +258,9 @@ export async function fetchTodayOpsBundle(
     });
   }
 
-  let waitlist: TodayOpsBundle["waitlist"] = [];
-  try {
-    const { data: waitlistRaw, error } = await db()
-      .from("waitlist")
-      .select(
-        "id,customer_name,phone,start_time,end_time,status,staff_alerted_at,staff_called_at,line_user_id,room_id"
-      )
-      .in("status", ["waiting", "notified"])
-      .order("created_at", { ascending: true })
-      .limit(40);
-    if (error) throw error;
-    waitlist = ((waitlistRaw ?? []) as Array<{
-      id: string;
-      customer_name: string;
-      phone: string;
-      start_time: string;
-      end_time: string;
-      status: string;
-      staff_alerted_at: string | null;
-      staff_called_at: string | null;
-      line_user_id: string | null;
-      room_id: string;
-    }>)
-      .filter((w) => roomIds.length === 0 || roomIds.includes(w.room_id))
-      .map((w) => ({
-        id: w.id,
-        customer_name: w.customer_name,
-        phone: w.phone,
-        start_time: w.start_time,
-        end_time: w.end_time,
-        status: w.status,
-        staff_alerted_at: w.staff_alerted_at,
-        staff_called_at: w.staff_called_at,
-        line_user_id: w.line_user_id,
-      }));
-  } catch (e) {
-    partial_errors.push({
-      source: "waitlist",
-      message: e instanceof Error ? e.message : "waitlist failed",
-    });
-  }
+  const waitlistResult = await loadTodayWaitlist(roomIds);
+  const waitlist = waitlistResult.waitlist;
+  if (waitlistResult.error) partial_errors.push(waitlistResult.error);
 
   const arriving_soon = upcoming.filter(
     (u) => u.hours_until_start >= 0 && u.hours_until_start <= 2
@@ -334,4 +297,56 @@ export async function fetchTodayOpsBundle(
       call_waitlist: { before: 3, after: 1 },
     },
   };
+}
+
+/**
+ * 等位清單。WAITLIST_OFFERED 關閉時完全不查（#685）：正式資料表沒有這裡要的
+ * staff_alerted_at／staff_called_at／line_user_id 欄位，查了只會每次失敗、跳出讀取提示。
+ */
+export async function loadTodayWaitlist(
+  roomIds: string[],
+  offered = WAITLIST_OFFERED
+): Promise<{ waitlist: TodayOpsBundle["waitlist"]; error?: TodayOpsPartialError }> {
+  if (!offered) return { waitlist: [] };
+  try {
+    const { data: waitlistRaw, error } = await db()
+      .from("waitlist")
+      .select(
+        "id,customer_name,phone,start_time,end_time,status,staff_alerted_at,staff_called_at,line_user_id,room_id"
+      )
+      .in("status", ["waiting", "notified"])
+      .order("created_at", { ascending: true })
+      .limit(40);
+    if (error) throw error;
+    const waitlist = ((waitlistRaw ?? []) as Array<{
+      id: string;
+      customer_name: string;
+      phone: string;
+      start_time: string;
+      end_time: string;
+      status: string;
+      staff_alerted_at: string | null;
+      staff_called_at: string | null;
+      line_user_id: string | null;
+      room_id: string;
+    }>)
+      .filter((w) => roomIds.length === 0 || roomIds.includes(w.room_id))
+      .map((w) => ({
+        id: w.id,
+        customer_name: w.customer_name,
+        phone: w.phone,
+        start_time: w.start_time,
+        end_time: w.end_time,
+        status: w.status,
+        staff_alerted_at: w.staff_alerted_at,
+        staff_called_at: w.staff_called_at,
+        line_user_id: w.line_user_id,
+      }));
+    return { waitlist };
+  } catch (e) {
+    return { waitlist: [], error: {
+      source: "waitlist",
+      message: e instanceof Error ? e.message : "waitlist failed",
+    } };
+  }
 }

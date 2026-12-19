@@ -4,12 +4,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import WaitlistPage from "./page";
 
+// 表單本身的測試照舊跑（開關打開）；開關關閉時另外測「目前不開放」畫面（#685）。
+const offer = vi.hoisted(() => ({ WAITLIST_OFFERED: true }));
+vi.mock("@/lib/waitlist-offer", () => offer);
+
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const branches = [{ id: "a", name: "甲店" }, { id: "b", name: "乙店" }];
 const roomA = { id: "a-room", name: "甲包廂", branch_id: "a" };
 const roomB = { id: "b-room", name: "乙包廂", branch_id: "b" };
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); window.history.replaceState({}, "", "/"); });
+afterEach(() => { offer.WAITLIST_OFFERED = true; cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); window.history.replaceState({}, "", "/"); });
 
 function showPage(url: string) {
   window.history.replaceState({}, "", url);
@@ -146,5 +150,18 @@ describe("waitlist room selection", () => {
     fireEvent.click(screen.getByRole("button", { name: "已向店家確認" }));
     expect(sessionStorage.getItem("sunrise.waitlist.pending.v1")).toBeNull();
     expect(posts).toHaveLength(1);
+  });
+});
+
+describe("waitlist closed (#685)", () => {
+  it("old links show a plain notice and a way back to booking, never a form", async () => {
+    offer.WAITLIST_OFFERED = false;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    showPage("/book/waitlist?branchId=a&roomId=a-room&date=2099-01-01");
+    expect(await screen.findByText("目前不開放候補，請重新選擇時段。")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "回到訂位" }).getAttribute("href")).toBe("/book");
+    expect(document.querySelector("form")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
