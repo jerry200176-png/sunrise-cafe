@@ -14,10 +14,10 @@ function Shape({ shape }: { shape: StatusLook["shape"] }) {
   return <span aria-hidden className={base}><Icon className="h-3.5 w-3.5" strokeWidth={2.5} /></span>;
 }
 
-/** 單一狀態：形狀＋文字（不只靠顏色）。 */
-export function StatusMark({ status, depositPaid, className = "" }: { status: ReservationStatus; depositPaid?: boolean; className?: string }) {
+/** 單一狀態：形狀＋文字（不只靠顏色）。label：沿用畫面原本的字（例如訂位列表的「未到店」）。 */
+export function StatusMark({ status, depositPaid, label, className = "" }: { status: ReservationStatus; depositPaid?: boolean; label?: string; className?: string }) {
   const look = reservationStatusLook(status, depositPaid);
-  return <span className={`inline-flex items-center gap-1.5 font-medium ${TONE[look.tone]} ${className}`}><Shape shape={look.shape} />{look.label}</span>;
+  return <span className={`inline-flex items-center gap-1.5 font-medium ${TONE[look.tone]} ${className}`}><Shape shape={look.shape} />{label ?? look.label}</span>;
 }
 
 /** 訂位狀態圖例：一排小標記，順序＝客人從訂位到離開。 */

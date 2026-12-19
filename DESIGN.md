@@ -58,6 +58,7 @@
 | 表面 | `bg-white`（卡片）、`bg-paper`（要收區）、`bg-paper-deep`（小標籤、選中的功能列） | |
 | 文字 | `text-ink`（主）、`text-ink-soft`（次）；`ink-faint` 不可用在字（不到 4.5:1） | |
 | 強調（只有一個） | `caramel-deep`：這組要收金額、結帳鈕（`from-caramel-deep to-caramel-deeper`）、選中的分類；小字用 `caramel-deeper` | 每畫面約 3–5% |
+| 危險（只有一個） | `brick` `#a0442f`（淡磚紅，紙色底 5.8:1）：**只給**刪除、取消、拒絕、改為未付這類破壞性動作和錯誤訊息；用字色或細框，不做大面積色塊，不當裝飾 | |
 | 狀態 | `leaf`＝已送／已到店；`caramel-deeper`＝待確認／已付訂金；`ink-soft`＝已完成／已取消；一律「形狀＋字」 | |
 | 線 | `border-ink/10`、`ring-ink/5`–`ring-ink/15`；`oak` 只當頂列底線 | |
 | 字級 | `text-xs`(12) 徽章、`text-caption`(13) 說明、`text-sm`(14)、`text-body`(15) 內文、`text-base`/`text-lg` 按鈕、`text-xl` 區塊標題、`text-2xl` 明細的數量／小計和沒照片的大字、`text-3xl` 客人名、`text-4xl` 要收金額 | |
@@ -75,7 +76,8 @@
 - **StatusLegend / StatusMark**：空心圈、實心點、勾、叉＋字。
 - **ActionBar**：手機固定在底部；平板在客單下方；只有一顆主按鈕。
 - **SideNav**：平板白底直欄、可收合；手機用頂列「選單」打開 `AdminModal`。
-- 不要：深木框、牛皮紙紋、朱紅、印章、撕線缺口、粗黑字、冷藍。
+- **已套用的正式畫面**（Phase 2）：`RoomCheckoutPanel`、`DepositStatusControl`、`/admin/reservation-orders/[id]`、`ReservationList` 的列表本體（`warm:start`／`warm:end` 之間）；`template.test.ts` 一併檢查。提醒＝`bg-paper-deep`，錯誤＝白底 `brick` 細框＋圖示。訂位列一列只有一顆實心焦糖主按鈕（餐點管理／到店確認），其他是外框次按鈕；編輯／取消／刪除是右側文字小按鈕（取消、刪除用 `brick`）；按鈕不放 emoji。
+- 不要：深木框、牛皮紙紋、朱紅、印章、撕線缺口、粗黑字、冷藍、按鈕裡的 emoji。
 
 ## 5. Spacing & Grid
 

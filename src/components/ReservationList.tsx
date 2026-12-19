@@ -5,7 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import { formatReservationDateKey, reservationDateKey, toTaipei } from "@/lib/datetime";
-import { Calendar, Clock, DoorOpen, Pencil, Users, X, Send, Search } from "lucide-react";
+import { Calendar, Check, Clock, DoorOpen, Pencil, Users, X, Send, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { isDepositRequired, isWeekendDate } from "@/lib/booking-utils";
 import { buildPaymentMessage, type BranchPaymentConfig } from "@/lib/payment-message";
@@ -24,6 +24,7 @@ import {
   type ReservationMessageTemplateKey,
 } from "@/lib/reservation-message";
 import { preorderStatusLabel, reservationStatusLabel } from "@/lib/status-labels";
+import { StatusMark } from "@/components/warm/StatusLegend";
 import type { BatchReservationMessageItem } from "@/lib/reservation-message-batch";
 import { beginReservationMutation, clearReservationMutationUnknown, endReservationMutation, markReservationMutationUnknown, reservationMutationsServerSnapshot, reservationMutationsSnapshot, subscribeReservationMutations } from "@/lib/admin-reservation-mutation-lock";
 
@@ -104,16 +105,6 @@ const STATUS_OPTIONS: { value: ReservationStatus; label: string }[] = [
   { value: "no_show", label: "沒來" },
 ];
 
-const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  confirmed: "bg-green-100 text-green-800",
-  checked_in: "bg-emerald-100 text-emerald-800",
-  cancelled: "bg-gray-100 text-gray-600",
-  completed: "bg-blue-100 text-blue-800",
-  no_show: "bg-rose-100 text-rose-800",
-  paid: "bg-blue-100 text-blue-800",
-};
-
 const normalizeText = (value: string) =>
   value.toLowerCase().replace(/\s+/g, "");
 
@@ -135,6 +126,12 @@ interface ReservationListProps {
   rooms?: Room[];
   focusReservationId?: string | null;
 }
+
+// warm:start — 訂位列按鈕三層（DESIGN.md §4.1）：一顆實心主按鈕、外框次按鈕、右側文字小按鈕；brick 只給破壞性動作
+const ROW_PRIMARY = "inline-flex min-h-11 items-center rounded-full bg-gradient-to-br from-caramel-deep to-caramel-deeper px-4 text-sm font-medium text-white shadow-cta";
+const ROW_SECONDARY = "inline-flex min-h-11 items-center rounded-full px-2.5 text-sm font-medium ring-1 ring-ink/15 hover:ring-caramel/50 disabled:opacity-50";
+const ROW_TERTIARY = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-1.5 text-sm hover:bg-paper-deep disabled:opacity-50";
+// warm:end
 
 export function ReservationList({ branchId, branchName, rooms = [], focusReservationId = null }: ReservationListProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -1714,12 +1711,13 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <ul className="divide-y divide-gray-100">
+      {/* warm:start — #678 列表本體用咖啡廳模板，template.test.ts 會檢查這一段 */}
+      <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5">
+        <ul className="divide-y divide-ink/10">
           {displayList.map((row) => {
             if (row.type === "date") {
               return (
-                <li key={`date-${row.date}`} className="bg-gray-50 px-4 py-2 text-xs text-gray-500">
+                <li key={`date-${row.date}`} className="bg-paper px-5 py-2 text-caption font-medium text-ink-soft">
                   {formatReservationDateKey(row.date)}
                 </li>
               );
@@ -1728,7 +1726,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             const roomName = roomNameMap.get(r.room_id) ?? "—";
             const visitCount = visitCountOf(r);
             return (
-              <li key={r.id} aria-busy={pendingMutations.has(r.id)} className="space-y-2 p-4 hover:bg-gray-50/80">
+              <li key={r.id} aria-busy={pendingMutations.has(r.id)} className="space-y-2 px-4 py-4 hover:bg-paper/60 sm:px-5">
                 {/* Row 1: Name · Phone · Status */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <input
@@ -1737,99 +1735,90 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                     disabled={realtimePending || pendingMutations.has(r.id)}
                     onChange={() => toggleReservationSelection(r.id)}
                     aria-label={`選取 ${r.customer_name} ${r.booking_code ?? ""} ${format(toTaipei(r.start_time), "yyyy/MM/dd")}`}
-                    className="h-5 w-5 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-5 w-5 shrink-0 accent-caramel-deep"
                   />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 break-all">
-                    <span className="text-base font-semibold text-gray-900">{r.customer_name}</span>
-                    <span className="text-sm tabular-nums text-gray-600">{r.phone}</span>
+                    <span className="font-serif text-xl font-medium text-ink">{r.customer_name}</span>
+                    <span className="text-sm tabular-nums text-ink-soft">{r.phone}</span>
                     {visitCount >= REGULAR_CUSTOMER_THRESHOLD && (
                       <span
-                        className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200"
+                        className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-caramel-deeper"
                         title={`此電話累積 ${visitCount} 筆未取消訂位`}
                       >
-                        🌟 熟客 ×{visitCount}
+                        熟客 ×{visitCount}
                       </span>
                     )}
                   </div>
-                  <span
-                    className={`ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[r.status] ?? "bg-gray-100 text-gray-700"
-                      }`}
-                  >
-                    {reservationStatusLabel(r.status)}
-                  </span>
+                  <StatusMark status={r.status} label={reservationStatusLabel(r.status)} className="ml-auto shrink-0 text-sm" />
                   {r.deposit_auto_cancelled && (
-                    <span className="basis-full rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 sm:basis-auto">
+                    <span className="basis-full rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50 sm:basis-auto">
                       未付訂金自動取消
                     </span>
                   )}
                 </div>
-                {pendingMutations.has(r.id) && <p role="status" className="text-sm text-amber-800">此訂位正在處理，請稍候並重新確認資料。若長時間未完成，請先核對，勿重複送出。</p>}
+                {pendingMutations.has(r.id) && <p role="status" className="text-sm text-caramel-deeper">此訂位正在處理，請稍候並重新確認資料。若長時間未完成，請先核對，勿重複送出。</p>}
 
                 {/* Row 2: Room · Code · Guest count · Date · Time · Price */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-soft">
                   <span className="flex items-center gap-1">
-                    <DoorOpen className="h-3.5 w-3.5 text-gray-400" />
+                    <DoorOpen className="h-3.5 w-3.5 text-ink-soft" strokeWidth={1.5} />
                     {roomName}
                   </span>
                   {r.booking_code && (
-                    <span className="text-xs text-gray-500">
+                    <span className="text-caption text-ink-soft">
                       代號：<span className="font-mono">{r.booking_code}</span>
                     </span>
                   )}
                   {r.preorder && (
-                    <div className={`mt-2 rounded-lg px-2.5 py-2 text-xs ${r.preorder.requires_reconfirmation ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
-                      <span className="font-semibold">訂位時先點的餐：{r.preorder.requires_reconfirmation ? "需重新確認" : preorderStatusLabel(r.preorder.status)}</span>
+                    <div className={`mt-2 rounded-xl bg-paper-deep px-3 py-2 text-caption ${r.preorder.requires_reconfirmation ? "text-caramel-deeper ring-1 ring-caramel/50" : "text-ink"}`}>
+                      <span className="font-medium">訂位時先點的餐：{r.preorder.requires_reconfirmation ? "需重新確認" : preorderStatusLabel(r.preorder.status)}</span>
                       {r.preorder.item_summary && <span className="ml-2">{r.preorder.item_summary}</span>}
                       {r.preorder.guest_notes && <span className="block mt-0.5">備註：{r.preorder.guest_notes}</span>}
                     </div>
                   )}
-                  {r.status !== "cancelled" && <Link href={`/admin/reservation-orders/${r.id}`}
-                    className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100">
-                    餐點管理／到店確認
-                  </Link>}
                   {r.guest_count != null && (
                     <span className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-gray-400" />
+                      <Users className="h-3.5 w-3.5 text-ink-soft" strokeWidth={1.5} />
                       {r.guest_count} 人
                     </span>
                   )}
                   <span className="flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                    <Calendar className="h-3.5 w-3.5 text-ink-soft" strokeWidth={1.5} />
                     {format(toTaipei(r.start_time), "yyyy/MM/dd (EEE)", { locale: zhTW })}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-gray-400" />
+                    <Clock className="h-3.5 w-3.5 text-ink-soft" strokeWidth={1.5} />
                     {format(toTaipei(r.start_time), "HH:mm")}–{format(toTaipei(r.end_time), "HH:mm")}
                   </span>
                   {r.total_price != null && (
-                    <span className="font-medium text-gray-800">${Number(r.total_price)}</span>
+                    <span className="font-medium text-ink tabular-nums">${Number(r.total_price)}</span>
                   )}
                   {activeTab === "history" && isDepositRequired(reservationDateKey(r.start_time)) && (
                     r.is_deposit_paid ? (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-800 border border-green-200">
-                        ✅ 已付訂金
+                      <span className="inline-flex items-center gap-1 rounded-full bg-leaf/10 px-2 py-0.5 text-xs font-medium text-leaf ring-1 ring-leaf/30">
+                        <Check className="h-3 w-3" strokeWidth={2.5} />已付訂金
                         {(() => {
                           const detail = [transferInfoLabel(r), paymentNoteLabel(r.deposit_payment_note)].filter(Boolean).join("・");
                           return detail ? `（${detail}）` : "";
                         })()}
                       </span>
                     ) : (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200">
-                        💰 需收訂金
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-caramel-deeper">
+                        需收訂金
                       </span>
                     )
                   )}
                   {activeTab === "history" && (r.pending_payment_reviews ?? 0) > 0 && (
                     <a
                       href="/admin/payments"
-                      className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800 border border-violet-200 hover:bg-violet-200"
+                      className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50 hover:bg-white"
                     >
-                      📋 付款待審核 ×{r.pending_payment_reviews}
+                      付款待審核 ×{r.pending_payment_reviews}
                     </a>
                   )}
                   {r.guest_confirmed_at ? (
                     <span
-                      className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 border border-sky-200"
+                      className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-leaf"
                       title={`確認於 ${format(toTaipei(r.guest_confirmed_at), "MM/dd HH:mm", { locale: zhTW })}`}
                     >
                       已確認出席
@@ -1842,7 +1831,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         const ms = new Date(r.start_time).getTime() - Date.now();
                         return ms >= 0 && ms <= 36 * 60 * 60 * 1000;
                       })()) && (
-                      <span className="rounded-full bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-500 border border-gray-200">
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-medium text-ink-soft">
                         待確認出席
                       </span>
                     )
@@ -1851,7 +1840,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
                 {/* Row 3: Notes (if any) */}
                 {r.notes && (
-                  <p className="text-sm text-gray-500 italic">備註：{r.notes}</p>
+                  <p className="text-sm text-ink-soft">備註：{r.notes}</p>
                 )}
 
                 {/* Structured Deposit Control */}
@@ -1871,7 +1860,8 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
                 {/* Row 4: Actions */}
                 {activeTab !== "history" && r.status === "pending" ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Link href={`/admin/reservation-orders/${r.id}`} className={ROW_PRIMARY}>餐點管理／到店確認</Link>
                     <button
                       type="button"
                       onClick={async () => {
@@ -1883,17 +1873,17 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         if (!confirmed) return;
                         await updateStatus(r.id, "checked_in");
                       }}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      className={`${ROW_SECONDARY} text-leaf`}
                     >
-                      ✅ 已到店
+                      已到店
                     </button>
                     <button
                       type="button"
                       onClick={() => updateStatus(r.id, "confirmed")}
                         disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      className={`${ROW_SECONDARY} text-caramel-deeper ring-caramel/50`}
                     >
-                      ✅ 確認
+                      確認
                     </button>
                     <button
                       type="button"
@@ -1902,17 +1892,17 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         if (!ok) return;
                         await updateStatus(r.id, "cancelled");
                       }}
-                      className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      className={`${ROW_TERTIARY} order-last ml-auto text-brick`}
                     >
-                      ❌ 拒絕
+                      拒絕
                     </button>
                     <button
                       type="button"
                       onClick={() => openMessageWorkbench(r)}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                      className={`${ROW_SECONDARY} text-ink`}
                     >
-                      📝 訊息工作台
+                      訊息工作台
                     </button>
                     {isDepositRequired(reservationDateKey(r.start_time)) && r.total_price != null && !r.is_deposit_paid && (
                       <button
@@ -1940,41 +1930,42 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                             else { setQuickCopy({ id: r.id, text }); showToast("複製失敗，請手動選取通知內容。", "error"); }
                           } finally { endCopy(); }
                         }}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        📋 複製繳費通知
+                        複製繳費通知
                       </button>
                     )}
-                    {quickCopy?.id === r.id && <textarea aria-label="可手動選取的繳費通知" readOnly rows={5} value={quickCopy.text} className="w-full rounded border border-gray-300 p-2 text-sm" />}
+                    {quickCopy?.id === r.id && <textarea aria-label="可手動選取的繳費通知" readOnly rows={5} value={quickCopy.text} className="w-full rounded-xl bg-white p-3 text-sm ring-1 ring-ink/15" />}
                     {isDepositRequired(reservationDateKey(r.start_time)) && r.total_price != null && (
                       <button
                         type="button"
                         disabled={realtimePending || pendingMutations.has(r.id)}
                         onClick={() => void sendPaymentRequest(r.id)}
-                        className="rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100 disabled:opacity-50"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        {pendingMutations.has(r.id) ? "處理中…" : "💬 重送 LINE 繳費"}
+                        {pendingMutations.has(r.id) ? "處理中…" : "重送 LINE 繳費"}
                       </button>
                     )}
                   </div>
                 ) : activeTab !== "history" ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {r.status !== "cancelled" && <Link href={`/admin/reservation-orders/${r.id}`} className={ROW_PRIMARY}>餐點管理／到店確認</Link>}
                     <button
                       type="button"
                       onClick={() => openMessageWorkbench(r)}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                      className={`${ROW_SECONDARY} text-ink`}
                     >
-                      📝 訊息工作台
+                      訊息工作台
                     </button>
                     {r.status !== "checked_in" && r.status !== "completed" && (
                       <button
                         type="button"
                         onClick={() => updateStatus(r.id, "checked_in")}
                         disabled={realtimePending || pendingMutations.has(r.id)}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                        className={`${ROW_SECONDARY} text-leaf`}
                       >
-                        ✅ 已到店
+                        已到店
                       </button>
                     )}
                     {(r.status === "pending" || r.status === "confirmed") && new Date(r.start_time).getTime() <= Date.now() && (
@@ -1982,9 +1973,9 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         type="button"
                         onClick={() => updateStatus(r.id, "no_show")}
                         disabled={realtimePending || pendingMutations.has(r.id)}
-                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        🚫 沒來
+                        沒來
                       </button>
                     )}
                     {r.status !== "completed" && r.status !== "no_show" && (
@@ -1992,9 +1983,9 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         type="button"
                         onClick={() => updateStatus(r.id, "completed")}
                         disabled={realtimePending || pendingMutations.has(r.id)}
-                        className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        💵 已完成
+                        已完成
                       </button>
                     )}
                     {isDepositRequired(reservationDateKey(r.start_time)) && r.total_price != null && !r.is_deposit_paid && (
@@ -2002,11 +1993,12 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         type="button"
                         disabled={realtimePending || pendingMutations.has(r.id)}
                         onClick={() => void sendPaymentRequest(r.id)}
-                        className="rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100 disabled:opacity-50"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        {pendingMutations.has(r.id) ? "處理中…" : "💬 重送 LINE 繳費"}
+                        {pendingMutations.has(r.id) ? "處理中…" : "重送 LINE 繳費"}
                       </button>
                     )}
+                    <span className="ml-auto flex items-center">
                     {r.status !== "cancelled" && (
                       <button
                         type="button"
@@ -2015,16 +2007,16 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                           if (!ok) return;
                           await updateStatus(r.id, "cancelled");
                         }}
-                        className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                        className={`${ROW_TERTIARY} text-brick`}
                       >
-                        ❌ 取消
+                        取消
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => openEdit(r)}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
+                      className={`${ROW_TERTIARY} text-ink-soft`}
                       aria-label="編輯訂位"
                     >
                       <Pencil className="h-4 w-4" />
@@ -2040,32 +2032,35 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         await deleteReservation(r.id);
                       }}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+                      className={`${ROW_TERTIARY} text-brick`}
                     >
-                      🗑️ 刪除
+                      刪除
                     </button>
+                    </span>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(r)}
-                      disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
-                      aria-label="檢視/編輯訂位"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {r.status !== "cancelled" && <Link href={`/admin/reservation-orders/${r.id}`} className={ROW_PRIMARY}>餐點管理／到店確認</Link>}
                     {(r.status === "cancelled" || r.status === "no_show") && (
                       <button
                         type="button"
                         onClick={() => restoreReservation(r.id)}
                         disabled={realtimePending || restoringId !== null || pendingMutations.has(r.id)}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                        className={`${ROW_SECONDARY} text-ink`}
                       >
-                        {restoringId === r.id ? "還原中…" : "↩️ 一鍵還原"}
+                        {restoringId === r.id ? "還原中…" : "一鍵還原"}
                       </button>
                     )}
+                    <span className="ml-auto flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(r)}
+                      disabled={realtimePending || pendingMutations.has(r.id)}
+                      className={`${ROW_TERTIARY} text-ink-soft`}
+                      aria-label="檢視/編輯訂位"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={async () => {
@@ -2077,10 +2072,11 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                         await deleteReservation(r.id);
                       }}
                       disabled={realtimePending || pendingMutations.has(r.id)}
-                      className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+                      className={`${ROW_TERTIARY} text-brick`}
                     >
-                      🗑️ 刪除
+                      刪除
                     </button>
+                    </span>
                   </div>
                 )}
               </li>
@@ -2088,6 +2084,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
           })}
         </ul>
       </div>
+      {/* warm:end */}
 
       {activeTab === "history" && historyCursor && !historyBusy && (
         <div className="mt-3 flex justify-center px-4">

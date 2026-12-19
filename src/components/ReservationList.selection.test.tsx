@@ -654,21 +654,21 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     render(<ReservationList branchId="b1" rooms={[]} />);
     await screen.findByRole("checkbox", { name: /選取 甲 A01/ });
-    await user.click(screen.getByRole("button", { name: /✅ 確認/ }));
+    await user.click(screen.getByRole("button", { name: /^確認$/ }));
     expect(await screen.findByText(/以下訂位的操作結果尚未確認/)).toBeTruthy();
-    const pending = screen.getByRole("button", { name: /✅ 確認/ }) as HTMLButtonElement;
+    const pending = screen.getByRole("button", { name: /^確認$/ }) as HTMLButtonElement;
     expect(pending.disabled).toBe(true);
     await user.click(screen.getByRole("button", { name: "核對後解除待確認" }));
     let dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "取消" }));
-    expect((screen.getByRole("button", { name: /✅ 確認/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /^確認$/ }) as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getByRole("button", { name: "核對後解除待確認" }));
     dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("原請求仍可能稍後完成");
     const buttons = within(dialog).getAllByRole("button");
     await user.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(screen.queryByText(/以下訂位的操作結果尚未確認/)).toBeNull());
-    expect((await screen.findByRole("button", { name: /✅ 確認/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((await screen.findByRole("button", { name: /^確認$/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(writes).toBe(1);
   });
 
@@ -745,7 +745,7 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     render(<ReservationList branchId="b1" rooms={[]} />);
     await screen.findByRole("checkbox", { name: /選取 甲 A01/ });
-    await user.click(screen.getByRole("button", { name: /✅ 確認/ }));
+    await user.click(screen.getByRole("button", { name: /^確認$/ }));
     expect(await screen.findByText("無法載入訂位，請重試")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /選取 甲 A01/ })).toBeNull();
     act(() => { realtime.handlers.at(-1)?.(); });
@@ -779,9 +779,9 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     render(<ReservationList branchId="b1" rooms={[]} />);
     const firstRow = (await screen.findByRole("checkbox", { name: /選取 甲 A01/ })).closest("li")!;
-    await user.click(within(firstRow).getByRole("button", { name: /✅ 確認/ }));
+    await user.click(within(firstRow).getByRole("button", { name: /^確認$/ }));
     const secondRow = screen.getByRole("checkbox", { name: /選取 乙 B02/ }).closest("li")!;
-    await user.click(within(secondRow).getByRole("button", { name: /✅ 確認/ }));
+    await user.click(within(secondRow).getByRole("button", { name: /^確認$/ }));
     await act(async () => { firstMutation.resolve(Response.json({ error: "first failed" }, { status: 500 })); await firstMutation.promise; });
     await waitFor(() => expect(activeReads).toBe(2));
     await act(async () => { secondMutation.resolve(Response.json({ ok: true })); await secondMutation.promise; });
@@ -812,9 +812,9 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     render(<ReservationList branchId="b1" rooms={[]} />);
     const firstRow = (await screen.findByRole("checkbox", { name: /選取 甲 A01/ })).closest("li")!;
-    await user.click(within(firstRow).getByRole("button", { name: /✅ 確認/ }));
+    await user.click(within(firstRow).getByRole("button", { name: /^確認$/ }));
     const secondRow = screen.getByRole("checkbox", { name: /選取 乙 B02/ }).closest("li")!;
-    await user.click(within(secondRow).getByRole("button", { name: /✅ 確認/ }));
+    await user.click(within(secondRow).getByRole("button", { name: /^確認$/ }));
     await waitFor(() => expect(secondSaved).toBe(true));
     await user.click(screen.getByRole("button", { name: "即將到來" }));
     await screen.findByRole("checkbox", { name: /選取 乙 B02/ });
@@ -923,7 +923,7 @@ describe("branch-scoped reservation requests", () => {
     render(<ReservationList branchId="b1" rooms={[]} />);
     await user.click(await screen.findByRole("checkbox", { name: /選取 甲 A01/ }));
     await user.click(screen.getByRole("button", { name: "批次複製訂金訊息" }));
-    await user.click(screen.getByRole("button", { name: /✅ 確認/ }));
+    await user.click(screen.getByRole("button", { name: /^確認$/ }));
     await act(async () => { preview.resolve(Response.json({ batch_id: "old", items: [], combined_text: "stale" })); await preview.promise; });
     expect(screen.queryByRole("heading", { name: "批次複製訂金訊息" })).toBeNull();
     expect(screen.queryByText("stale")).toBeNull();
@@ -1017,7 +1017,7 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     let view = render(<ReservationList branchId="b1" rooms={[]} />);
     await screen.findByRole("checkbox", { name: /選取 甲 A01/ });
-    await user.click(screen.getByRole("button", { name: /✅ 確認/ }));
+    await user.click(screen.getByRole("button", { name: /^確認$/ }));
     view.unmount();
     view = render(<ReservationList branchId="b2" rooms={[]} />);
     await screen.findByRole("checkbox", { name: /選取 乙 B02/ });
@@ -1079,7 +1079,7 @@ describe("branch-scoped reservation requests", () => {
     const user = userEvent.setup();
     const view = render(<ReservationList branchId="b1" rooms={[]} />);
     await screen.findByRole("checkbox", { name: /選取 甲 A01/ });
-    await user.click(screen.getByRole("button", { name: /✅ 確認/ }));
+    await user.click(screen.getByRole("button", { name: /^確認$/ }));
     await waitFor(() => expect(writes).toBe(1));
     view.rerender(<ReservationList branchId="b2" rooms={[]} />);
     expect(await screen.findByRole("checkbox", { name: /選取 乙 B02/ })).toBeTruthy();
