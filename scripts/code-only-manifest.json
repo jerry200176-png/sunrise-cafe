@@ -2,17 +2,16 @@
   "baseline": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
   "review_base": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
   "approved_files": {
-    "CHANGELOG.md": "8aa802407aea1864968a73738d7d6ea113e33435",
-    "DESIGN.md": "ef769449a6cfd5290722fde8dbeed48247095a96",
-    "e2e/floor-checkout.spec.ts": "2aa57b36a5f8cfc618f8dd204062f80a1fe068ee",
-    "src/app/admin/reservation-orders/[id]/page.tsx": "28ed24c813e32edc81dc2fd66146dbd3835a5c44",
-    "src/components/ReservationList.tsx": "2dc566fe305553697711ee49e1c8b03e71ccbd3f",
-    "src/components/admin/DepositStatusControl.tsx": "1e6fc8d09e3f96204e9ae9561ade7fa299124f85",
-    "src/components/admin/RoomCheckoutPanel.test.tsx": "1450ffb78db14c6da484d51e7c590190b02e8b24",
-    "src/components/admin/RoomCheckoutPanel.tsx": "45f4d265105163651b5f012f0650c52181f7485f",
-    "src/components/warm/CategoryRail.tsx": "7253084f24bbe186fb1c433be06f157ffcbfca8e",
-    "src/components/warm/StatusLegend.tsx": "7de7ace529a5e1847be0e5ad016739c01fa20a22",
-    "src/components/warm/template.test.ts": "c2bdf0c9e5c6ee70d027f4e842657e0bac5555ee",
-    "src/lib/warm-ui.ts": "3309c1bee5c980a0070c9c28d64c2500d8e09804"
+    "CHANGELOG.md": "5abe634cb8f0b6de467413503e941b8c85f2546b",
+    "e2e/admin-today.spec.ts": "52c25e070093f248997d98f2e2c38f59930c657b",
+    "e2e/room-preview.spec.ts": "24794e598241011e43958bbf0050ff3f5bf0a3c5",
+    "src/app/admin/page.tsx": "9bc39445cf72ea9cef0b637056e862db220f7684",
+    "src/app/admin/today/page.tsx": "f75974b7401e15d5dfd8dd375c33c5576b74ef6d",
+    "src/app/book/page.tsx": "9eb605d8986f80168b06b6df337f3530fb2d46f7",
+    "src/components/admin/AdminShell.test.tsx": "98f969ea4a711bcd8c38e0a6de7dfd976d8a6c69",
+    "src/components/admin/AdminShell.tsx": "78dd6422a4141ea6ace051076e60d0d425820ac4",
+    "src/lib/line-booking-menu.test.ts": "7e28fcd3c9b768e30012701435b5d463cc64ac75",
+    "src/lib/line-booking-menu.ts": "7d638a0699db6727489cdfdfaf5d928d5e5ac068",
+    "src/lib/waitlist-offer.ts": "e1eba3b96fc27789e6a6d67d7f0ea87705782789"
   }
 }
