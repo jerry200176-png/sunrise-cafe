@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { friendlyMessage } from "@/lib/friendly-error";
 import { waitlistStatusLabel } from "@/lib/status-labels";
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { useAdminBranches } from "@/lib/use-admin-branches";
 import { fetchWithTimeout, readJsonWithTimeout } from "@/lib/fetch-with-timeout";
@@ -263,12 +264,12 @@ export default function AdminTodayPage() {
           >
             付款審核 {s ? `(${s.pending_payment_reviews})` : ""}
           </Link>
-          <Link
+          {WAITLIST_OFFERED && <Link
             href="/admin/waitlist"
             className="rounded-full bg-stone-800 px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-stone-700"
           >
             等位 {s ? `(${s.waitlist_open})` : ""}
-          </Link>
+          </Link>}
           <Link
             href="/admin#reservations"
             className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium transition-[border-color,background-color] duration-200 hover:border-amber-300"
@@ -356,7 +357,7 @@ export default function AdminTodayPage() {
           </ul>
         </section>
 
-        <section aria-label="等位" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
+        {WAITLIST_OFFERED && <section aria-label="等位" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
           <h2 className="mb-2 text-sm font-semibold text-stone-800">等位待處理</h2>
           {data && !data.waitlist?.length && !loading && (
             <p className="text-sm text-stone-500">目前沒有等位</p>
@@ -377,7 +378,7 @@ export default function AdminTodayPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </section>}
         </div>
     </AdminShell>
   );

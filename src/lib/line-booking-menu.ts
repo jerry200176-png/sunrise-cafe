@@ -4,6 +4,7 @@
  * 姓名／電話／人數不在聊天室收，交給 /book（個資不留在聊天紀錄）。
  * @see docs/LINE.md
  */
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 import { flexBubble, LINE_BOOK_URL, LINE_BRAND } from "@/lib/line-flex";
 import { BOOKING_ORIGIN } from "@/lib/public-site";
 import {
@@ -135,7 +136,7 @@ export function dayFullMessage(
   const waitlist = `${LINE_BOOK_URL}/waitlist?${encode({ branchId: room.branch_id, roomId: room.id, date })}`;
   return text(
     closed ? `${formatReservationDateKey(date)} 公休，請換一天。` : `${room.name} ${formatReservationDateKey(date)} 已經沒有可訂的時段了。`,
-    [quick(datePicker("換一天", room.id, dates)), ...(closed ? [] : [quick({ type: "uri", label: "排候補", uri: waitlist })])]
+    [quick(datePicker("換一天", room.id, dates)), ...(closed || !WAITLIST_OFFERED ? [] : [quick({ type: "uri", label: "排候補", uri: waitlist })])]
   );
 }
 

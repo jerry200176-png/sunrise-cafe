@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -33,9 +34,9 @@ const NAV = [
   { href: "/admin/floor", label: "包廂", icon: Box },
   { href: "/admin", label: "訂位", icon: CalendarCheck, exact: true },
   { href: "/admin/payments", label: "付款", icon: DollarSign },
-  { href: "/admin/waitlist", label: "等位", icon: ClipboardList },
+  ...(WAITLIST_OFFERED ? [{ href: "/admin/waitlist", label: "等位", icon: ClipboardList }] : []),
   { href: "/admin/dashboard", label: "儀表板", icon: LayoutDashboard },
-] as const;
+];
 
 const MAX_W = {
   lg: "max-w-lg",
