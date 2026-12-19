@@ -2,21 +2,21 @@
   "baseline": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
   "review_base": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
   "approved_files": {
-    "DESIGN.md": "ec5debd75f1d05f265bf2d45d8713dfcaffbe2e8",
-    "src/app/admin/prototype/678/Example.tsx": "74e65de1454bcdc3b3c3eac4ce8b4c05322f8e67",
+    "DESIGN.md": "a54dd3e48cabd8a3fccbe860299b7d1837caf748",
+    "src/app/admin/prototype/678/Example.tsx": "ca1ef73f7b5d516a6183c1788e0a8bcfd1d3a518",
     "src/app/admin/prototype/678/page.tsx": "ad1f7deca4d4cf6efb45422379847c358a642372",
     "src/app/admin/prototype/678/sample-data.ts": "39724a7411d98a52f54133b0ce36843193578e3b",
-    "src/app/globals.css": "bf075dd2dc463ac2c2295122432d954f2413c0d8",
-    "src/components/warm/ActionBar.tsx": "80dccfd0891813dfcc1008d404b52d445e03bb4f",
-    "src/components/warm/CategoryRail.tsx": "95203ea3dd20bafc63b5ca2cb4265f29a1a21cf6",
-    "src/components/warm/DetailDrawer.tsx": "629b5d8dd1c008026f17626f2918cc67922ac818",
-    "src/components/warm/ItemCardGrid.tsx": "4ad2c7b4cf815406586558fc33c05dcda22fb5d3",
-    "src/components/warm/SideNav.tsx": "8a2e934498b8d7f687c51ea207dced2465ef3252",
-    "src/components/warm/StatusLegend.tsx": "25adcab973dc3cbe6389907fbb3286ac76645538",
-    "src/components/warm/TicketPanel.tsx": "ceb0562bd66f351ec37f551a99cd6ee1d677459f",
+    "src/app/globals.css": "b99738afdfb781fa8f9aa401b586a43f60b7bc0a",
+    "src/components/warm/ActionBar.tsx": "e8687e9b6d12e8ba20da480d739f601c261940cb",
+    "src/components/warm/CategoryRail.tsx": "756e29d43c3d6bb22a6c4eefba3ef5de4cbf776e",
+    "src/components/warm/DetailDrawer.tsx": "94f2599a659d21f9b4dd4986aa35c474555648d7",
+    "src/components/warm/ItemCardGrid.tsx": "14c2c3109debf689dd9c03b213b15fa114ff0417",
+    "src/components/warm/SideNav.tsx": "be1852aaad5067a9fce3494e5d7737f42fbfb40c",
+    "src/components/warm/StatusLegend.tsx": "4fce6d0d5ba96a23fab63d48b007ef62654dd221",
+    "src/components/warm/TicketPanel.tsx": "e06c6cefbec79ddfb861bcf8e46d3ea86a2a48c8",
     "src/components/warm/warm.test.tsx": "97d9defd7b60466151a5600231aee90ac550ae68",
     "src/lib/warm-ui.test.ts": "779b17d59ef484ec3033b5619f1bc83aae16b23f",
     "src/lib/warm-ui.ts": "2a4ce6aee1af5fc2c721cac6ce470c6a4df3fd2d",
-    "tailwind.config.ts": "c2e21d2833fd43f61bb73d672041bf1389df5216"
+    "tailwind.config.ts": "caff1c84de462077b3f81d0479b9338c252f2bd0"
   }
 }
