@@ -43,6 +43,7 @@ describe("AdminShell", () => {
       { path: "/admin/today", active: "今日" },
       { path: "/admin/payments", active: "付款" },
       { path: "/admin", active: "訂位" },
+      { path: "/admin/waitlist", active: "等位" },
       { path: "/admin/dashboard", active: "儀表板" },
     ];
     for (const { path, active } of cases) {
@@ -53,7 +54,6 @@ describe("AdminShell", () => {
         </AdminShell>
       );
       const nav = screen.getByRole("navigation", { name: "後台導覽" });
-      expect(nav.textContent).not.toContain("等位"); // #685 先藏起來
       const currents = nav.querySelectorAll('[aria-current="page"]');
       expect(currents.length).toBe(1);
       expect(currents[0].textContent).toContain(active);
