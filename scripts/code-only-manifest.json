@@ -4,11 +4,11 @@
   "approved_files": {
     "CHANGELOG.md": "a3f00b4d784bd064824b3fa0147370ce39a37bdb",
     "e2e/admin-today.spec.ts": "05d4b9fec8b6f0dcd97837d85317fd7a9f6fdb84",
-    "e2e/room-preview.spec.ts": "24794e598241011e43958bbf0050ff3f5bf0a3c5",
+    "e2e/room-preview.spec.ts": "4ed760552db6bb0bd8f26d5d38bc950059a89463",
     "src/app/admin/page.tsx": "9bc39445cf72ea9cef0b637056e862db220f7684",
     "src/app/admin/system/page.tsx": "18d02afc28f556ab4ab0c20ecb84b78c504da24c",
     "src/app/admin/today/page.tsx": "f75974b7401e15d5dfd8dd375c33c5576b74ef6d",
-    "src/app/book/page.tsx": "9eb605d8986f80168b06b6df337f3530fb2d46f7",
+    "src/app/book/page.tsx": "878ca098e4df9a98e6fc5685b50e948bb59cf37c",
     "src/app/book/waitlist/page.test.tsx": "6f95b9ae73226c184b3c762ce9ae9331bd5a2904",
     "src/app/book/waitlist/page.tsx": "d2b0a7563bb17187c909fcb0ccbca7131361c406",
     "src/components/admin/AdminShell.test.tsx": "49e393de4024882305dadd25a8956563b4091b2c",

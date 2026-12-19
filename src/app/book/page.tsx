@@ -1137,11 +1137,6 @@ export default function BookPage() {
                           <p className="mt-1.5 text-sm text-rose-600">{t(freeCount > 0 ? "book.room.noMinimum" : "book.room.full")}</p>
                           {WAITLIST_OFFERED && <p className="mt-1 text-xs text-gray-500">{t("book.waitlistHint")}</p>}
                           {partyMismatch && <p className="mt-2 text-sm text-rose-700">{t("book.room.partyMismatch", { range: capacityRange })}</p>}
-                          {!WAITLIST_OFFERED && (
-                          <button type="button" onClick={() => setStep("date")} className="mt-2 min-h-11 text-sm text-amber-700">
-                            {t("book.room.reselectDate")}
-                          </button>
-                          )}
                           {WAITLIST_OFFERED && !partyMismatch && !invalidGuestCount && (
                           <Link
                             href={buildWaitlistHref(r.roomId)}
