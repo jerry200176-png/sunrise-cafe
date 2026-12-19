@@ -1,6 +1,6 @@
 {
-  "baseline": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
-  "review_base": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
+  "baseline": "40f63f0fc7b2ace74badb118f9be5b0eeb280b1d",
+  "review_base": "40f63f0fc7b2ace74badb118f9be5b0eeb280b1d",
   "approved_files": {
     "DESIGN.md": "1285d0313a990b20b130b160b1ffbb42f2ea2add",
     "src/app/admin/prototype/678/Example.tsx": "a396c0614f2abf37075a69342912d0cb4766487c",
