@@ -49,6 +49,8 @@ export function reservationStatusLook(status: ReservationStatus, depositPaid = f
     case "completed": return { label: "已完成", shape: "check", tone: "done" };
     case "cancelled": return { label: "已取消", shape: "cross", tone: "off" };
     case "no_show": return { label: "沒來", shape: "cross", tone: "off" };
+    // 舊資料的 paid 等：當成已結束，字由呼叫端給（StatusMark 的 label）
+    default: return { label: "已完成", shape: "check", tone: "done" };
   }
 }
 

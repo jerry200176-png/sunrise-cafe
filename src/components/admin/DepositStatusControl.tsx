@@ -93,29 +93,27 @@ export function DepositStatusControl({
 
   return (
     <div
-      className={`flex flex-col gap-1.5 rounded-xl border p-2 text-xs transition-colors ${
-        isPaid
-          ? "border-emerald-200 bg-emerald-50/50"
-          : "border-amber-200 bg-amber-50/40"
+      className={`flex flex-col gap-2 rounded-2xl bg-paper p-3 text-xs ring-1 transition-colors ${
+        isPaid ? "ring-ink/10" : "ring-caramel/40"
       } ${variant === "mobile" ? "w-full" : ""}`}
     >
       {/* Status Header */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {isPaid ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 border border-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-leaf">
               <Check className="h-3.5 w-3.5" />
               已付訂金
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 border border-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50">
               💰 需收訂金
             </span>
           )}
 
           {transferInfo && (
             <span
-              className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 font-medium text-stone-700 border border-stone-200"
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-medium text-ink ring-1 ring-ink/10"
               title="匯款資料"
             >
               🏦 {transferInfo}
@@ -124,7 +122,7 @@ export function DepositStatusControl({
 
           {note && (
             <span
-              className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 font-medium text-stone-700 border border-stone-200"
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-medium text-ink ring-1 ring-ink/10"
               title="付款備註"
             >
               📝 {note}
@@ -134,7 +132,7 @@ export function DepositStatusControl({
           {hasPendingReviews && (
             <a
               href="/admin/payments"
-              className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-2 py-0.5 font-medium text-violet-800 border border-violet-200 hover:bg-violet-200"
+              className="inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50 hover:bg-white"
             >
               <AlertCircle className="h-3 w-3" />
               付款待審核 ×{r.pending_payment_reviews}
@@ -143,24 +141,24 @@ export function DepositStatusControl({
         </div>
 
         {/* Side Effect Disclosure Badge */}
-        <div className="text-[11px] text-stone-500">
+        <div className="text-xs text-ink-soft">
           {isPaid ? (
             notifiedAt ? (
               <span
-                className="inline-flex items-center gap-1 text-emerald-700"
+                className="inline-flex items-center gap-1 text-leaf"
                 title={`LINE 平台已於 ${format(notifiedAt, "yyyy/MM/dd HH:mm", { locale: zhTW })} 接受通知`}
               >
                 <MessageSquare className="h-3 w-3" />
                 LINE 平台已接受（不重複）
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-stone-500">
-                <MessageSquare className="h-3 w-3 text-stone-400" />
+              <span className="inline-flex items-center gap-1 text-ink-soft">
+                <MessageSquare className="h-3 w-3" />
                 未推播通知
               </span>
             )
           ) : (
-            <span className="inline-flex items-center gap-1 text-amber-700" title="核准後將自動觸發 LINE 群組與客人通知">
+            <span className="inline-flex items-center gap-1 text-caramel-deeper" title="核准後將自動觸發 LINE 群組與客人通知">
               ⚡ 核准自動發 LINE 通知
             </span>
           )}
@@ -168,14 +166,14 @@ export function DepositStatusControl({
       </div>
 
       {/* Structured Action Controls */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+      <div className="flex flex-wrap items-center gap-2">
         {!isPaid ? (
           <>
             <button
               type="button"
               disabled={loading || disabled}
               onClick={openDialog}
-              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-br from-caramel-deep to-caramel-deeper px-5 text-sm font-medium text-white shadow-cta disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               核准訂金
@@ -187,9 +185,9 @@ export function DepositStatusControl({
               type="button"
               disabled={loading || disabled}
               onClick={openDialog}
-              className="inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium ring-1 ring-ink/15 hover:ring-caramel/50 disabled:opacity-50 text-ink"
             >
-              <Edit2 className="h-3 w-3 text-stone-500" />
+              <Edit2 className="h-3.5 w-3.5 text-ink-soft" />
               {transferInfo || note ? "修改付款資料" : "補填付款資料"}
             </button>
 
@@ -198,9 +196,9 @@ export function DepositStatusControl({
               type="button"
               disabled={loading || disabled}
               onClick={handleMarkUnpaid}
-              className="inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium ring-1 ring-ink/15 hover:ring-caramel/50 disabled:opacity-50 text-caramel-deeper"
             >
-              <RotateCcw className="h-3 w-3 text-red-500" />
+              <RotateCcw className="h-3.5 w-3.5" />
               改為未付
             </button>
           </>

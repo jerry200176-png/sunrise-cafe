@@ -26,7 +26,8 @@ const ARBITRARY_SPACING = /^(p[xytblr]?|m[xytblr]?|gap(-[xy])?|space-[xy])-\[/;
 
 export function templateViolations(source: string): string[] {
   const hits: string[] = [];
-  if (/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(/.test(source)) hits.push("raw colour (hex / rgb / hsl)");
+  // 純數字的 #444 是 issue 編號；放在引號／括號裡、或帶 a–f 字母的才算顏色
+  if (/#(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{3,8}\b|["'`[(]#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(/.test(source)) hits.push("raw colour (hex / rgb / hsl)");
   if (/\bstyle\s*=/.test(source)) hits.push("inline style= (use template classes)");
   for (const raw of source.split(/[\s"'`{}()?,;<>=+|&]+/)) {
     const token = raw.split(":").pop()!.replace(/^[!-]+/, "");
@@ -59,11 +60,25 @@ function walk(dir: string): string[] {
 
 const files = walk(__dirname);
 
+// Phase 2：已換成模板的正式畫面也要守住。檔案裡有 warm:start／warm:end 的，只檢查那幾段（其餘還沒換）。
+const SCREENS = ["../admin/RoomCheckoutPanel.tsx", "../admin/DepositStatusControl.tsx", "../ReservationList.tsx",
+  "../../app/admin/reservation-orders/[id]/page.tsx"].map((file) => join(__dirname, file));
+export function templatedPart(source: string): string {
+  const parts = source.match(/warm:start[\s\S]*?warm:end/g);
+  return parts ? parts.join("\n") : source;
+}
+
 describe("warm components stick to the template tokens", () => {
   it("finds every component file, including subfolders", () => expect(files.length).toBeGreaterThanOrEqual(7));
   for (const file of files) {
     it(relative(__dirname, file), () => expect(templateViolations(readFileSync(file, "utf8"))).toEqual([]));
   }
+  for (const file of SCREENS) {
+    it(`screen ${relative(join(__dirname, "../.."), file)}`, () => expect(templateViolations(templatedPart(readFileSync(file, "utf8")))).toEqual([]));
+  }
+  it("checks only the marked part of a half-converted screen", () => {
+    expect(templatedPart("bg-red-500 {/* warm:start */} bg-paper {/* warm:end */} bg-red-500")).toBe("warm:start */} bg-paper {/* warm:end");
+  });
   it("catches each kind of violation", () => {
     expect(templateViolations(`<b className="bg-red-500" />`)).toEqual(["bg-red-500: colour is not a template token"]);
     expect(templateViolations(`<b className="text-stone-400" />`)).toEqual(["text-stone-400: colour is not a template token"]);
@@ -71,6 +86,9 @@ describe("warm components stick to the template tokens", () => {
     expect(templateViolations(`<b className="lg:text-5xl rounded-lg shadow" />`)).toEqual([
       "text-5xl: font size not in §4.1", "rounded-lg: radius not in §4.1", "shadow: shadow not in §4.1"]);
     expect(templateViolations(`// #c8321f\n<b className="text-[13px] font-bold" />`)).toHaveLength(3);
+    expect(templateViolations(`<b className="bg-[#444]" />`)).toContain("raw colour (hex / rgb / hsl)");
+    expect(templateViolations(`const c = "#444";`)).toEqual(["raw colour (hex / rgb / hsl)"]);
+    expect(templateViolations(`{/* 餐費 0 元（#447 P2-2） */}`)).toEqual([]);
     expect(templateViolations(`<b className="border-t border-ink/10 ring-1 ring-ink/5 text-left bg-white/95 hover:to-caramel-press text-caption" />`)).toEqual([]);
   });
 });

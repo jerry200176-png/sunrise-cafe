@@ -1,22 +1,18 @@
 {
-  "baseline": "40f63f0fc7b2ace74badb118f9be5b0eeb280b1d",
-  "review_base": "40f63f0fc7b2ace74badb118f9be5b0eeb280b1d",
+  "baseline": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
+  "review_base": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
   "approved_files": {
-    "DESIGN.md": "6de944cdac8a80d186fba82125e98620ecf05c7b",
-    "src/app/admin/prototype/678/Example.tsx": "c41062fe0bf9dd3d0bd1a2891ce75669d5b58bb6",
-    "src/app/admin/prototype/678/page.tsx": "ad1f7deca4d4cf6efb45422379847c358a642372",
-    "src/app/admin/prototype/678/sample-data.ts": "1b5c9284fd2d869181d344d83346698c59adebaf",
-    "src/components/warm/ActionBar.tsx": "a85dad7d748a971db9a01c43ddc2454f7ec61486",
-    "src/components/warm/CategoryRail.tsx": "f58fe5c8800df8ac302b630c6e90685b5dd2ab6e",
-    "src/components/warm/DetailDrawer.tsx": "df0e25bb2cead798061bd11adb915a35d5d33da9",
-    "src/components/warm/ItemCardGrid.tsx": "585f8b28d54f62b894b9c5edfabc6fcf03b01349",
-    "src/components/warm/SideNav.tsx": "9ec64a824d264720ab8879b3b70bc190bc05b9f8",
-    "src/components/warm/StatusLegend.tsx": "991b625735148aeefdbe27a7f776f89603b7edbd",
-    "src/components/warm/TicketPanel.tsx": "c9972f7ca44e443d178f63bcbe9624a2a1fff487",
-    "src/components/warm/template.test.ts": "ceb300002d65c4ae9aa20b54c382786043ee818f",
-    "src/components/warm/warm.test.tsx": "857ad8c92802c6daa121b67c9b969f4ae784ed01",
-    "src/lib/warm-ui.test.ts": "779b17d59ef484ec3033b5619f1bc83aae16b23f",
-    "src/lib/warm-ui.ts": "2a4ce6aee1af5fc2c721cac6ce470c6a4df3fd2d",
-    "tailwind.config.ts": "cf40e109a6204f457935edf5001da3373abfc9b0"
+    "CHANGELOG.md": "8aa802407aea1864968a73738d7d6ea113e33435",
+    "DESIGN.md": "ef769449a6cfd5290722fde8dbeed48247095a96",
+    "e2e/floor-checkout.spec.ts": "2aa57b36a5f8cfc618f8dd204062f80a1fe068ee",
+    "src/app/admin/reservation-orders/[id]/page.tsx": "28ed24c813e32edc81dc2fd66146dbd3835a5c44",
+    "src/components/ReservationList.tsx": "2dc566fe305553697711ee49e1c8b03e71ccbd3f",
+    "src/components/admin/DepositStatusControl.tsx": "1e6fc8d09e3f96204e9ae9561ade7fa299124f85",
+    "src/components/admin/RoomCheckoutPanel.test.tsx": "1450ffb78db14c6da484d51e7c590190b02e8b24",
+    "src/components/admin/RoomCheckoutPanel.tsx": "45f4d265105163651b5f012f0650c52181f7485f",
+    "src/components/warm/CategoryRail.tsx": "7253084f24bbe186fb1c433be06f157ffcbfca8e",
+    "src/components/warm/StatusLegend.tsx": "7de7ace529a5e1847be0e5ad016739c01fa20a22",
+    "src/components/warm/template.test.ts": "c2bdf0c9e5c6ee70d027f4e842657e0bac5555ee",
+    "src/lib/warm-ui.ts": "3309c1bee5c980a0070c9c28d64c2500d8e09804"
   }
 }

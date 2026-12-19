@@ -75,6 +75,7 @@
 - **StatusLegend / StatusMark**：空心圈、實心點、勾、叉＋字。
 - **ActionBar**：手機固定在底部；平板在客單下方；只有一顆主按鈕。
 - **SideNav**：平板白底直欄、可收合；手機用頂列「選單」打開 `AdminModal`。
+- **已套用的正式畫面**（Phase 2）：`RoomCheckoutPanel`、`DepositStatusControl`、`/admin/reservation-orders/[id]`、`ReservationList` 的列表本體（`warm:start`／`warm:end` 之間）；`template.test.ts` 一併檢查。提醒＝`bg-paper-deep`，錯誤＝白底焦糖框＋圖示（不用紅）。
 - 不要：深木框、牛皮紙紋、朱紅、印章、撕線缺口、粗黑字、冷藍。
 
 ## 5. Spacing & Grid
