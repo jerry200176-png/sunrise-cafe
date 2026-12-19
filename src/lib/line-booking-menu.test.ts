@@ -3,6 +3,7 @@ import { buildHalfHourSlots } from "./slot-grid";
 import {
   STARTS_PER_PAGE,
   confirmMessage,
+  dayFullMessage,
   durationsMessage,
   parseBookingPostback,
   roomsMessage,
@@ -126,5 +127,13 @@ describe("roomsMessage", () => {
     expect(message.contents.contents).toHaveLength(12);
     expect(JSON.stringify(message.contents.contents[0])).toContain('"type":"datetimepicker"');
     expect(JSON.stringify(message.contents.contents[0])).toContain('"min":"2026-11-20","max":"2026-12-20"');
+  });
+});
+
+describe("dayFullMessage", () => {
+  it("offers another day but no waitlist while it is hidden (#685)", () => {
+    const labels = quickItems(dayFullMessage(room, DATE, { min: DATE, max: "2026-12-25" }, false) as Record<string, unknown>).map((q) => q.action.label);
+    expect(labels).toContain("換一天");
+    expect(labels).not.toContain("排候補");
   });
 });

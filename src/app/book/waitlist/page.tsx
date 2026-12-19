@@ -7,6 +7,7 @@ import { useLocale } from "@/lib/i18n/LocaleContext";
 import { fetchWithTimeout, readJsonWithTimeout } from "@/lib/fetch-with-timeout";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { taipeiDateString, taipeiDatePlusDays } from "@/lib/datetime";
+import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 
 interface Branch { id: string; name: string; }
 interface Room { id: string; name: string; branch_id: string; }
@@ -19,6 +20,28 @@ function clearPendingWaitlist() {
 }
 
 export default function WaitlistPage() {
+  return WAITLIST_OFFERED ? <WaitlistForm /> : <WaitlistClosed />;
+}
+
+/** #685：候補先收起來。舊連結進來只看到一句話和回訂位的按鈕，不給能送出的表單。 */
+function WaitlistClosed() {
+  const { t } = useLocale();
+  return (
+    <div className="min-h-screen bg-amber-50 px-4 py-8">
+      <div className="mx-auto max-w-md">
+        <div className="mb-6 flex justify-end"><LanguageSwitcher /></div>
+        <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
+          <p className="text-base text-gray-800">{t("waitlist.closed")}</p>
+          <Link href="/book" className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 text-sm font-semibold text-white hover:bg-amber-700">
+            <ArrowLeft size={16} /> {t("waitlist.closedBack")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WaitlistForm() {
   const { t } = useLocale();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);

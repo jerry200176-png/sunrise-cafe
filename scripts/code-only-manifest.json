@@ -1,17 +1,23 @@
 {
-  "baseline": "e95edab31d1bd692521224f1f8f46c165480f7d0",
-  "review_base": "e95edab31d1bd692521224f1f8f46c165480f7d0",
+  "baseline": "3ccb64978f6f9ab5b58c16931c9907a890e75002",
+  "review_base": "3ccb64978f6f9ab5b58c16931c9907a890e75002",
   "approved_files": {
-    "CHANGELOG.md": "1e94d999f498a1b373fddafa5b91be8f708c2d9f",
-    "e2e/admin-today.spec.ts": "59efe4dea2af31bda91a43fa2a0fffb67858a54b",
-    "e2e/room-preview.spec.ts": "55f59d5f24e01758357b26c67f3256ff0aa85b15",
-    "src/app/admin/page.tsx": "9065c5ea726eed6c5307fb30e4eed2f9eb43e82b",
-    "src/app/admin/today/page.tsx": "d2a980b79016d84f8f791ad09bf85673a5eddb04",
-    "src/app/book/page.tsx": "44af263594dbd85d3da7a8d5457626258d55d23f",
-    "src/components/admin/AdminShell.test.tsx": "141d49dcbbd8961805f0fb169bb4a3f00ecf9a46",
-    "src/components/admin/AdminShell.tsx": "4b878d78e6bacead4348b951e6b54c141c90345d",
-    "src/lib/line-booking-menu.test.ts": "3d39c44394b30b0bd6bf421993606526aae179a6",
-    "src/lib/line-booking-menu.ts": "335e957a63295ccf35f8ea94af53b8679e687974",
-    "src/lib/waitlist-offer.ts": "d05aacdcf27de1a00e56f8c93763aa4318efe8cb"
+    "CHANGELOG.md": "a3f00b4d784bd064824b3fa0147370ce39a37bdb",
+    "e2e/admin-today.spec.ts": "05d4b9fec8b6f0dcd97837d85317fd7a9f6fdb84",
+    "e2e/room-preview.spec.ts": "24794e598241011e43958bbf0050ff3f5bf0a3c5",
+    "src/app/admin/page.tsx": "9bc39445cf72ea9cef0b637056e862db220f7684",
+    "src/app/admin/system/page.tsx": "18d02afc28f556ab4ab0c20ecb84b78c504da24c",
+    "src/app/admin/today/page.tsx": "f75974b7401e15d5dfd8dd375c33c5576b74ef6d",
+    "src/app/book/page.tsx": "9eb605d8986f80168b06b6df337f3530fb2d46f7",
+    "src/app/book/waitlist/page.test.tsx": "6f95b9ae73226c184b3c762ce9ae9331bd5a2904",
+    "src/app/book/waitlist/page.tsx": "d2b0a7563bb17187c909fcb0ccbca7131361c406",
+    "src/components/admin/AdminShell.test.tsx": "49e393de4024882305dadd25a8956563b4091b2c",
+    "src/components/admin/AdminShell.tsx": "68d86901658206a09cba05fcbeebd4df4c5f4307",
+    "src/lib/admin-today.test.ts": "8702d5ddf22e01bb0920094e54a0eaf54862e69e",
+    "src/lib/admin-today.ts": "da9f29cc41600a74ffe246c9f41d26ddc5d8db53",
+    "src/lib/i18n/translations.ts": "baaccdbde899cdcced3acd189fe477bad972ff69",
+    "src/lib/line-booking-menu.test.ts": "7e28fcd3c9b768e30012701435b5d463cc64ac75",
+    "src/lib/line-booking-menu.ts": "7d638a0699db6727489cdfdfaf5d928d5e5ac068",
+    "src/lib/waitlist-offer.ts": "e1eba3b96fc27789e6a6d67d7f0ea87705782789"
   }
 }
