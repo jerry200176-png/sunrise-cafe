@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // 只能用 DESIGN.md §4.1 的 token。採允許清單：清單外的顏色、字級、圓角、陰影都算違規。
 // 版面用的 grid-cols-[…]、aspect-[…]、transition-[…]、flex-[…] 可以。
 const COLORS = new Set(["white", "transparent", "current", "inherit", "paper", "paper-deep", "latte", "ink", "ink-soft",
-  "caramel", "caramel-deep", "caramel-deeper", "caramel-press", "caramel-glow", "leaf", "oak"]);
+  "caramel", "caramel-deep", "caramel-deeper", "caramel-press", "caramel-glow", "leaf", "oak", "brick"]);
 const SIZES = new Set(["xs", "caption", "sm", "body", "base", "lg", "xl", "2xl", "3xl", "4xl"]);
 const RADII = new Set(["full", "xl", "2xl", "3xl", "none"]);
 const SHADOWS = new Set(["card", "tile", "cta", "mark", "sm", "none"]);

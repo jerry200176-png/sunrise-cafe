@@ -31,7 +31,7 @@ describe("DepositStatusControl", () => {
       />
     );
 
-    expect(screen.getByText("💰 需收訂金")).toBeDefined();
+    expect(screen.getByText("需收訂金")).toBeDefined();
     expect(screen.getByText(/核准自動發 LINE 通知/)).toBeDefined();
     expect(screen.getByRole("button", { name: /核准訂金/ })).toBeDefined();
   });
@@ -136,7 +136,7 @@ describe("DepositStatusControl", () => {
       />
     );
 
-    expect(screen.getByText("🏦 09/09 匯款・末五碼 11111")).toBeDefined();
+    expect(screen.getByText("09/09 匯款・末五碼 11111")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /修改付款資料/ }));
     fireEvent.change(screen.getByLabelText("帳號末五碼"), { target: { value: "22222" } });
     fireEvent.click(screen.getByRole("button", { name: "確認" }));
@@ -169,7 +169,7 @@ describe("DepositStatusControl", () => {
     );
 
     expect(screen.getByText("已付訂金")).toBeDefined();
-    expect(screen.getByText("📝 LINE Pay 轉帳")).toBeDefined();
+    expect(screen.getByText("LINE Pay 轉帳")).toBeDefined();
     expect(screen.getByText(/LINE 平台已接受/)).toBeDefined();
     expect(screen.getByRole("button", { name: /改為未付/ })).toBeDefined();
   });

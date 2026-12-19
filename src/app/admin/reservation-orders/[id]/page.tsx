@@ -212,7 +212,7 @@ export default function ReservationOrderPage() {
           if (loaded) { addWarning.refreshed(id); setError(""); setNotice(""); }
         }).catch((cause) => setError(thrownMessage(cause)));
       }} />
-      {error && <p role="alert" className={ALERT}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-caramel-deeper" strokeWidth={1.75} />{error}</p>}
+      {error && <p role="alert" className={ALERT}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brick" strokeWidth={1.75} />{error}</p>}
       {view && <OrderAddRecovery pending={recovery.pending} storageError={recovery.storageError} busy={busy} onCheck={(record) => void resolveAdd(record, false)} onCancel={(record) => void resolveAdd(record, true)} />}
       {menuError && <p role="status" className={NOTE}>{menuError}</p>}
       {!view && !error && <p className="text-ink-soft">載入中…</p>}
@@ -227,7 +227,7 @@ export default function ReservationOrderPage() {
             <MenuPicker items={menu.filter((item) => item.preorder_eligible)} value={preItems} onChange={setPreItems} disabled={busy} />
             <textarea aria-label="預點餐備註" value={preNotes} onChange={(event) => setPreNotes(event.target.value)} maxLength={1000}
               className="mt-3 min-h-20 w-full rounded-xl bg-white p-3 ring-1 ring-ink/15 focus:outline-none focus:ring-2 focus:ring-caramel" placeholder="餐點備註" />
-            {selectionProblem(menu, preItems) && <p role="alert" className="mt-2 text-sm text-caramel-deeper">{selectionProblem(menu, preItems)}</p>}
+            {selectionProblem(menu, preItems) && <p role="alert" className="mt-2 text-sm text-brick">{selectionProblem(menu, preItems)}</p>}
             <button disabled={busy || Boolean(selectionProblem(menu, preItems))} onClick={() => act("save_preorder", { items: preItems, notes: preNotes })}
               className={`mt-3 px-5 ${SECONDARY}`}>儲存餐點調整</button>
           </div>
@@ -255,7 +255,7 @@ export default function ReservationOrderPage() {
                 <button disabled={busy || Boolean(view.order?.paid_at)} onClick={() => act("update_quantity", { item_id: item.id, quantity: quantities[item.id] })}
                   className={`px-4 ${SECONDARY}`}>改數量</button>
                 <button disabled={busy || Boolean(view.order?.paid_at)} onClick={() => act("remove_item", { item_id: item.id })}
-                  className={`px-4 text-caramel-deeper ${SECONDARY}`}>刪除</button>
+                  className={`px-4 text-brick ${SECONDARY}`}>刪除</button>
                 {item.menu_item_id && menu.some((choice) => choice.id === item.menu_item_id) && <button disabled={busy || Boolean(view.order?.paid_at)}
                   onClick={() => { setEditingItem(item.id); setEditItems([{ menu_item_id: item.menu_item_id!, quantity: item.quantity,
                     option_ids: ((item.selected_options ?? []) as Array<{ id?: string }>).map((option) => option.id).filter((option): option is string => Boolean(option)),
@@ -286,7 +286,7 @@ export default function ReservationOrderPage() {
         </section>
         {!view.order.paid_at && <section className={CARD}><h2 className="mb-3 font-serif text-xl font-medium">現場追加餐點</h2>
           <MenuPicker items={menu} value={newItems} onChange={setNewItems} disabled={busy || addBlocked} />
-          {selectionProblem(menu, newItems) && <p role="alert" className="mt-2 text-sm text-caramel-deeper">{selectionProblem(menu, newItems)}</p>}
+          {selectionProblem(menu, newItems) && <p role="alert" className="mt-2 text-sm text-brick">{selectionProblem(menu, newItems)}</p>}
           <button disabled={busy || addBlocked || newItems.length === 0 || Boolean(selectionProblem(menu, newItems))} onClick={addSelected}
             className={`mt-4 h-11 rounded-full px-5 ${PRIMARY}`}>加入訂單</button>
         </section>}
@@ -300,4 +300,4 @@ const CARD = "rounded-3xl bg-white p-5 shadow-card ring-1 ring-ink/5";
 const PRIMARY = "bg-gradient-to-br from-caramel-deep to-caramel-deeper font-medium text-white disabled:opacity-50";
 const SECONDARY = "h-11 rounded-full bg-white text-sm font-medium ring-1 ring-ink/15 hover:ring-caramel/50 disabled:opacity-50";
 const NOTE = "rounded-xl bg-paper-deep px-3 py-2.5 text-sm text-ink";
-const ALERT = "flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-caramel-deeper/50";
+const ALERT = "flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-brick/40";

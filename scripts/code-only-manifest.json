@@ -1,17 +1,22 @@
 {
-  "baseline": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
-  "review_base": "bd0e434f6aab37bdb3702150642e870ddd60bcf6",
+  "baseline": "e95edab31d1bd692521224f1f8f46c165480f7d0",
+  "review_base": "e95edab31d1bd692521224f1f8f46c165480f7d0",
   "approved_files": {
-    "CHANGELOG.md": "5abe634cb8f0b6de467413503e941b8c85f2546b",
-    "e2e/admin-today.spec.ts": "52c25e070093f248997d98f2e2c38f59930c657b",
-    "e2e/room-preview.spec.ts": "24794e598241011e43958bbf0050ff3f5bf0a3c5",
-    "src/app/admin/page.tsx": "9bc39445cf72ea9cef0b637056e862db220f7684",
-    "src/app/admin/today/page.tsx": "f75974b7401e15d5dfd8dd375c33c5576b74ef6d",
-    "src/app/book/page.tsx": "9eb605d8986f80168b06b6df337f3530fb2d46f7",
-    "src/components/admin/AdminShell.test.tsx": "98f969ea4a711bcd8c38e0a6de7dfd976d8a6c69",
-    "src/components/admin/AdminShell.tsx": "78dd6422a4141ea6ace051076e60d0d425820ac4",
-    "src/lib/line-booking-menu.test.ts": "7e28fcd3c9b768e30012701435b5d463cc64ac75",
-    "src/lib/line-booking-menu.ts": "7d638a0699db6727489cdfdfaf5d928d5e5ac068",
-    "src/lib/waitlist-offer.ts": "e1eba3b96fc27789e6a6d67d7f0ea87705782789"
+    "CHANGELOG.md": "6373b5de67f31c22cbc15858dcf6e1969bcaa79b",
+    "DESIGN.md": "c913504bc3557b54c37f113b5fdb4d5b8ea4fc56",
+    "e2e/floor-checkout.spec.ts": "2aa57b36a5f8cfc618f8dd204062f80a1fe068ee",
+    "src/app/admin/reservation-orders/[id]/page.tsx": "bbd03fab1a087a7cbd68b1f52b130b714e0e3861",
+    "src/components/ReservationList.restore.test.tsx": "c0a8e61f205f4e62e5d770270049a17742f4c24e",
+    "src/components/ReservationList.selection.test.tsx": "b28420abbfacf7656aab89b653735900365f09a0",
+    "src/components/ReservationList.tsx": "abc127a0bccfbc20e90da81ccb86ecd17ef795b4",
+    "src/components/admin/DepositStatusControl.test.tsx": "19071dcaf37ed7a06b02e8c849344e41d3afd08b",
+    "src/components/admin/DepositStatusControl.tsx": "a41beb33ead73d008bdc9a7f6ef83169c8523be5",
+    "src/components/admin/RoomCheckoutPanel.test.tsx": "1450ffb78db14c6da484d51e7c590190b02e8b24",
+    "src/components/admin/RoomCheckoutPanel.tsx": "e563c41492a7c86ab3e459e01a7bea8b3224c03a",
+    "src/components/warm/CategoryRail.tsx": "7253084f24bbe186fb1c433be06f157ffcbfca8e",
+    "src/components/warm/StatusLegend.tsx": "7de7ace529a5e1847be0e5ad016739c01fa20a22",
+    "src/components/warm/template.test.ts": "ef81d25c602f9fc691e1936e36552b49a373e979",
+    "src/lib/warm-ui.ts": "3309c1bee5c980a0070c9c28d64c2500d8e09804",
+    "tailwind.config.ts": "5a7bdcfa0650e3c59cd489b7dbce8f5b2f29b7b2"
   }
 }
