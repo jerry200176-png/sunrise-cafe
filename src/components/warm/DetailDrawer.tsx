@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { AdminModal } from "@/components/AdminModal";
 import { ZoomableImage } from "@/components/ZoomableImage";
@@ -12,6 +12,8 @@ export type DrawerValue = { qty: number; optionIds: string[]; note: string };
 /**
  * 明細抽屜：點餐點或客單上的一列後打開。單價、± 數量、選項開關、備註、小計。
  * 外框沿用後台共用的 AdminModal（手機從底部滑出、平板置中、Esc 關閉）。
+ * 鍵盤只在這裡處理（不改 AdminModal／ZoomableImage 的既有行為）：Tab 留在抽屜裡、關閉後焦點回到打開它的那張卡或那一列；
+ * 放大照片時按 Esc 只關照片，不會把抽屜一起關掉（數量、備註不會不見）。
  */
 export function DetailDrawer({ item, initial, mode, onSubmit, onRemove, onClose }: {
   item: DrawerItem; initial?: DrawerValue; mode: "add" | "edit";
@@ -22,11 +24,43 @@ export function DetailDrawer({ item, initial, mode, onSubmit, onRemove, onClose 
   const [note, setNote] = useState(initial?.note ?? "");
   const chosen = item.options.filter((option) => optionIds.includes(option.id));
   const toggle = (id: string) => setOptionIds((ids) => ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const escFromPhoto = useRef(false);
+  const closeUnlessPhoto = () => { if (escFromPhoto.current) escFromPhoto.current = false; else onClose(); };
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const dialog = bodyRef.current?.closest<HTMLElement>("[role=dialog]");
+    const onKey = (event: KeyboardEvent) => {
+      if (!dialog) return;
+      const target = event.target as HTMLElement | null;
+      // capture 階段先記下：這個 Esc 是從放大的照片來的。AdminModal 的 document 監聽稍後呼叫 closeUnlessPhoto 時就不關抽屜。
+      if (event.key === "Escape") {
+        escFromPhoto.current = Boolean(target?.closest("[aria-label='關閉大圖']"));
+        if (escFromPhoto.current) requestAnimationFrame(() => dialog.querySelector<HTMLElement>("[aria-label^='放大']")?.focus());
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>("button:not([disabled]), textarea, input, [href]")];
+      if (focusable.length === 0) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active !== null && focusable.includes(active);
+      if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
   const step = "flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink ring-1 ring-ink/15 disabled:opacity-35";
 
   return (
-    <AdminModal open title={item.name} onClose={onClose}>
-      <div className="space-y-4 text-ink">
+    <AdminModal open title={item.name} onClose={closeUnlessPhoto}>
+      <div ref={bodyRef} className="space-y-4 text-ink">
         <div className="flex items-center gap-3">
           {item.imageUrl && <ZoomableImage src={item.imageUrl} alt={item.name} sizes="80px" className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-paper-deep" />}
           <p className="text-body">單價 <strong className="tabular-nums">{money(item.price)}</strong></p>
@@ -53,7 +87,7 @@ export function DetailDrawer({ item, initial, mode, onSubmit, onRemove, onClose 
                   <span className="flex items-center gap-2 text-sm font-medium">
                     <span className={on ? "text-caramel-deep" : "text-ink-soft"}>{on ? "要" : "不要"}</span>
                     <span aria-hidden className={`relative h-7 w-12 rounded-full transition-colors duration-150 ${on ? "bg-caramel-deep" : "bg-ink/20"}`}>
-                      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-150 ${on ? "left-6" : "left-1"}`} />
+                      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${on ? "left-6" : "left-1"}`} />
                     </span>
                   </span>
                 </button>

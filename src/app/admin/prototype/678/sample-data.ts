@@ -1,6 +1,6 @@
 // #678 範例頁的資料。客人與訂位是假的；品項、價格、照片取自大安店公開菜單
 //（/api/menu，照片在公開的 menu-photos 儲存桶，客人點餐頁也顯示同一批）。
-import { Box, CalendarCheck, CalendarDays, ClipboardList, DollarSign, LayoutDashboard } from "lucide-react";
+import { Box, CalendarCheck, CalendarDays, DollarSign, LayoutDashboard } from "lucide-react";
 import type { NavItem } from "@/components/warm/SideNav";
 import type { TicketOption, TicketLine } from "@/lib/warm-ui";
 
@@ -47,7 +47,6 @@ export const NAV: NavItem[] = [
   { href: "/admin/floor", label: "包廂", icon: Box },
   { href: "/admin", label: "訂位", icon: CalendarCheck },
   { href: "/admin/payments", label: "付款", icon: DollarSign },
-  { href: "/admin/waitlist", label: "等位", icon: ClipboardList },
   { href: "/admin/dashboard", label: "儀表板", icon: LayoutDashboard },
 ];
 

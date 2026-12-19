@@ -61,7 +61,7 @@ export function TicketPanel({ header, lines, roomFee, deposit, onServe, onOpenLi
               </td>
               <td className="py-1.5 pr-2">
                 <button type="button" disabled={locked || !onOpenLine} onClick={() => onOpenLine?.(line.id)}
-                  className="-mx-1 block min-h-11 w-full rounded-lg px-1 text-left hover:bg-paper disabled:hover:bg-transparent">
+                  className="-mx-1 block min-h-11 w-full rounded-xl px-1 text-left hover:bg-paper disabled:hover:bg-transparent">
                   <span className="block font-medium leading-snug">{line.name}</span>
                   <span className="block text-caption text-ink-soft">
                     {[...line.options.map((option) => option.name), line.note].filter(Boolean).map((text) => `${text} · `).join("")}

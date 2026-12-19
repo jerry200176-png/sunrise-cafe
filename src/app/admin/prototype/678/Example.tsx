@@ -102,7 +102,7 @@ export function Example({ initialDrawer = null, initialNav = false }: { initialD
       </div>
 
       {drawerItem && (drawer?.kind === "add" || editing) && <DetailDrawer key={drawer?.kind === "add" ? drawer.menuId : editing?.id}
-        mode={editing ? "edit" : "add"} item={drawerItem}
+        mode={editing ? "edit" : "add"} item={editing ? { ...drawerItem, price: editing.unitPrice } : drawerItem}
         initial={editing ? { qty: editing.qty, optionIds: editing.options.map((o) => o.id), note: editing.note } : undefined}
         onSubmit={submit} onClose={() => setDrawer(null)}
         onRemove={editing ? () => { setLines((all) => all.filter((line) => line.id !== editing.id)); setDrawer(null); } : undefined} />}

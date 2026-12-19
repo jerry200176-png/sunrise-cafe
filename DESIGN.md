@@ -50,7 +50,7 @@
 
 ### 4.1 店內點單模板（#678，固定，不要每頁重做）
 
-負責人 2026-12-19：「你設計好模板要固定」。白天精品咖啡廳：亮、留白、照片當主色。**唯一出處**：本節＋`tailwind.config.ts`；`src/components/warm/` 只能用這些 token，`template.test.ts` 擋 hex／rgb、`text-[…]`、`rounded-[…]`、`shadow-[…]`、間距 `[…]`、粗字（版面用的 `grid-cols-[…]`、`aspect-[…]` 可以）。
+負責人 2026-12-19：「你設計好模板要固定」。白天精品咖啡廳：亮、留白、照片當主色。**唯一出處**：本節＋`tailwind.config.ts`；`src/components/warm/`（含子資料夾、.ts/.tsx/.css）只能用這些 token：`template.test.ts` 用允許清單檢查，清單外的顏色（例如 `bg-red-500`、`text-stone-400`）、字級、圓角、陰影、hex／rgb、`style=`、任意間距 `[…]`、粗字都會失敗（版面用的 `grid-cols-[…]`、`aspect-[…]` 可以）。
 
 | 類別 | Token | 用在哪 |
 |---|---|---|
@@ -60,7 +60,7 @@
 | 強調（只有一個） | `caramel-deep`：這組要收金額、結帳鈕（`from-caramel-deep to-caramel-deeper`）、選中的分類；小字用 `caramel-deeper` | 每畫面約 3–5% |
 | 狀態 | `leaf`＝已送／已到店；`caramel-deeper`＝待確認／已付訂金；`ink-soft`＝已完成／已取消；一律「形狀＋字」 | |
 | 線 | `border-ink/10`、`ring-ink/5`–`ring-ink/15`；`oak` 只當頂列底線 | |
-| 字級 | `text-xs`(12) 徽章、`text-caption`(13) 說明、`text-sm`(14)、`text-body`(15) 內文、`text-base`/`text-lg` 按鈕、`text-xl` 區塊標題、`text-3xl` 客人名、`text-4xl` 要收金額 | |
+| 字級 | `text-xs`(12) 徽章、`text-caption`(13) 說明、`text-sm`(14)、`text-body`(15) 內文、`text-base`/`text-lg` 按鈕、`text-xl` 區塊標題、`text-2xl` 明細的數量／小計和沒照片的大字、`text-3xl` 客人名、`text-4xl` 要收金額 | |
 | 字重 | 只用 `font-normal`、`font-medium`；標題 `font-serif font-medium`；金額 `tabular-nums` | |
 | 圓角 | `rounded-full`（按鈕、標籤）、`rounded-xl`（列、選項）、`rounded-2xl`（品項卡、要收區、彈窗按鈕）、`rounded-3xl`（客單卡、菜單區、主按鈕） | |
 | 陰影 | `shadow-card`（客單）、`shadow-tile`（品項卡）、`shadow-cta`（結帳鈕）、`shadow-mark`（目前頁面左側焦糖線）、`shadow-sm`（照片上的徽章） | |
