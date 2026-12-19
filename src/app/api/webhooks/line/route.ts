@@ -214,16 +214,18 @@ async function handlePaymentReport(
   const outcome = getPaymentSubmissionOutcome(source);
   if (outcome !== "pending_review") return;
 
+  // A report is already waiting: still store this message (screenshot, last five digits) so staff see it
+  // on /admin/payments, but do not notify the group or the guest a second time.
+  let alreadyPending = false;
   try {
     const pending = await countPendingPaymentEventsForReservation(reservation.id);
     if (pending > 0) {
+      alreadyPending = true;
       logPayment("payment_event.duplicate_skipped", {
         reservation_id: reservation.id,
         booking_code: reservation.booking_code,
         pending_count: pending,
       });
-      // Already told once (staff group and guest). A second keyword or screenshot adds nothing; stay quiet.
-      return;
     }
   } catch (dupErr) {
     console.error("[webhook] pending count check failed:", dupErr);
@@ -255,6 +257,8 @@ async function handlePaymentReport(
     booking_code: reservation.booking_code,
     source,
   });
+
+  if (alreadyPending) return;
 
   // Two messages at once (a screenshot plus "已匯款") both pass the check above. Only the earliest row notifies.
   try {
