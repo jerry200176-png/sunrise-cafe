@@ -19,7 +19,6 @@ export function ticketTotals(ticket: Ticket) {
 export function TicketPanel({ ticket }: { ticket: Ticket }) {
   const { food, due } = ticketTotals(ticket);
   return (
-    <div className={s.clipboard}>
       <article className={`${s.ticket} px-5 pb-4 pt-3.5`} aria-label={`${ticket.room} 客單`}>
         <header className="relative">
           <p className="flex items-center gap-2 pr-28 text-sm font-semibold text-[var(--ink-soft)]">
@@ -92,6 +91,5 @@ export function TicketPanel({ ticket }: { ticket: Ticket }) {
           </strong>
         </div>
       </article>
-    </div>
   );
 }

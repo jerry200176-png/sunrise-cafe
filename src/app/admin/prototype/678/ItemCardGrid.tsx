@@ -1,10 +1,14 @@
+import Image from "next/image";
 import Link from "next/link";
 import s from "./proto.module.css";
 
-export type MenuCard = { name: string; short?: string; price: number; category: string; ordered?: number; left?: number; soldOut?: boolean };
+export type MenuCard = {
+  name: string; price: number; category: string; imageUrl?: string; short?: string;
+  ordered?: number; left?: number; soldOut?: boolean;
+};
 export type Category = { id: string; name: string };
 
-/** 品項卡格：沒有照片就用大字卡；角落徽章＝這組已點幾份，「剩 N」＝快賣完。 */
+/** 品項卡格：上面是餐點照片（沒有照片就用大字），下面一條品名＋價格。徽章＝這組已點幾份，「剩 N」＝快賣完。 */
 export function ItemCardGrid({ items, categories, current, hrefFor }: {
   items: MenuCard[]; categories: Category[]; current: string; hrefFor: (category: string) => string;
 }) {
@@ -25,17 +29,22 @@ export function ItemCardGrid({ items, categories, current, hrefFor }: {
 
       <ul className="mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-2.5 overflow-y-auto p-0.5 sm:grid-cols-4 lg:gap-3">
         {shown.map((item) => (
-          <li key={item.name}>
+          <li key={item.name} className="flex">
             <button type="button" disabled={item.soldOut} aria-label={`${item.name} NT$ ${item.price}${item.ordered ? `，已點 ${item.ordered} 份` : ""}${item.left ? `，剩 ${item.left} 份` : ""}${item.soldOut ? "，賣完了" : ""}`}
-              className={`${s.card} flex h-[7.75rem] w-full flex-col text-left lg:h-32`}>
+              className={`${s.card} flex w-full flex-col text-left`}>
+              {/* 固定 4:3，照片載入前後版面不跳 */}
+              <span className={`${s.media} relative block aspect-[4/3] w-full overflow-hidden`}>
+                {item.imageUrl
+                  ? <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 170px, 33vw" className="object-cover" />
+                  : <span className={`${s.round} flex h-full items-center justify-center text-[1.6rem] font-bold lg:text-[2rem]`}>{item.short ?? item.name}</span>}
+              </span>
               {item.ordered ? <span aria-hidden className={`${s.badge} ${s.round} absolute right-1.5 top-1.5 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-sm font-bold`}>{item.ordered}</span> : null}
               {item.left ? <span aria-hidden className={`${s.low} absolute left-1.5 top-1.5 rounded-md px-1.5 text-xs font-bold leading-5`}>剩 {item.left}</span> : null}
               {item.soldOut && <span aria-hidden className={`${s.soldOut} absolute left-1.5 top-1.5 rounded-md px-1.5 text-xs font-bold leading-5`}>賣完了</span>}
-              <span className="flex flex-1 flex-col items-center justify-center px-2 pt-6 text-center lg:pt-4">
-                <span className={`${s.cardName} ${s.round} text-[1.45rem] font-bold leading-none sm:text-[1.7rem] lg:text-[2rem]`}>{item.short ?? item.name}</span>
-                {item.short && <span className={`${s.cardName} mt-1.5 text-xs text-[var(--ink-soft)]`}>{item.name}</span>}
+              <span className={`${s.priceBar} flex flex-1 flex-col gap-0.5 px-2 py-1.5 lg:flex-row lg:items-start lg:justify-between lg:gap-1.5`}>
+                <span className="line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-tight lg:min-h-0 lg:text-sm">{item.name}</span>
+                <span className="shrink-0 self-end text-[15px] font-bold leading-tight lg:self-auto">{item.price}</span>
               </span>
-              <span className={`${s.priceBar} block px-2.5 py-1 text-right text-[15px] font-semibold`}>{item.price}</span>
             </button>
           </li>
         ))}
