@@ -260,7 +260,7 @@ async function handlePaymentReport(
   try {
     const first = await firstPendingPaymentEventId(reservation.id);
     if (first && created?.id && first !== created.id) {
-      logPayment("payment_event.duplicate_skipped", { reservation_id: reservation.id, booking_code: reservation.booking_code, pending_count: 2 });
+      logPayment("payment_event.duplicate_skipped", { reservation_id: reservation.id, booking_code: reservation.booking_code, reason: "not_earliest_pending" });
       return;
     }
   } catch (dupErr) {
