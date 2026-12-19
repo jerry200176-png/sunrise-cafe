@@ -2,10 +2,21 @@
   "baseline": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
   "review_base": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
   "approved_files": {
-    "src/app/admin/prototype/678/ActionBar.tsx": "4d33f3f5fd810bc9603ca9f7c9497939e9fa2459",
-    "src/app/admin/prototype/678/ItemCardGrid.tsx": "f2e56165eddf350694822ac705f3a2d1926f2e9d",
-    "src/app/admin/prototype/678/TicketPanel.tsx": "76f08194f6e5412c08f80c35f917a8c0f6868996",
-    "src/app/admin/prototype/678/page.tsx": "0fa5f5590c5dfb3ae5d75cd3c93f0659af5cd618",
-    "src/app/admin/prototype/678/proto.module.css": "fca1896a79fdf6b9908e246991d4e419aee117e7"
+    "DESIGN.md": "ec5debd75f1d05f265bf2d45d8713dfcaffbe2e8",
+    "src/app/admin/prototype/678/Example.tsx": "74e65de1454bcdc3b3c3eac4ce8b4c05322f8e67",
+    "src/app/admin/prototype/678/page.tsx": "ad1f7deca4d4cf6efb45422379847c358a642372",
+    "src/app/admin/prototype/678/sample-data.ts": "39724a7411d98a52f54133b0ce36843193578e3b",
+    "src/app/globals.css": "bf075dd2dc463ac2c2295122432d954f2413c0d8",
+    "src/components/warm/ActionBar.tsx": "80dccfd0891813dfcc1008d404b52d445e03bb4f",
+    "src/components/warm/CategoryRail.tsx": "95203ea3dd20bafc63b5ca2cb4265f29a1a21cf6",
+    "src/components/warm/DetailDrawer.tsx": "629b5d8dd1c008026f17626f2918cc67922ac818",
+    "src/components/warm/ItemCardGrid.tsx": "4ad2c7b4cf815406586558fc33c05dcda22fb5d3",
+    "src/components/warm/SideNav.tsx": "8a2e934498b8d7f687c51ea207dced2465ef3252",
+    "src/components/warm/StatusLegend.tsx": "25adcab973dc3cbe6389907fbb3286ac76645538",
+    "src/components/warm/TicketPanel.tsx": "ceb0562bd66f351ec37f551a99cd6ee1d677459f",
+    "src/components/warm/warm.test.tsx": "97d9defd7b60466151a5600231aee90ac550ae68",
+    "src/lib/warm-ui.test.ts": "779b17d59ef484ec3033b5619f1bc83aae16b23f",
+    "src/lib/warm-ui.ts": "2a4ce6aee1af5fc2c721cac6ce470c6a4df3fd2d",
+    "tailwind.config.ts": "c2e21d2833fd43f61bb73d672041bf1389df5216"
   }
 }
