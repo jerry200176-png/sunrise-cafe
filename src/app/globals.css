@@ -29,10 +29,6 @@
   --amber-glow: #f0c27a;
 
   --line: rgba(43, 32, 24, 0.12);
-
-  /* #678 店內點單（咖啡廳）：其餘沿用品牌 paper/latte/ink/caramel */
-  --leaf: #3f6b4b; /* 已送、已到店；白底 6.2:1 */
-  --oak: #d8bf98;  /* 淺橡木：只當細線 */
 }
 
 @layer base {

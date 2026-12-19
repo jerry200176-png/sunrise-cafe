@@ -26,18 +26,18 @@ export function ItemCardGrid({ items, onPick, disabled = false, label = "餐點"
       {items.map((item) => (
         <li key={item.id} className="flex">
           <button type="button" disabled={disabled || item.soldOut} onClick={() => onPick(item)} aria-label={cardLabel(item)}
-            className="group relative flex w-full flex-col overflow-hidden rounded-2xl bg-white text-left shadow-[0_1px_2px_rgba(43,32,24,0.05),0_8px_20px_-14px_rgba(43,32,24,0.25)] ring-1 ring-ink/[0.06] transition-[transform,box-shadow] duration-150 ease-out hover:ring-caramel/40 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:transition-none">
+            className="group relative flex w-full flex-col overflow-hidden rounded-2xl bg-white text-left shadow-tile ring-1 ring-ink/5 transition-[transform,box-shadow] duration-150 ease-out hover:ring-caramel/40 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:transition-none">
             <span className="relative block aspect-[4/3] w-full overflow-hidden bg-paper-deep group-disabled:opacity-55 group-disabled:grayscale">
               {item.imageUrl
                 ? <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 180px, 33vw" className="object-cover" />
-                : <span className="flex h-full items-center justify-center font-serif text-[1.5rem] font-normal tracking-[0.15em] text-ink-soft lg:text-[1.8rem]">{item.short ?? item.name.slice(0, 2)}</span>}
+                : <span className="flex h-full items-center justify-center font-serif text-2xl font-normal tracking-widest text-ink-soft lg:text-3xl">{item.short ?? item.name.slice(0, 2)}</span>}
             </span>
             {item.ordered ? <span aria-hidden className="absolute right-1.5 top-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-ink shadow-sm">已點 {item.ordered}</span> : null}
             {item.left ? <span aria-hidden className="absolute left-1.5 top-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-caramel-deep shadow-sm ring-1 ring-caramel/50">剩 {item.left}</span> : null}
             {item.soldOut && <span aria-hidden className="absolute left-1.5 top-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-ink-soft shadow-sm">賣完了</span>}
             <span className="flex flex-1 flex-col gap-0.5 px-2.5 pb-2 pt-1.5 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-2 lg:py-2.5">
-              <span className="line-clamp-2 text-[13px] font-medium leading-tight text-ink lg:whitespace-nowrap lg:text-sm">{item.name}</span>
-              <span className="mt-auto self-end text-[15px] leading-tight text-ink-soft tabular-nums lg:ml-auto lg:mt-0 lg:self-auto">{item.price}</span>
+              <span className="line-clamp-2 text-caption font-medium leading-tight text-ink lg:whitespace-nowrap lg:text-sm">{item.name}</span>
+              <span className="mt-auto self-end text-body leading-tight text-ink-soft tabular-nums lg:ml-auto lg:mt-0 lg:self-auto">{item.price}</span>
             </span>
           </button>
         </li>

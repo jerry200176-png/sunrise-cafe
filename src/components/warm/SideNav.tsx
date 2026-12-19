@@ -18,14 +18,14 @@ export function SideNav({ items, current, mobileOpen = false, onMobileClose }: {
   const Toggle = expanded ? PanelLeftClose : PanelLeftOpen;
   return (
     <>
-      <nav aria-label="後台功能" className={`hidden shrink-0 flex-col gap-1 border-r border-ink/[0.06] bg-white/70 p-2 text-ink-soft lg:flex ${expanded ? "w-48" : "w-[4.75rem]"}`}>
+      <nav aria-label="後台功能" className={`hidden shrink-0 flex-col gap-1 border-r border-ink/5 bg-white/70 p-2 text-ink-soft lg:flex ${expanded ? "w-48" : "w-20"}`}>
         {items.map((item) => {
           const on = item.href === current;
           return (
             <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined}
-              className={`flex min-h-14 items-center rounded-xl transition-colors duration-150 ${expanded ? "gap-3 px-3" : "flex-col justify-center gap-0.5"} ${on ? "bg-paper-deep font-medium text-ink shadow-[inset_3px_0_0_#9d6519]" : "hover:bg-paper hover:text-ink"}`}>
+              className={`flex min-h-14 items-center rounded-xl transition-colors duration-150 ${expanded ? "gap-3 px-3" : "flex-col justify-center gap-0.5"} ${on ? "bg-paper-deep font-medium text-ink shadow-mark" : "hover:bg-paper hover:text-ink"}`}>
               <item.icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-              <span className={expanded ? "text-[15px]" : "text-xs"}>{item.label}</span>
+              <span className={expanded ? "text-body" : "text-xs"}>{item.label}</span>
             </Link>
           );
         })}

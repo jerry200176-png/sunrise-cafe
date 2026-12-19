@@ -15,7 +15,7 @@ export function CategoryRail({ categories, value, onChange }: {
         const on = category.id === value;
         return (
           <button key={category.id} type="button" aria-pressed={on} onClick={() => onChange(category.id)}
-            className={`flex h-11 shrink-0 items-center justify-between gap-2 rounded-full px-4 text-[15px] transition-colors duration-150 lg:px-3.5 ${on ? "bg-caramel-deep font-medium text-white" : "bg-white text-ink-soft ring-1 ring-ink/10 hover:text-ink hover:ring-caramel/40"}`}>
+            className={`flex h-11 shrink-0 items-center justify-between gap-2 rounded-full px-4 text-body transition-colors duration-150 lg:px-3.5 ${on ? "bg-caramel-deep font-medium text-white" : "bg-white text-ink-soft ring-1 ring-ink/10 hover:text-ink hover:ring-caramel/40"}`}>
             <span className="whitespace-nowrap">{category.name}</span>
             <span className={`min-w-6 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums ${on ? "bg-white text-caramel-deep" : "bg-paper-deep"}`}>{category.count}</span>
           </button>

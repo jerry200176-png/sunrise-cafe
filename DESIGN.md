@@ -27,7 +27,7 @@
 - **不覆寫** Tailwind 預設 `amber` / `stone`（後台與訂位頁大量沿用）。
 - 主行動用焦糖漸層 `linear-gradient(135deg,#b5742c,#9d6519)`，其餘用紙白卡片。
 
-**店內點單（#678，白天精品咖啡廳）**：沿用上面的品牌色，不另開一套。底 `paper`、卡片白色＋柔和陰影、焦糖 `caramel-deep` 是唯一強調色（「這組要收」金額、結帳鈕、選中的分類），新增 `leaf` `#3f6b4b`（只給已送／已到店）與 `oak` `#d8bf98`（淺橡木，只當細線）。不要深木框、牛皮紙、朱紅、印章、粗黑字。狀態一律「形狀＋字」。元件在 `src/components/warm/`，範例頁 `/admin/prototype/678`。
+- 店內點單（#678）另加 `caramel-deeper` `#8a5714`（小字強調、按鈕漸層尾端）、`caramel-press` `#7a4c10`（按下）、`leaf` `#3f6b4b`（只給已送／已到店）、`oak` `#d8bf98`（淺橡木，只當細線）。完整模板見 §4.1。
 
 ## 3. Typography（字體層級）
 
@@ -47,6 +47,35 @@
 - **次要按鈕**：紙白半透明 `bg-white/55`、細邊 `border-ink/10`、輕微 blur、hover 邊框轉焦糖。
 - **首頁服務列**：不使用三欄等寬 icon 卡。改為下方摺疊的**不對稱列表**（編號 + 圖示 + 襯線標題），略作橫向偏移打破對稱。
 - 圖示統一用 lucide-react，線重 1.5（既有依賴；新專案可評估 Phosphor，但本站不混用）。
+
+### 4.1 店內點單模板（#678，固定，不要每頁重做）
+
+負責人 2026-12-19：「你設計好模板要固定」。白天精品咖啡廳：亮、留白、照片當主色。**唯一出處**：本節＋`tailwind.config.ts`；`src/components/warm/` 只能用這些 token，`template.test.ts` 擋 hex／rgb、`text-[…]`、`rounded-[…]`、`shadow-[…]`、間距 `[…]`、粗字（版面用的 `grid-cols-[…]`、`aspect-[…]` 可以）。
+
+| 類別 | Token | 用在哪 |
+|---|---|---|
+| 底色 | `bg-paper` ＋ `bg-morning`（右上淡淡晨光） | 整頁 |
+| 表面 | `bg-white`（卡片）、`bg-paper`（要收區）、`bg-paper-deep`（小標籤、選中的功能列） | |
+| 文字 | `text-ink`（主）、`text-ink-soft`（次）；`ink-faint` 不可用在字（不到 4.5:1） | |
+| 強調（只有一個） | `caramel-deep`：這組要收金額、結帳鈕（`from-caramel-deep to-caramel-deeper`）、選中的分類；小字用 `caramel-deeper` | 每畫面約 3–5% |
+| 狀態 | `leaf`＝已送／已到店；`caramel-deeper`＝待確認／已付訂金；`ink-soft`＝已完成／已取消；一律「形狀＋字」 | |
+| 線 | `border-ink/10`、`ring-ink/5`–`ring-ink/15`；`oak` 只當頂列底線 | |
+| 字級 | `text-xs`(12) 徽章、`text-caption`(13) 說明、`text-sm`(14)、`text-body`(15) 內文、`text-base`/`text-lg` 按鈕、`text-xl` 區塊標題、`text-3xl` 客人名、`text-4xl` 要收金額 | |
+| 字重 | 只用 `font-normal`、`font-medium`；標題 `font-serif font-medium`；金額 `tabular-nums` | |
+| 圓角 | `rounded-full`（按鈕、標籤）、`rounded-xl`（列、選項）、`rounded-2xl`（品項卡、要收區、彈窗按鈕）、`rounded-3xl`（客單卡、菜單區、主按鈕） | |
+| 陰影 | `shadow-card`（客單）、`shadow-tile`（品項卡）、`shadow-cta`（結帳鈕）、`shadow-mark`（目前頁面左側焦糖線）、`shadow-sm`（照片上的徽章） | |
+| 間距 | Tailwind 4px 級距：卡內 `px-5`/`lg:px-6`、列 `py-1.5`、卡片間 `gap-2.5`/`lg:gap-3`、區塊間 `gap-3`/`lg:gap-4` | |
+| 觸控 | 可點的東西至少 44×44（`h-11`、`min-h-11`；主要動作 `min-h-14`） | |
+
+元件規則：
+- **TicketPanel**：白卡；表頭（包廂＋狀態、客人、時間、代號、下一組）→ 品項（出餐、品名、數量、金額，金額欄和合計對齊）→ 包廂費／餐費／已付訂金 → `bg-paper` 要收區。訂金是小標籤，不是印章。
+- **ItemCardGrid**：照片 4:3 在上（`next/image`），沒照片就用 `font-serif` 大字；徽章是白色小藥丸：`已點 N`、`剩 N`（焦糖框）、`賣完了`（照片轉灰、不能點）。
+- **CategoryRail**：手機橫向捲動、平板直欄；選中＝焦糖底白字＋`aria-pressed`。
+- **DetailDrawer**：用 `AdminModal`；單價、± 數量（1–99）、選項開關（`role="switch"`，開＝焦糖）、備註、小計、加入／改好了／刪掉這項。
+- **StatusLegend / StatusMark**：空心圈、實心點、勾、叉＋字。
+- **ActionBar**：手機固定在底部；平板在客單下方；只有一顆主按鈕。
+- **SideNav**：平板白底直欄、可收合；手機用頂列「選單」打開 `AdminModal`。
+- 不要：深木框、牛皮紙紋、朱紅、印章、撕線缺口、粗黑字、冷藍。
 
 ## 5. Spacing & Grid
 

@@ -18,10 +18,24 @@ export default {
         paper: { DEFAULT: "#faf6ef", deep: "#f1e9da" },
         latte: "#e9dcc6",
         ink: { DEFAULT: "#2b2018", soft: "#5c4a3a", faint: "#9a8975" },
-        caramel: { DEFAULT: "#c0832f", deep: "#9d6519", glow: "#f0c27a" },
+        caramel: { DEFAULT: "#c0832f", deep: "#9d6519", deeper: "#8a5714", press: "#7a4c10", glow: "#f0c27a" },
         // #678 店內點單：綠只給「已送／已到店」，橡木只當細線
         leaf: "#3f6b4b",
         oak: "#d8bf98",
+      },
+      // #678 店內點單模板（DESIGN.md §4.1）。src/components/warm 只能用這裡和 Tailwind 預設級距
+      fontSize: {
+        caption: ["13px", "1.4"],
+        body: ["15px", "1.5"],
+      },
+      boxShadow: {
+        card: "0 1px 2px rgb(43 32 24 / 0.05), 0 16px 36px -20px rgb(43 32 24 / 0.28)",
+        tile: "0 1px 2px rgb(43 32 24 / 0.05), 0 8px 20px -14px rgb(43 32 24 / 0.25)",
+        cta: "0 12px 24px -14px rgb(157 101 25 / 0.9)",
+        mark: "inset 3px 0 0 #9d6519",
+      },
+      backgroundImage: {
+        morning: "radial-gradient(ellipse at top right, rgb(240 194 122 / 0.22), transparent 50%)",
       },
     },
   },
