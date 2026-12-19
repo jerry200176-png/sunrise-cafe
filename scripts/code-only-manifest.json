@@ -1,8 +1,9 @@
 {
-  "baseline": "68c36328b8df53db59a546c14bf3f17acea0b2a9",
-  "review_base": "29f8a81e4999d315200ce50b68fa556e9d21fc5b",
+  "baseline": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
+  "review_base": "ed4fb83cc2b238457e6ee7ec0673ce6243f3611f",
   "approved_files": {
-    "src/app/api/webhooks/line/route.test.ts": "f85cb6d0a75febc88c6ba22978bef8354ec64d1a",
-    "src/app/api/webhooks/line/route.ts": "e1112803ec2c3fbe488a34b4947a442485769844"
+    "scripts/production-migration-plan.json": "73315d7bf9709593e705298f40b5a451d3478d32",
+    "supabase/migration-extension-rate-lock.sql": "84eb343eea9a2fa4d4e623a988b4574555ec520c",
+    "supabase/rollback-extension-rate-lock.sql": "ba2e29682d0e4d577b2cab667082f9889a239e2d"
   }
 }
