@@ -67,6 +67,20 @@ export async function countPendingPaymentEventsForReservation(
   return count ?? 0;
 }
 
+/** The earliest report still waiting for review on a booking: only that one notifies staff and the guest. */
+export async function firstPendingPaymentEventId(reservationId: string): Promise<string | null> {
+  const { data, error } = await admin()
+    .from("payment_events")
+    .select("id")
+    .eq("reservation_id", reservationId)
+    .eq("status", "pending_review")
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1);
+  if (error) throw error;
+  return data?.[0]?.id ?? null;
+}
+
 /** Batch pending counts for admin reservation list */
 export async function fetchPendingPaymentCountsByReservation(
   reservationIds: string[]
