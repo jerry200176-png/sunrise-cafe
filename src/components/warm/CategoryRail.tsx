@@ -3,7 +3,7 @@
 export type RailCategory = { id: string; name: string; count: number };
 
 /**
- * 分類頁籤：平板直向一欄、手機橫向捲動。每類帶數量徽章，選中的是深木色＋粗字，
+ * 分類頁籤：平板直向一欄、手機橫向捲動。選中的用品牌焦糖底＋白字（同官網語言切換），
  * 並用 aria-pressed 告訴螢幕閱讀器（不只靠顏色）。
  */
 export function CategoryRail({ categories, value, onChange }: {
@@ -15,9 +15,9 @@ export function CategoryRail({ categories, value, onChange }: {
         const on = category.id === value;
         return (
           <button key={category.id} type="button" aria-pressed={on} onClick={() => onChange(category.id)}
-            className={`flex h-11 shrink-0 items-center justify-between gap-2 rounded-full border-[1.5px] px-4 text-[15px] transition-colors duration-150 lg:h-12 lg:rounded-2xl lg:px-3 ${on ? "border-wood-900 bg-wood-900 font-bold text-ticket" : "border-ink/15 bg-ticket font-medium text-ink hover:border-wood-400"}`}>
+            className={`flex h-11 shrink-0 items-center justify-between gap-2 rounded-full px-4 text-[15px] transition-colors duration-150 lg:px-3.5 ${on ? "bg-caramel-deep font-medium text-white" : "bg-white text-ink-soft ring-1 ring-ink/10 hover:text-ink hover:ring-caramel/40"}`}>
             <span className="whitespace-nowrap">{category.name}</span>
-            <span className={`min-w-6 rounded-full px-1.5 text-center text-xs font-bold leading-5 ${on ? "bg-ticket text-wood-900" : "bg-ticket-edge text-ink"}`}>{category.count}</span>
+            <span className={`min-w-6 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums ${on ? "bg-white text-caramel-deep" : "bg-paper-deep"}`}>{category.count}</span>
           </button>
         );
       })}

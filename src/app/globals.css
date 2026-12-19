@@ -30,18 +30,9 @@
 
   --line: rgba(43, 32, 24, 0.12);
 
-  /* 木質紙感（#678 溫暖現代）：木紋只當點綴，紙單＋墨字，朱紅只給「要收的錢」 */
-  --wood-900: #3e2a1e;
-  --wood-800: #4a3324;
-  --wood-600: #7a5230;
-  --wood-400: #a57a52;
-  --ticket: #fff8ec;
-  --ticket-edge: #efe2c9;
-  --ticket-stage: #f4ead8;
-  --due: #c8321f;
-  --due-press: #a8281a;
-  --served: #23784a; /* 比議題的 #2E9E5B 深：文字對比才過 4.5:1 */
-  --font-round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", var(--font-sans), sans-serif;
+  /* #678 店內點單（咖啡廳）：其餘沿用品牌 paper/latte/ink/caramel */
+  --leaf: #3f6b4b; /* 已送、已到店；白底 6.2:1 */
+  --oak: #d8bf98;  /* 淺橡木：只當細線 */
 }
 
 @layer base {
@@ -92,37 +83,6 @@
   opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-
-/* 木紋與紙紋：純 CSS，不載圖（#678） */
-.wood-grain {
-  background-color: var(--wood-900);
-  background-image:
-    repeating-linear-gradient(91deg, rgb(255 236 210 / 0.045) 0 2px, transparent 2px 11px),
-    repeating-linear-gradient(89.3deg, rgb(0 0 0 / 0.11) 0 1px, transparent 1px 29px),
-    repeating-linear-gradient(90.6deg, rgb(255 236 210 / 0.03) 0 1px, transparent 1px 53px),
-    linear-gradient(180deg, var(--wood-800), var(--wood-900));
-}
-.paper-grain {
-  background-color: var(--ticket);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-/* 紙單撕線：虛線＋兩側半圓缺口（缺口顏色＝紙單後面的底色） */
-.ticket-perforation {
-  position: relative;
-  border-top: 1.5px dashed rgb(43 33 24 / 0.22);
-}
-.ticket-perforation::before,
-.ticket-perforation::after {
-  content: "";
-  position: absolute;
-  top: -10px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--ticket-stage);
-}
-.ticket-perforation::before { left: -30px; }
-.ticket-perforation::after { right: -30px; }
 
 /* 拉丁顯示字（品牌字、英文） */
 .font-display {

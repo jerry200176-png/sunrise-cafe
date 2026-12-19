@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { ClockPlus, Menu, Plus } from "lucide-react";
 import type { ReservationStatus } from "@/types";
@@ -51,14 +52,15 @@ export function Example({ initialDrawer = null, initialNav = false }: { initialD
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ticket-stage text-ink lg:h-dvh">
-      <header className="wood-grain flex h-14 shrink-0 items-center gap-2 px-2 text-ticket lg:px-4">
-        <button type="button" onClick={() => setNavOpen(true)} className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium hover:bg-white/10 lg:hidden">
+    <div className="flex min-h-dvh flex-col bg-paper bg-[radial-gradient(ellipse_at_top_right,rgba(240,194,122,0.22),transparent_50%)] text-ink lg:h-dvh">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-oak/50 bg-white/75 px-2 backdrop-blur lg:px-4">
+        <button type="button" onClick={() => setNavOpen(true)} className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[15px] text-ink-soft hover:bg-paper lg:hidden">
           <Menu aria-hidden className="h-5 w-5" strokeWidth={1.75} />選單
         </button>
-        <h1 className="font-round text-lg font-bold">訂位詳情</h1>
-        <span className="ml-1 hidden text-[13px] text-ticket/85 sm:inline">範例・客人資料是假的</span>
-        <StatusLegend className="paper-grain ml-auto hidden rounded-full px-4 py-1.5 lg:flex" />
+        <Image src="/logo.webp" alt="昇咖啡" width={36} height={36} className="hidden h-9 w-9 rounded-lg lg:block" />
+        <h1 className="font-serif text-lg font-medium">訂位詳情</h1>
+        <span className="ml-1 hidden text-[13px] text-ink-soft sm:inline">範例・客人資料是假的</span>
+        <StatusLegend className="ml-auto hidden lg:flex" />
       </header>
 
       <div className="flex flex-1 lg:min-h-0">
@@ -87,8 +89,8 @@ export function Example({ initialDrawer = null, initialNav = false }: { initialD
             ]} />
           </div>
 
-          <section id="menu" aria-labelledby="menu-heading" className="flex min-h-0 flex-col rounded-[18px] bg-ticket/60 p-3 lg:p-4">
-            <h2 id="menu-heading" className="mb-3 font-round text-xl font-bold">加點</h2>
+          <section id="menu" aria-labelledby="menu-heading" className="flex min-h-0 flex-col rounded-3xl bg-white/55 p-3 ring-1 ring-ink/[0.04] lg:p-4">
+            <h2 id="menu-heading" className="mb-3 font-serif text-xl font-medium">加點</h2>
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[7rem_1fr]">
               <CategoryRail categories={rail} value={category} onChange={setCategory} />
               <div className="min-h-0 overflow-y-auto">
