@@ -117,4 +117,17 @@ describe("AdminShell", () => {
 
     Object.defineProperty(window, "location", { configurable: true, value: original });
   });
+
+  it("bottom nav has exactly one grid column per item (no empty slot)", () => {
+    render(
+      <AdminShell title="t">
+        <p>x</p>
+      </AdminShell>
+    );
+    const list = screen.getByRole("navigation", { name: "後台導覽" }).querySelector("ul")!;
+    const items = list.querySelectorAll(":scope > li").length;
+    const cols = list.className.match(/(?:^|\s)grid-cols-(\d+)(?:\s|$)/g) ?? [];
+    expect(cols).toHaveLength(1);
+    expect(cols[0]?.trim()).toBe(`grid-cols-${items}`);
+  });
 });

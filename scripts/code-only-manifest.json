@@ -1,9 +1,10 @@
 {
-  "baseline": "e95edab31d1bd692521224f1f8f46c165480f7d0",
-  "review_base": "e95edab31d1bd692521224f1f8f46c165480f7d0",
+  "baseline": "fa6bc9ce1c9d2a629573c4e206c9f05a7b53b976",
+  "review_base": "fa6bc9ce1c9d2a629573c4e206c9f05a7b53b976",
   "approved_files": {
-    "CHANGELOG.md": "6373b5de67f31c22cbc15858dcf6e1969bcaa79b",
+    "CHANGELOG.md": "00dc15031c96ebb8e2dfd375448ed5fc50cf087a",
     "DESIGN.md": "c913504bc3557b54c37f113b5fdb4d5b8ea4fc56",
+    "LICENSE": "fc51ae1e09fbe86e566048aaf4879dc0bb5543ed",
     "e2e/floor-checkout.spec.ts": "2aa57b36a5f8cfc618f8dd204062f80a1fe068ee",
     "src/app/admin/reservation-orders/[id]/page.tsx": "bbd03fab1a087a7cbd68b1f52b130b714e0e3861",
     "src/components/ReservationList.restore.test.tsx": "c0a8e61f205f4e62e5d770270049a17742f4c24e",

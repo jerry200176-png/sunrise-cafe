@@ -120,7 +120,7 @@ test.describe("今日場控 /admin/today", () => {
     await expect(page.getByRole("heading", { name: "今日場控" })).toBeVisible();
     await expect(page.getByText("王小明").first()).toBeVisible();
     await expect(page.getByText("未付訂金").first()).toBeVisible();
-    // #685：等位先藏起來（資料照讀，畫面不顯示）
+    // #685：等位先藏起來（不查也不顯示）
     await expect(page.getByText("等位待處理")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^等位/ })).toHaveCount(0);
     await expect(page.getByText("7/15（週三）").first()).toBeVisible();

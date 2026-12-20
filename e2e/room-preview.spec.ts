@@ -38,9 +38,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     const choices = page.getByLabel("選擇要查看照片的包廂");
     await expect(choices.getByRole("button")).toHaveCount(5);
     await choices.getByRole("button", { name: "包廂4 · 沒有連續 2 小時的空檔" }).click();
-    // #685：額滿不再提供候補，改成回去重選日期
+    // #685：額滿不再提供候補；卡片只留紅字，回去重選日期用步驟上方那顆
     await expect(page.locator("#booking-room-card-r3").getByRole("link", { name: "加入等位清單" })).toHaveCount(0);
-    await expect(page.locator("#booking-room-card-r3").getByRole("button", { name: "← 重選日期" })).toBeVisible();
+    await expect(page.locator("#booking-room-card-r3").getByRole("button", { name: "← 重選日期" })).toHaveCount(0);
+    await expect(page.locator("#booking-room-card-r3").getByText("沒有連續 2 小時的空檔")).toBeVisible();
     await choices.getByRole("button", { name: "包廂2 · 可預約" }).click();
     const card = page.locator("#booking-room-card-r1");
     await expect(card).toBeFocused();
@@ -51,7 +52,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     await expect(page.locator("#booking-room-card-r4").getByRole("link", { name: "加入等位清單" })).toHaveCount(0);
     await page.getByLabel("預計人數（選填）").fill("");
     await choices.getByRole("button", { name: "會議室 · 本日已滿" }).click();
-    await expect(page.locator("#booking-room-card-r4").getByRole("button", { name: "← 重選日期" })).toBeVisible();
+    await expect(page.locator("#booking-room-card-r4").getByRole("button", { name: "← 重選日期" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "← 重選日期" })).toHaveCount(1);
     await scene.dispatchEvent("webglcontextlost");
     await expect(page.getByText("暫時無法顯示整店 3D，仍可透過下方照片選擇包廂。")).toBeVisible();
     await page.locator("#booking-room-card-r0").getByRole("button").click();
@@ -93,6 +95,7 @@ test("a fragmented room offers picking another date instead of a waitlist (#685)
   await page.locator("#booking-date").fill(date);
   await page.getByRole("button", { name: "下一步" }).click();
   await expect(page.locator("#booking-room-card-r3").getByRole("link", { name: "加入等位清單" })).toHaveCount(0);
-  await page.locator("#booking-room-card-r3").getByRole("button", { name: "← 重選日期" }).click();
+  await expect(page.locator("#booking-room-card-r3").getByRole("button", { name: "← 重選日期" })).toHaveCount(0);
+  await page.getByRole("button", { name: "← 重選日期" }).click();
   await expect(page.locator("#booking-date")).toBeVisible();
 });

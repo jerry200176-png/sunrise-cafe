@@ -38,6 +38,10 @@ const NAV = [
   { href: "/admin/dashboard", label: "儀表板", icon: LayoutDashboard },
 ];
 
+// Tailwind 看不到動態 class，所以用固定對照表：欄數永遠等於選單項目數，不會留空格。
+const NAV_COLS: Record<number, string> = { 4: "grid-cols-4", 5: "grid-cols-5", 6: "grid-cols-6" };
+const NAV_GRID_COLS = NAV_COLS[NAV.length];
+
 const MAX_W = {
   lg: "max-w-lg",
   "3xl": "max-w-3xl",
@@ -122,7 +126,7 @@ export function AdminShell({
           className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/90 bg-white/95 backdrop-blur-md sticky-bottom-safe md:static md:z-auto md:border-t-0 md:bg-transparent md:backdrop-blur-none"
           aria-label="後台導覽"
         >
-          <ul className={`mx-auto grid ${width} grid-cols-6 gap-0.5 px-1 pt-1.5`}>
+          <ul className={`mx-auto grid ${width} ${NAV_GRID_COLS} gap-0.5 px-1 pt-1.5`}>
             {NAV.map(({ href, label, icon: Icon, ...rest }) => {
               const exact = "exact" in rest && rest.exact;
               const active = exact

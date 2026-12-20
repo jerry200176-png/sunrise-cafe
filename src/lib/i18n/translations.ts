@@ -153,6 +153,8 @@ const zhTW: Dict = {
   "book.error.goToQuery": "前往查詢我的訂位",
   "book.error.callStore": "致電店家：{{phone}}",
 
+  "waitlist.closed": "目前不開放候補，請重新選擇時段。",
+  "waitlist.closedBack": "回到訂位",
   "waitlist.headerTitle": "加入等位清單",
   "waitlist.headerDesc": "有人取消時將優先通知您",
   "waitlist.branch": "分店",
@@ -519,6 +521,8 @@ const en: Dict = {
   "book.error.goToQuery": "Go to My Bookings",
   "book.error.callStore": "Call the store: {{phone}}",
 
+  "waitlist.closed": "The waitlist is not open right now. Please choose another time.",
+  "waitlist.closedBack": "Back to booking",
   "waitlist.headerTitle": "Join the Waitlist",
   "waitlist.headerDesc": "We'll notify you first if a slot opens up",
   "waitlist.branch": "Branch",
@@ -885,6 +889,8 @@ const ja: Dict = {
   "book.error.goToQuery": "「予約を確認」へ",
   "book.error.callStore": "店舗に電話：{{phone}}",
 
+  "waitlist.closed": "現在キャンセル待ちは受け付けていません。別の時間をお選びください。",
+  "waitlist.closedBack": "予約に戻る",
   "waitlist.headerTitle": "キャンセル待ちに登録",
   "waitlist.headerDesc": "空きが出た際に優先してご連絡します",
   "waitlist.branch": "店舗",
