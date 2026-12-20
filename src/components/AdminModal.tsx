@@ -36,7 +36,7 @@ export function AdminModal({ open, title, onClose, children, icon, error }: Admi
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-sm overscroll-contain"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40 p-0 sm:p-4 backdrop-blur-sm overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-modal-title"
@@ -44,26 +44,26 @@ export function AdminModal({ open, title, onClose, children, icon, error }: Admi
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl outline-none"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-card outline-none"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-ink/10 px-5 py-4">
           <div className="flex items-center gap-2">
             {icon}
-            <h3 id="admin-modal-title" className="text-base font-semibold text-stone-800">
+            <h3 id="admin-modal-title" className="font-serif text-lg font-medium text-ink">
               {title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="-mr-2 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100"
+            className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink-soft hover:bg-paper-deep"
             aria-label="關閉"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         {error && (
-          <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="mx-5 mt-4 rounded-xl border border-brick/30 bg-brick/10 px-3 py-2 text-sm text-brick">
             {error}
           </p>
         )}

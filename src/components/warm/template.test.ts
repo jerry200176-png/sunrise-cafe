@@ -29,7 +29,7 @@ export function templateViolations(source: string): string[] {
   // 純數字的 #444 是 issue 編號；放在引號／括號裡、或帶 a–f 字母的才算顏色
   if (/#(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{3,8}\b|["'`[(]#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(/.test(source)) hits.push("raw colour (hex / rgb / hsl)");
   if (/\bstyle\s*=/.test(source)) hits.push("inline style= (use template classes)");
-  for (const raw of source.split(/[\s"'`{}()?,;<>=+|&]+/)) {
+  for (const raw of source.replace(/transition-\[[^\]]*\]/g, "").split(/[\s"'`{}()?,;<>=+|&]+/)) {
     const token = raw.split(":").pop()!.replace(/^[!-]+/, "");
     if (!token) continue;
     if (/^font-(semibold|bold|extrabold|black)$/.test(token)) hits.push(`${token}: template uses normal / medium`);
@@ -61,8 +61,9 @@ function walk(dir: string): string[] {
 const files = walk(__dirname);
 
 // Phase 2：已換成模板的正式畫面也要守住。檔案裡有 warm:start／warm:end 的，只檢查那幾段（其餘還沒換）。
-const SCREENS = ["../admin/RoomCheckoutPanel.tsx", "../admin/DepositStatusControl.tsx", "../ReservationList.tsx",
-  "../../app/admin/reservation-orders/[id]/page.tsx"].map((file) => join(__dirname, file));
+const SCREENS = ["../admin/RoomCheckoutPanel.tsx", "../admin/DepositStatusControl.tsx", "../admin/DepositPaidDialog.tsx",
+  "../ReservationList.tsx", "../ConfirmDialog.tsx", "../AdminModal.tsx", "../AddReservationForm.tsx",
+  "../../app/admin/reservation-orders/[id]/page.tsx", "../../app/admin/page.tsx", "../admin/AdminShell.tsx"].map((file) => join(__dirname, file));
 export function templatedPart(source: string): string {
   const parts = source.match(/warm:start[\s\S]*?warm:end/g);
   return parts ? parts.join("\n") : source;

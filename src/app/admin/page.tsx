@@ -687,7 +687,7 @@ export default function AdminBranchesRoomsPage() {
       <AdminShell title="後台管理" subtitle="載入中…" backHref="/" showLogout={false}>
         <div className="space-y-3" aria-busy="true" aria-label="載入後台">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-2xl bg-stone-200/80" />
+            <div key={i} className="h-24 animate-pulse rounded-3xl bg-paper-deep" />
           ))}
         </div>
       </AdminShell>
@@ -703,18 +703,18 @@ export default function AdminBranchesRoomsPage() {
       >
         <div className="space-y-6">
         {branchError && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brick/30 bg-brick/10 px-4 py-3 text-sm text-brick" role="alert">
             <span>分店載入失敗：{branchError}</span>
-            <button type="button" className="min-h-11 rounded-lg border border-red-300 bg-white px-3 font-medium" onClick={() => { setLoading(true); void loadBranches().finally(() => { if (mounted.current) setLoading(false); }); }}>重試載入分店</button>
+            <button type="button" className="min-h-11 rounded-full border border-brick/30 bg-white px-3 font-medium" onClick={() => { setLoading(true); void loadBranches().finally(() => { if (mounted.current) setLoading(false); }); }}>重試載入分店</button>
           </div>
         )}
         {/* 訂位管理 */}
         <span id="reservations" />
-        <section id="reservation-management" className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section id="reservation-management" className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-violet-500" />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">訂位列表</h2>
+              <CalendarDays className="h-4 w-4 text-caramel-deep" />
+              <h2 className="text-sm font-medium tracking-wide text-ink">訂位列表</h2>
             </div>
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto [&>div]:min-w-0 [&_select]:min-h-11 [&_select]:min-w-0">
               <BranchSwitcher
@@ -724,16 +724,16 @@ export default function AdminBranchesRoomsPage() {
                 disabled={loading || Boolean(branchError)}
               />
               <button type="button" onClick={() => setAddFormOpen(true)} disabled={!reservationBranchId || Boolean(branchError) || reservationRoomState.branchId !== reservationBranchId || reservationRoomState.status !== "ready"}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-700 px-3 text-sm font-medium text-white transition-colors hover:bg-amber-800 disabled:opacity-50">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-caramel-deep px-3 text-sm font-medium text-white transition-colors hover:bg-caramel-deeper disabled:opacity-50">
                 <Plus className="h-3.5 w-3.5" /> 新增訂位
               </button>
             </div>
           </div>
           <div className="p-4">
             {identityError && (
-              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-caramel/50 bg-paper-deep p-3 text-sm text-caramel-deeper">
                 <span>無法確認身分，切換分店只影響目前畫面，無法儲存全站預設。</span>
-                <button type="button" className="min-h-11 rounded-lg border border-amber-300 bg-white px-3" onClick={() => {
+                <button type="button" className="min-h-11 rounded-full border border-caramel/50 bg-white px-3" onClick={() => {
                   roleChecked.current = false;
                   if (userSelectedBranch.current) pendingBranchChoice.current = { id: reservationBranchRef.current };
                   setIdentityError(false);
@@ -741,21 +741,21 @@ export default function AdminBranchesRoomsPage() {
                 }}>重試確認身分</button>
               </div>
             )}
-            {branchSaveWaiting && <p role="status" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">全站預設分店仍在儲存中，請稍候；請勿重複操作。</p>}
+            {branchSaveWaiting && <p role="status" className="mb-3 rounded-xl bg-paper-deep p-3 text-sm text-caramel-deeper">全站預設分店仍在儲存中，請稍候；請勿重複操作。</p>}
             {branchSaveError && (
-              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-brick/30 bg-brick/10 p-3 text-sm text-brick">
                 <span>{branchSaveError}</span>
-                <button type="button" className="min-h-11 rounded-lg border border-red-300 bg-white px-3" onClick={() => persistCurrentBranch(reservationBranchRef.current)}>手動重試儲存預設分店</button>
+                <button type="button" className="min-h-11 rounded-full border border-brick/30 bg-white px-3" onClick={() => persistCurrentBranch(reservationBranchRef.current)}>手動重試儲存預設分店</button>
               </div>
             )}
             {branchError ? (
-              <p className="text-sm text-red-700">請先重試載入分店，再查看訂位。</p>
+              <p className="text-sm text-brick">請先重試載入分店，再查看訂位。</p>
             ) : reservationBranchId && (reservationRoomState.branchId !== reservationBranchId || reservationRoomState.status === "loading") ? (
-              <p role="status" className="text-sm text-stone-500">正在載入包廂資料…</p>
+              <p role="status" className="text-sm text-ink-soft">正在載入包廂資料…</p>
             ) : reservationBranchId && reservationRoomState.status === "error" ? (
-              <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">
+              <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-brick">
                 <span>訂位包廂載入失敗：{reservationRoomState.message}</span>
-                <button type="button" className="min-h-11 rounded-lg border border-red-300 bg-white px-3" onClick={() => setReservationRoomRetry((n) => n + 1)}>重試訂位包廂</button>
+                <button type="button" className="min-h-11 rounded-full border border-brick/30 bg-white px-3" onClick={() => setReservationRoomRetry((n) => n + 1)}>重試訂位包廂</button>
               </div>
             ) : (
               <ReservationList
@@ -770,7 +770,7 @@ export default function AdminBranchesRoomsPage() {
 
           {/* Floor ops — primary */}
           <section aria-label="今日營運">
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500">
+            <p className="mb-2.5 text-xs font-medium tracking-[0.22em] text-ink-soft">
               今日營運
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -786,16 +786,16 @@ export default function AdminBranchesRoomsPage() {
                   href={href}
                   className={`group flex flex-col gap-2 rounded-2xl border p-3.5 transition-[transform,border-color,background-color,box-shadow] duration-200 active:scale-[0.98] ${
                     primary
-                      ? "border-amber-300/80 bg-gradient-to-br from-amber-600 to-amber-700 text-white shadow-[0_10px_24px_-14px_rgba(180,83,9,0.65)] hover:-translate-y-0.5"
-                      : "border-stone-200 bg-white text-stone-800 shadow-sm hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md"
+                      ? "border-caramel/50 bg-gradient-to-br from-caramel-deep to-caramel-deeper text-white shadow-cta hover:-translate-y-0.5"
+                      : "border-ink/10 bg-white text-ink shadow-tile hover:-translate-y-0.5 hover:border-caramel/50 hover:shadow-tile"
                   }`}
                 >
                   <Icon
-                    className={`h-5 w-5 ${primary ? "text-amber-100" : "text-amber-700"}`}
+                    className={`h-5 w-5 ${primary ? "text-white" : "text-caramel-deep"}`}
                     strokeWidth={1.5}
                   />
-                  <span className="text-sm font-semibold tracking-wide">{label}</span>
-                  <span className={`text-[11px] ${primary ? "text-amber-100/80" : "text-stone-400"}`}>
+                  <span className="text-sm font-medium tracking-wide">{label}</span>
+                  <span className={`text-xs ${primary ? "text-white" : "text-ink-soft"}`}>
                     {hint}
                   </span>
                 </Link>
@@ -805,10 +805,10 @@ export default function AdminBranchesRoomsPage() {
 
           {/* Tools — secondary */}
           <section aria-label="其他功能">
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500">
+            <p className="mb-2.5 text-xs font-medium tracking-[0.22em] text-ink-soft">
               其他功能
             </p>
-            <ul className="divide-y divide-stone-200/80 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <ul className="divide-y divide-ink/10 overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
               {[
                 { href: "/admin/orders", icon: ChefHat, label: "即時訂單" },
                 { href: "/admin/menu", icon: UtensilsCrossed, label: "菜單管理" },
@@ -820,13 +820,13 @@ export default function AdminBranchesRoomsPage() {
                 <li key={href}>
                   <Link
                     href={href}
-                    className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-stone-700 transition-[background-color] duration-200 hover:bg-stone-50"
+                    className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-ink transition-[background-color] duration-200 hover:bg-paper-deep"
                   >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-amber-700 ring-1 ring-stone-200/80">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-paper-deep text-caramel-deep ring-1 ring-ink/10">
                       <Icon className="h-4 w-4" strokeWidth={1.5} />
                     </span>
                     <span className="flex-1">{label}</span>
-                    <span className="text-stone-300" aria-hidden>
+                    <span className="text-ink-soft" aria-hidden>
                       →
                     </span>
                   </Link>
@@ -836,54 +836,54 @@ export default function AdminBranchesRoomsPage() {
           </section>
 
         {error && (
-          <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <div className="flex items-center gap-3 rounded-xl border border-brick/30 bg-brick/10 px-4 py-3 text-sm text-brick" role="alert">
             <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             {error}
           </div>
         )}
 
-        <p className="pt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500">店務設定（分店、包廂、訂金、公休日）</p>
+        <p className="pt-2 text-xs font-medium tracking-[0.22em] text-ink-soft">店務設定（分店、包廂、訂金、公休日）</p>
         {/* 分店管理 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/70 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex items-center justify-between border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2.5">
-              <Building2 className="h-4 w-4 text-amber-700" strokeWidth={1.5} />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">分店管理</h2>
+              <Building2 className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />
+              <h2 className="text-sm font-medium tracking-wide text-ink">分店管理</h2>
             </div>
             <button
               type="button"
               onClick={openAddBranch}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white transition-[background-color] duration-200 hover:bg-amber-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white transition-[background-color] duration-200 hover:bg-caramel-deeper"
             >
               <Plus className="h-3.5 w-3.5" /> 新增分店
             </button>
           </div>
           <div className="p-4">
           {branchError ? (
-            <p className="text-sm text-red-700">分店資料暫時無法顯示，請重試。</p>
+            <p className="text-sm text-brick">分店資料暫時無法顯示，請重試。</p>
           ) : branches.length === 0 ? (
-            <p className="text-sm text-stone-400 py-2">尚無分店，請新增。</p>
+            <p className="text-sm text-ink-soft py-2">尚無分店，請新增。</p>
           ) : (
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-ink/10">
               {branches.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
                   <div>
-                    <p className="font-medium text-stone-800">{b.name}</p>
-                    <p className="text-sm text-stone-500 flex items-center gap-1 mt-0.5">
+                    <p className="font-medium text-ink">{b.name}</p>
+                    <p className="text-sm text-ink-soft flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3.5 w-3.5" />
                       {b.address || "—"} · {b.phone || "—"}
                     </p>
-                    <p className="text-xs text-stone-400 mt-0.5">
+                    <p className="text-xs text-ink-soft mt-0.5">
                       營業時間 {formatTime(b.open_time)} ~ {formatTime(b.close_time)}
                     </p>
                   </div>
                   <div className="flex gap-1.5">
                     <button type="button" onClick={() => openEditBranch(b)} title="編輯" aria-label={`編輯 ${b.name}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-colors">
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 text-ink-soft hover:bg-paper-deep hover:text-ink transition-colors">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={() => setConfirmDeleteBranchId(b.id)} title="封存" aria-label={`封存 ${b.name}`}
-                      className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-lg border border-stone-200 px-2 text-xs text-stone-600 hover:bg-stone-50 transition-colors">
+                      className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-ink/15 px-2 text-xs text-ink-soft hover:bg-paper-deep transition-colors">
                       <Archive className="h-3.5 w-3.5" /> 封存
                     </button>
                   </div>
@@ -892,14 +892,14 @@ export default function AdminBranchesRoomsPage() {
             </ul>
           )}
           {archivedBranches.length > 0 && (
-            <details className="mt-3 border-t border-stone-100 pt-3">
-              <summary className="cursor-pointer text-sm text-stone-500">已封存的分店（{archivedBranches.length}）</summary>
-              <ul className="mt-2 divide-y divide-stone-100">
+            <details className="mt-3 border-t border-ink/10 pt-3">
+              <summary className="cursor-pointer text-sm text-ink-soft">已封存的分店（{archivedBranches.length}）</summary>
+              <ul className="mt-2 divide-y divide-ink/10">
                 {archivedBranches.map((b) => (
                   <li key={b.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="text-sm text-stone-500">{b.name}</span>
+                    <span className="text-sm text-ink-soft">{b.name}</span>
                     <button type="button" onClick={() => void setArchived(b.id, false)}
-                      className="min-h-[44px] rounded-lg border border-stone-200 px-3 text-sm text-stone-700 hover:bg-stone-50">
+                      className="min-h-11 rounded-full border border-ink/15 px-3 text-sm text-ink hover:bg-paper-deep">
                       還原
                     </button>
                   </li>
@@ -911,19 +911,19 @@ export default function AdminBranchesRoomsPage() {
         </section>
 
         {/* 包廂管理 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <LayoutGrid className="h-4 w-4 text-amber-500" />
-                <h2 className="text-sm font-semibold tracking-wide text-stone-700">包廂管理</h2>
+                <LayoutGrid className="h-4 w-4 text-caramel-deep" />
+                <h2 className="text-sm font-medium tracking-wide text-ink">包廂管理</h2>
               </div>
               <select
                 aria-label="選擇要管理包廂的分店"
                 value={selectedBranchId ?? ""}
                 onChange={(e) => setSelectedBranchId(e.target.value || null)}
                 disabled={Boolean(branchError)}
-                className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-700 focus:border-amber-400 focus:outline-none"
+                className="rounded-xl border border-ink/15 bg-white px-3 py-1.5 text-base sm:text-sm text-ink focus:border-caramel-deep focus:outline-none min-h-11"
               >
                 <option value="">選擇分店</option>
                 {branches.map((b) => (
@@ -933,30 +933,30 @@ export default function AdminBranchesRoomsPage() {
             </div>
             {selectedBranchId && !branchError && (
               <button type="button" onClick={openAddRoom}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper transition-colors">
                 <Plus className="h-3.5 w-3.5" /> 新增包廂
               </button>
             )}
           </div>
           <div className="p-4">
           {branchError ? (
-            <p className="py-2 text-sm text-red-700">請先重試載入分店，再管理包廂。</p>
+            <p className="py-2 text-sm text-brick">請先重試載入分店，再管理包廂。</p>
           ) : !selectedBranchId ? (
-            <p className="py-2 text-sm text-stone-400">請先選擇分店以管理包廂。</p>
+            <p className="py-2 text-sm text-ink-soft">請先選擇分店以管理包廂。</p>
           ) : roomState.branchId !== selectedBranchId || roomState.status === "loading" ? (
-            <p role="status" className="py-2 text-sm text-stone-500">正在載入包廂資料…</p>
+            <p role="status" className="py-2 text-sm text-ink-soft">正在載入包廂資料…</p>
           ) : roomState.status === "error" ? (
-            <div role="alert" className="flex flex-wrap items-center gap-3 py-2 text-sm text-red-700">
+            <div role="alert" className="flex flex-wrap items-center gap-3 py-2 text-sm text-brick">
               <span>包廂載入失敗：{roomState.message}</span>
-              <button type="button" className="min-h-11 rounded-lg border border-red-300 bg-white px-3" onClick={() => void loadRooms(selectedBranchId)}>重試包廂</button>
+              <button type="button" className="min-h-11 rounded-full border border-brick/30 bg-white px-3" onClick={() => void loadRooms(selectedBranchId)}>重試包廂</button>
             </div>
           ) : rooms.length === 0 ? (
-            <p className="py-2 text-sm text-stone-400">此分店尚無包廂，請新增。</p>
+            <p className="py-2 text-sm text-ink-soft">此分店尚無包廂，請新增。</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-100 text-left text-xs font-semibold tracking-wide text-stone-400 uppercase">
+                  <tr className="border-b border-ink/10 text-left text-xs font-medium tracking-wide text-ink-soft ">
                     <th className="pb-2.5 pr-3">名稱</th>
                     <th className="pb-2.5 pr-3">類型</th>
                     <th className="pb-2.5 pr-3">人數</th>
@@ -966,19 +966,19 @@ export default function AdminBranchesRoomsPage() {
                 </thead>
                 <tbody>
                   {rooms.map((r, idx) => (
-                    <tr key={r.id} className={`border-b border-stone-50 ${idx % 2 === 0 ? "" : "bg-stone-50/40"}`}>
-                      <td className="py-2.5 pr-3 font-medium text-stone-800">{r.name}</td>
-                      <td className="py-2.5 pr-3 text-stone-500">{r.type || "—"}</td>
-                      <td className="py-2.5 pr-3 text-stone-500">{r.min_capacity && r.min_capacity < r.capacity ? `${r.min_capacity}–${r.capacity}` : r.capacity} 人</td>
-                      <td className="py-2.5 pr-3 text-stone-500">${Number(r.price_weekday)} / ${Number(r.price_weekend)}</td>
+                    <tr key={r.id} className={`border-b border-ink/10 ${idx % 2 === 0 ? "" : "bg-paper"}`}>
+                      <td className="py-2.5 pr-3 font-medium text-ink">{r.name}</td>
+                      <td className="py-2.5 pr-3 text-ink-soft">{r.type || "—"}</td>
+                      <td className="py-2.5 pr-3 text-ink-soft">{r.min_capacity && r.min_capacity < r.capacity ? `${r.min_capacity}–${r.capacity}` : r.capacity} 人</td>
+                      <td className="py-2.5 pr-3 text-ink-soft">${Number(r.price_weekday)} / ${Number(r.price_weekend)}</td>
                       <td className="py-2.5">
                         <div className="flex gap-1">
                           <button type="button" onClick={() => openEditRoom(r)} title="編輯" aria-label={`編輯 ${r.name}`}
-                            className="flex h-11 w-11 items-center justify-center rounded border border-stone-200 text-stone-500 hover:bg-stone-50 transition-colors">
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 text-ink-soft hover:bg-paper-deep transition-colors">
                             <Pencil className="h-3 w-3" />
                           </button>
                           <button type="button" onClick={() => setConfirmDeleteRoomId(r.id)} title="刪除" aria-label={`刪除 ${r.name}`}
-                            className="flex h-11 w-11 items-center justify-center rounded border border-red-100 text-red-400 hover:bg-red-50 transition-colors">
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-brick/30 text-brick hover:bg-brick/10 transition-colors">
                             <Trash2 className="h-3 w-3" />
                           </button>
                         </div>
@@ -993,58 +993,58 @@ export default function AdminBranchesRoomsPage() {
         </section>
 
         {/* 包廂租借注意事項 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <ClipboardList className="h-4 w-4 text-amber-700" strokeWidth={1.5} />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">包廂租借注意事項</h2>
+              <ClipboardList className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />
+              <h2 className="text-sm font-medium tracking-wide text-ink">包廂租借注意事項</h2>
             </div>
             <div className="flex items-center gap-2">
               <button type="button" onClick={addSection}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm text-ink-soft hover:bg-paper-deep transition-colors">
                 <Plus className="h-3.5 w-3.5" /> 新增段落
               </button>
               <button type="button" onClick={saveRentalNotes} disabled={notesSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 transition-colors">
                 {notesSaving ? "儲存中…" : notesSaved ? "✓ 已儲存" : "儲存"}
               </button>
             </div>
           </div>
           <div className="p-4">
           {rentalNotes.length === 0 ? (
-            <p className="py-2 text-sm text-stone-400">尚無注意事項。點擊「新增段落」開始編輯。</p>
+            <p className="py-2 text-sm text-ink-soft">尚無注意事項。點擊「新增段落」開始編輯。</p>
           ) : (
             <div className="space-y-3">
               {rentalNotes.map((section, si) => (
-                <div key={si} className="rounded-xl border border-stone-100 bg-stone-50/50 p-3">
+                <div key={si} className="rounded-xl border border-ink/10 bg-paper p-3">
                   <div className="flex items-center gap-2 mb-2.5">
                     <input type="text" value={section.title}
                       onChange={(e) => updateSectionTitle(si, e.target.value)}
                       placeholder="段落標題（例：💰 費用說明）"
-                      className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 focus:border-amber-400 focus:outline-none"
+                      className="flex-1 rounded-xl border border-ink/15 bg-white px-3 py-1.5 text-base sm:text-sm font-medium text-ink focus:border-caramel-deep focus:outline-none min-h-11"
                     />
                     <button type="button" onClick={() => removeSection(si)} title="刪除此段落"
-                      className="rounded-lg border border-red-100 p-1.5 text-red-400 hover:bg-red-50 transition-colors">
+                      className="rounded-full border border-brick/30 p-1.5 text-brick hover:bg-brick/10 transition-colors">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   <div className="space-y-1.5 pl-1">
                     {section.items.map((item, ii) => (
                       <div key={ii} className="flex items-center gap-2">
-                        <span className="text-amber-400 text-sm">•</span>
+                        <span className="text-caramel-deep text-sm">•</span>
                         <input type="text" value={item}
                           onChange={(e) => updateSectionItem(si, ii, e.target.value)}
                           placeholder="條目內容"
-                          className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-sm focus:border-amber-400 focus:outline-none"
+                          className="flex-1 rounded-xl border border-ink/15 bg-white px-2.5 py-1 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11"
                         />
                         <button type="button" onClick={() => removeSectionItem(si, ii)} title="刪除此條目"
-                          className="rounded border border-red-100 p-1 text-red-300 hover:bg-red-50 transition-colors">
+                          className="rounded-full border border-brick/30 p-1 text-brick hover:bg-brick/10 transition-colors">
                           <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
                     <button type="button" onClick={() => addSectionItem(si)}
-                      className="mt-1 text-xs text-amber-600 hover:text-amber-800 transition-colors">
+                      className="mt-1 text-xs text-caramel-deep hover:text-caramel-deeper transition-colors">
                       + 新增條目
                     </button>
                   </div>
@@ -1056,43 +1056,43 @@ export default function AdminBranchesRoomsPage() {
         </section>
 
         {/* 訂金支付方式 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-blue-400" />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">訂金支付方式</h2>
+              <CalendarDays className="h-4 w-4 text-caramel-deep" />
+              <h2 className="text-sm font-medium tracking-wide text-ink">訂金支付方式</h2>
             </div>
             <button type="button" onClick={saveDepositInfo} disabled={depositInfoSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+              className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 transition-colors">
               {depositInfoSaving ? "儲存中…" : depositInfoSaved ? "✓ 已儲存" : "儲存"}
             </button>
           </div>
           <div className="p-4">
-            <p className="mb-2 text-xs text-stone-400">設定後會顯示在客人填寫訂位表單的最下方，例如：匯款銀行、帳號、戶名等。</p>
+            <p className="mb-2 text-xs text-ink-soft">設定後會顯示在客人填寫訂位表單的最下方，例如：匯款銀行、帳號、戶名等。</p>
             <textarea
               value={depositInfo}
               onChange={(e) => setDepositInfo(e.target.value)}
               rows={4}
               placeholder={"例如：\n訂金請於確認後 3 天內匯款至\n銀行：台灣銀行（004）\n帳號：123-456-789012\n戶名：昇咖啡有限公司"}
-              className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none resize-none"
+              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm focus:border-caramel-deep focus:outline-none resize-none"
             />
           </div>
         </section>
 
         {/* Google 評論邀請 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <Star className="h-4 w-4 text-amber-400" />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">Google 評論邀請</h2>
+              <Star className="h-4 w-4 text-caramel-deep" />
+              <h2 className="text-sm font-medium tracking-wide text-ink">Google 評論邀請</h2>
             </div>
             <button type="button" onClick={saveGoogleReviewUrl} disabled={googleReviewUrlSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+              className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 transition-colors">
               {googleReviewUrlSaving ? "儲存中…" : googleReviewUrlSaved ? "✓ 已儲存" : "儲存"}
             </button>
           </div>
           <div className="p-4">
-            <p className="mb-2 text-xs text-stone-400">
+            <p className="mb-2 text-xs text-ink-soft">
               設定後，當訂位在「訂位管理」標記為「已完成」，且客人已綁定 LINE，會自動發送一則感謝訊息附上此連結，邀請客人留下 Google 評論。留空則不會發送。
             </p>
             <input
@@ -1100,28 +1100,28 @@ export default function AdminBranchesRoomsPage() {
               value={googleReviewUrl}
               onChange={(e) => setGoogleReviewUrl(e.target.value)}
               placeholder="https://g.page/r/xxxxxxxx/review"
-              className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
+              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11"
             />
           </div>
         </section>
 
         {/* 公休日設定 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <CalendarX className="h-4 w-4 text-red-400" />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">公休日設定</h2>
+              <CalendarX className="h-4 w-4 text-brick" />
+              <h2 className="text-sm font-medium tracking-wide text-ink">公休日設定</h2>
             </div>
             <button type="button" onClick={saveClosedDates} disabled={closedDatesSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+              className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 transition-colors">
               {closedDatesSaving ? "儲存中…" : closedDatesSaved ? "✓ 已儲存" : "儲存"}
             </button>
           </div>
           <div className="p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5">
-              <p className="text-sm text-amber-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-caramel/50 bg-paper-deep px-3 py-2.5">
+              <p className="text-sm text-caramel-deeper">
                 設定分店：
-                <span className="ml-1 font-semibold">
+                <span className="ml-1 font-medium">
                   {reservationBranchId
                     ? branches.find((b) => b.id === reservationBranchId)?.name ?? "—"
                     : "請先選擇分店"}
@@ -1140,22 +1140,22 @@ export default function AdminBranchesRoomsPage() {
                 value={closedDateInput}
                 onChange={(e) => setClosedDateInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addClosedDate()}
-                className="rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
+                className="rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11"
               />
               <button type="button" onClick={addClosedDate} disabled={!closedDateInput}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-600 hover:bg-stone-50 disabled:opacity-40 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-2 text-sm text-ink-soft hover:bg-paper-deep disabled:opacity-40 transition-colors">
                 <Plus className="h-3.5 w-3.5" /> 新增
               </button>
             </div>
             {closedDates.length === 0 ? (
-              <p className="text-sm text-stone-400">尚無公休日設定。</p>
+              <p className="text-sm text-ink-soft">尚無公休日設定。</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {closedDates.map((d) => (
-                  <span key={d} className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-100 px-3 py-1 text-sm text-red-700">
+                  <span key={d} className="inline-flex items-center gap-1.5 rounded-full bg-brick/10 border border-brick/30 px-3 py-1 text-sm text-brick">
                     {d}
                     <button type="button" onClick={() => removeClosedDate(d)}
-                      className="rounded-full p-0.5 hover:bg-red-100 transition-colors" aria-label="移除">
+                      className="rounded-full p-0.5 hover:bg-brick/20 transition-colors" aria-label="移除">
                       <Trash2 className="h-3 w-3" />
                     </button>
                   </span>
@@ -1166,19 +1166,19 @@ export default function AdminBranchesRoomsPage() {
         </section>
 
         {/* 付款關鍵字設定 */}
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50/50 px-5 py-3.5">
+        <section className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-tile">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-paper px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-green-500" />
-              <h2 className="text-sm font-semibold tracking-wide text-stone-700">付款關鍵字設定</h2>
+              <CalendarDays className="h-4 w-4 text-leaf" />
+              <h2 className="text-sm font-medium tracking-wide text-ink">付款關鍵字設定</h2>
             </div>
             <button type="button" onClick={saveKeywords} disabled={keywordsSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+              className="inline-flex items-center gap-1.5 rounded-full bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 transition-colors">
               {keywordsSaving ? "儲存中…" : keywordsSaved ? "✓ 已儲存" : "儲存"}
             </button>
           </div>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-stone-400">客人傳送的訊息包含以下任一關鍵字（且非問句），系統會自動標記已付訂金。</p>
+            <p className="text-xs text-ink-soft">客人傳送的訊息包含以下任一關鍵字（且非問句），系統會自動標記已付訂金。</p>
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -1186,22 +1186,22 @@ export default function AdminBranchesRoomsPage() {
                 onChange={(e) => setKeywordInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addKeyword()}
                 placeholder="輸入關鍵字後按 Enter 或點新增"
-                className="flex-1 rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
+                className="flex-1 rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11"
               />
               <button type="button" onClick={addKeyword} disabled={!keywordInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-600 hover:bg-stone-50 disabled:opacity-40 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-2 text-sm text-ink-soft hover:bg-paper-deep disabled:opacity-40 transition-colors">
                 <Plus className="h-3.5 w-3.5" /> 新增
               </button>
             </div>
             {paymentKeywords.length === 0 ? (
-              <p className="text-sm text-stone-400">尚無關鍵字設定。</p>
+              <p className="text-sm text-ink-soft">尚無關鍵字設定。</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {paymentKeywords.map((kw) => (
-                  <span key={kw} className="inline-flex items-center gap-1.5 rounded-full bg-green-50 border border-green-100 px-3 py-1 text-sm text-green-700">
+                  <span key={kw} className="inline-flex items-center gap-1.5 rounded-full bg-leaf/10 border border-leaf/30 px-3 py-1 text-sm text-leaf">
                     {kw}
                     <button type="button" onClick={() => removeKeyword(kw)}
-                      className="rounded-full p-0.5 hover:bg-green-100 transition-colors" aria-label="移除">
+                      className="rounded-full p-0.5 hover:bg-leaf/20 transition-colors" aria-label="移除">
                       <Trash2 className="h-3 w-3" />
                     </button>
                   </span>
@@ -1233,66 +1233,66 @@ export default function AdminBranchesRoomsPage() {
         title={editingBranch ? "編輯分店" : "新增分店"}
         onClose={() => setBranchFormOpen(false)}
         error={modalError}
-        icon={<Building2 className="h-4 w-4 text-amber-600" />}
+        icon={<Building2 className="h-4 w-4 text-caramel-deep" />}
       >
         <form onSubmit={submitBranch} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">名稱 *</label>
-                <input type="text" required value={branchName} onChange={(e) => setBranchName(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：嘉義民雄店" />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">名稱 *</label>
+                <input type="text" required value={branchName} onChange={(e) => setBranchName(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：嘉義民雄店" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">地址</label>
-                <input type="text" value={branchAddress} onChange={(e) => setBranchAddress(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：嘉義縣民雄鄉..." />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">地址</label>
+                <input type="text" value={branchAddress} onChange={(e) => setBranchAddress(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：嘉義縣民雄鄉..." />
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">電話</label>
-                <input type="text" value={branchPhone} onChange={(e) => setBranchPhone(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：05-1234567" />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">電話</label>
+                <input type="text" value={branchPhone} onChange={(e) => setBranchPhone(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：05-1234567" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">店員 LINE 群組</label>
-                <input type="text" value={branchLineGroupId} onChange={(e) => setBranchLineGroupId(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="填入群組代碼（由工程人員提供）" />
-                <p className="mt-1 text-xs text-stone-400">設定後，每晚 8 點會自動把明天的訂位提醒傳到這個群組</p>
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">店員 LINE 群組</label>
+                <input type="text" value={branchLineGroupId} onChange={(e) => setBranchLineGroupId(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="填入群組代碼（由工程人員提供）" />
+                <p className="mt-1 text-xs text-ink-soft">設定後，每晚 8 點會自動把明天的訂位提醒傳到這個群組</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">對客顯示店名</label>
-                <input type="text" value={branchDisplayName} onChange={(e) => setBranchDisplayName(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：昇昇咖啡 (大安店)" />
-                <p className="mt-1 text-xs text-stone-400">繳費通知開頭顯示用；留空則自動以分店名稱組成</p>
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">對客顯示店名</label>
+                <input type="text" value={branchDisplayName} onChange={(e) => setBranchDisplayName(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：昇昇咖啡 (大安店)" />
+                <p className="mt-1 text-xs text-ink-soft">繳費通知開頭顯示用；留空則自動以分店名稱組成</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">匯款資訊</label>
-                <textarea value={branchPaymentInfo} onChange={(e) => setBranchPaymentInfo(e.target.value)} rows={4} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder={"【匯款資訊】\n銀行：台北富邦銀行 (012)\n帳號：8212-00000-8489-6\n戶名：..."} />
-                <p className="mt-1 text-xs text-stone-400">出現在繳費通知中的匯款帳號區塊；留空則改為「請依官網或現場指示付款」</p>
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">匯款資訊</label>
+                <textarea value={branchPaymentInfo} onChange={(e) => setBranchPaymentInfo(e.target.value)} rows={4} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none" placeholder={"【匯款資訊】\n銀行：台北富邦銀行 (012)\n帳號：8212-00000-8489-6\n戶名：..."} />
+                <p className="mt-1 text-xs text-ink-soft">出現在繳費通知中的匯款帳號區塊；留空則改為「請依官網或現場指示付款」</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">LINE Pay 連結</label>
-                <input type="text" value={branchLinePayUrl} onChange={(e) => setBranchLinePayUrl(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="https://qrcodepay.line.me/..." />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">LINE Pay 連結</label>
+                <input type="text" value={branchLinePayUrl} onChange={(e) => setBranchLinePayUrl(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="https://qrcodepay.line.me/..." />
               </div>
-              <p className="rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-500">以下三項留空＝沿用本頁下方的全站設定；只有這間店不同時才需要填。</p>
+              <p className="rounded-xl bg-paper px-3 py-2 text-xs text-ink-soft">以下三項留空＝沿用本頁下方的全站設定；只有這間店不同時才需要填。</p>
               <div>
-                <label htmlFor="branch-review-url" className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">此店 Google 評論連結</label>
-                <input id="branch-review-url" type="url" value={branchReviewUrl} onChange={(e) => setBranchReviewUrl(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="https://g.page/r/..." />
-              </div>
-              <div>
-                <label htmlFor="branch-deposit-info" className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">此店訂金說明（訂位表單顯示）</label>
-                <textarea id="branch-deposit-info" value={branchDepositInfo} onChange={(e) => setBranchDepositInfo(e.target.value)} rows={3} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" />
+                <label htmlFor="branch-review-url" className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">此店 Google 評論連結</label>
+                <input id="branch-review-url" type="url" value={branchReviewUrl} onChange={(e) => setBranchReviewUrl(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="https://g.page/r/..." />
               </div>
               <div>
-                <label htmlFor="branch-rental-notes" className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">此店租借注意事項</label>
-                <textarea id="branch-rental-notes" aria-describedby="branch-rental-notes-hint" value={branchRentalNotesText} onChange={(e) => setBranchRentalNotesText(e.target.value)} rows={6} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder={"入場規則\n請準時入場\n禁止攜帶外食\n\n取消規則\n訂位前 24 小時可免費取消"} />
-                <p id="branch-rental-notes-hint" className="mt-1 text-xs text-stone-400">每段第一行是標題，下面每行一個項目；段落之間空一行。客人訂位時需勾選同意。</p>
+                <label htmlFor="branch-deposit-info" className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">此店訂金說明（訂位表單顯示）</label>
+                <textarea id="branch-deposit-info" value={branchDepositInfo} onChange={(e) => setBranchDepositInfo(e.target.value)} rows={3} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="branch-rental-notes" className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">此店租借注意事項</label>
+                <textarea id="branch-rental-notes" aria-describedby="branch-rental-notes-hint" value={branchRentalNotesText} onChange={(e) => setBranchRentalNotesText(e.target.value)} rows={6} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none" placeholder={"入場規則\n請準時入場\n禁止攜帶外食\n\n取消規則\n訂位前 24 小時可免費取消"} />
+                <p id="branch-rental-notes-hint" className="mt-1 text-xs text-ink-soft">每段第一行是標題，下面每行一個項目；段落之間空一行。客人訂位時需勾選同意。</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">開始時間</label>
-                  <input type="time" value={branchOpenTime} onChange={(e) => setBranchOpenTime(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">開始時間</label>
+                  <input type="time" value={branchOpenTime} onChange={(e) => setBranchOpenTime(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">結束時間</label>
-                  <input type="time" value={branchCloseTime} onChange={(e) => setBranchCloseTime(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">結束時間</label>
+                  <input type="time" value={branchCloseTime} onChange={(e) => setBranchCloseTime(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" />
                 </div>
               </div>
-              <div className="rounded-xl border border-stone-200 p-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+              <div className="rounded-xl border border-ink/10 p-3">
+                <label className="flex items-center gap-2 text-sm font-medium text-ink">
                   <input type="checkbox" checked={branchWeeklyEnabled} onChange={(e) => setBranchWeeklyEnabled(e.target.checked)} className="h-4 w-4" />
                   依星期設定營業時間（不同天不同時間、固定公休）
                 </label>
@@ -1303,24 +1303,24 @@ export default function AdminBranchesRoomsPage() {
                         setBranchWeeklyRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
                       return (
                         <div key={row.key} className="flex flex-wrap items-center gap-2 text-sm">
-                          <span className="w-10 font-medium text-stone-700">{WEEKDAY_LABELS[row.key]}</span>
-                          <label className="flex items-center gap-1 text-stone-600">
-                            <input type="checkbox" checked={row.closed} onChange={(e) => update({ closed: e.target.checked })} aria-label={`${WEEKDAY_LABELS[row.key]}公休`} />
+                          <span className="w-10 font-medium text-ink">{WEEKDAY_LABELS[row.key]}</span>
+                          <label className="flex items-center gap-1 text-ink-soft">
+                            <input type="checkbox" className="h-5 w-5 accent-caramel-deep" checked={row.closed} onChange={(e) => update({ closed: e.target.checked })} aria-label={`${WEEKDAY_LABELS[row.key]}公休`} />
                             公休
                           </label>
-                          <input type="time" value={row.open} disabled={row.closed} onChange={(e) => update({ open: e.target.value })} aria-label={`${WEEKDAY_LABELS[row.key]}開始`} className="rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none disabled:bg-stone-100 disabled:text-stone-400" />
-                          <span className="text-stone-400">–</span>
-                          <input type="time" value={row.close} disabled={row.closed} onChange={(e) => update({ close: e.target.value })} aria-label={`${WEEKDAY_LABELS[row.key]}結束`} className="rounded-lg border border-stone-200 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none disabled:bg-stone-100 disabled:text-stone-400" />
+                          <input type="time" value={row.open} disabled={row.closed} onChange={(e) => update({ open: e.target.value })} aria-label={`${WEEKDAY_LABELS[row.key]}開始`} className="rounded-xl border border-ink/15 px-2 py-1.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none disabled:bg-paper-deep disabled:text-ink-soft min-h-11" />
+                          <span className="text-ink-soft">–</span>
+                          <input type="time" value={row.close} disabled={row.closed} onChange={(e) => update({ close: e.target.value })} aria-label={`${WEEKDAY_LABELS[row.key]}結束`} className="rounded-xl border border-ink/15 px-2 py-1.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none disabled:bg-paper-deep disabled:text-ink-soft min-h-11" />
                         </div>
                       );
                     })}
-                    <p className="text-xs text-stone-400">勾選「公休」的那天，客人不能訂位。</p>
+                    <p className="text-xs text-ink-soft">勾選「公休」的那天，客人不能訂位。</p>
                   </div>
                 )}
               </div>
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setBranchFormOpen(false)} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors">取消</button>
-                <button type="submit" disabled={saving} className="flex-1 rounded-xl bg-amber-600 py-2.5 text-sm font-medium text-white hover:bg-amber-700 transition-colors disabled:opacity-60">{saving ? "儲存中…" : "儲存"}</button>
+                <button type="button" onClick={() => setBranchFormOpen(false)} className="flex-1 rounded-full border border-ink/15 py-2.5 text-sm text-ink-soft hover:bg-paper-deep transition-colors min-h-11">取消</button>
+                <button type="submit" disabled={saving} className="flex-1 rounded-full bg-caramel-deep py-2.5 text-sm font-medium text-white hover:bg-caramel-deeper transition-colors disabled:opacity-60 min-h-11">{saving ? "儲存中…" : "儲存"}</button>
               </div>
             </form>
       </AdminModal>
@@ -1330,54 +1330,54 @@ export default function AdminBranchesRoomsPage() {
         title={editingRoom ? "編輯包廂" : "新增包廂"}
         onClose={() => setRoomFormOpen(false)}
         error={modalError}
-        icon={<LayoutGrid className="h-4 w-4 text-amber-500" />}
+        icon={<LayoutGrid className="h-4 w-4 text-caramel-deep" />}
       >
         <form onSubmit={submitRoom} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">名稱 *</label>
-                <input type="text" required value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：A包廂、B會議室" />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">名稱 *</label>
+                <input type="text" required value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：A包廂、B會議室" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">類型</label>
-                <input type="text" value={roomType} onChange={(e) => setRoomType(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="例：會議室、一般包廂" />
+                <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">類型</label>
+                <input type="text" value={roomType} onChange={(e) => setRoomType(e.target.value)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="例：會議室、一般包廂" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">最少人數 *</label>
-                  <input type="number" min={1} required value={roomMinCapacity} onChange={(e) => setRoomMinCapacity(Number(e.target.value) || 1)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">最少人數 *</label>
+                  <input type="number" min={1} required value={roomMinCapacity} onChange={(e) => setRoomMinCapacity(Number(e.target.value) || 1)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">最大人數 *</label>
-                  <input type="number" min={1} required value={roomCapacity} onChange={(e) => setRoomCapacity(Number(e.target.value) || 1)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">最大人數 *</label>
+                  <input type="number" min={1} required value={roomCapacity} onChange={(e) => setRoomCapacity(Number(e.target.value) || 1)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">平日每小時 *</label>
-                  <input type="number" min={0} step={1} required value={roomPriceWeekday} onChange={(e) => setRoomPriceWeekday(Number(e.target.value) || 0)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="200" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">平日每小時 *</label>
+                  <input type="number" min={0} step={1} required value={roomPriceWeekday} onChange={(e) => setRoomPriceWeekday(Number(e.target.value) || 0)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="200" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">假日每小時 *</label>
-                  <input type="number" min={0} step={1} required value={roomPriceWeekend} onChange={(e) => setRoomPriceWeekend(Number(e.target.value) || 0)} className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-400 focus:outline-none" placeholder="300" />
+                  <label className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">假日每小時 *</label>
+                  <input type="number" min={0} step={1} required value={roomPriceWeekend} onChange={(e) => setRoomPriceWeekend(Number(e.target.value) || 0)} className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none min-h-11" placeholder="300" />
                 </div>
               </div>
               <div>
-                <label htmlFor="room-photo" className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">包廂照片</label>
+                <label htmlFor="room-photo" className="block text-xs font-medium text-ink-soft mb-1.5 tracking-wide">包廂照片</label>
                 {roomImageUrl && !roomImageFile && (
                   <div className="mb-2 flex items-center gap-3">
-                    <div className="relative h-16 w-28 overflow-hidden rounded-lg bg-stone-100">
+                    <div className="relative h-16 w-28 overflow-hidden rounded-xl bg-paper-deep">
                       <Image src={roomImageUrl} alt="目前的包廂照片" fill sizes="112px" className="object-cover" />
                     </div>
-                    <button type="button" onClick={() => setRoomImageUrl("")} className="text-xs text-rose-700 underline">移除照片</button>
+                    <button type="button" onClick={() => setRoomImageUrl("")} className="text-xs text-brick underline">移除照片</button>
                   </div>
                 )}
                 <input id="room-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setRoomImageFile(e.target.files?.[0] ?? null)}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm" />
-                <p className="mt-1 text-xs text-stone-400">JPG、PNG 或 WebP，5 MB 以下。按「儲存」時才會上傳；客人在訂位頁選包廂時會看到。</p>
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm min-h-11" />
+                <p className="mt-1 text-xs text-ink-soft">JPG、PNG 或 WebP，5 MB 以下。按「儲存」時才會上傳；客人在訂位頁選包廂時會看到。</p>
               </div>
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setRoomFormOpen(false)} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors">取消</button>
-                <button type="submit" disabled={saving} className="flex-1 rounded-xl bg-amber-600 py-2.5 text-sm font-medium text-white hover:bg-amber-700 transition-colors disabled:opacity-60">{saving ? "儲存中…" : "儲存"}</button>
+                <button type="button" onClick={() => setRoomFormOpen(false)} className="flex-1 rounded-full border border-ink/15 py-2.5 text-sm text-ink-soft hover:bg-paper-deep transition-colors min-h-11">取消</button>
+                <button type="submit" disabled={saving} className="flex-1 rounded-full bg-caramel-deep py-2.5 text-sm font-medium text-white hover:bg-caramel-deeper transition-colors disabled:opacity-60 min-h-11">{saving ? "儲存中…" : "儲存"}</button>
               </div>
             </form>
       </AdminModal>

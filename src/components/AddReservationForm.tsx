@@ -211,21 +211,21 @@ export function AddReservationForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 overscroll-contain backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40 p-0 sm:p-4 overscroll-contain backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-reservation-title"
     >
-      <div className="flex w-full max-h-[90dvh] sm:max-h-[85vh] sm:max-w-lg flex-col rounded-t-2xl sm:rounded-xl bg-white shadow-xl">
+      <div className="flex w-full max-h-[90dvh] sm:max-h-[85vh] sm:max-w-lg flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-card">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 id="add-reservation-title" className="text-xl font-bold text-gray-800">
+        <div className="flex shrink-0 items-center justify-between border-b border-ink/10 px-6 py-4">
+          <h2 id="add-reservation-title" className="font-serif text-xl font-medium text-ink">
             新增後台預約
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            className="rounded-full p-2 text-ink-soft hover:bg-paper-deep hover:text-ink-soft transition-colors"
             aria-label="關閉"
           >
             <X className="h-5 w-5" />
@@ -236,7 +236,7 @@ export function AddReservationForm({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-6">
             {error && (
-              <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 whitespace-pre-line border border-red-100">
+              <div className="rounded-xl bg-brick/10 px-4 py-3 text-sm text-brick whitespace-pre-line border border-brick/30">
                 {error}
               </div>
             )}
@@ -244,18 +244,18 @@ export function AddReservationForm({
             {/* 基本資訊區塊 */}
             <div className="space-y-4">
               <div>
-                <label htmlFor="room" className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label htmlFor="room" className="mb-1.5 block text-sm font-medium text-ink">
                   選擇包廂
                 </label>
                 {rooms.length === 0 ? (
-                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">此分店尚無包廂，請先至管理後台新增。</p>
+                  <p className="rounded-xl bg-paper-deep px-3 py-2 text-sm text-caramel-deeper">此分店尚無包廂，請先至管理後台新增。</p>
                 ) : (
                   <select
                     id="room"
                     required
                     value={roomId}
                     onChange={(e) => setRoomId(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep min-h-11"
                   >
                     <option value="">請選擇包廂</option>
                     {rooms.map((r) => (
@@ -269,7 +269,7 @@ export function AddReservationForm({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="name" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
+                  <label htmlFor="name" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
                     <User className="h-4 w-4" /> 姓名
                   </label>
                   <input
@@ -277,12 +277,12 @@ export function AddReservationForm({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:ring-caramel-deep min-h-11"
                     placeholder="客戶姓名"
                   />
                 </div>
                 <div>
-                  <label htmlFor="phone" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
+                  <label htmlFor="phone" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
                     <Phone className="h-4 w-4" /> 電話
                   </label>
                   <input
@@ -291,47 +291,47 @@ export function AddReservationForm({
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm focus:ring-caramel-deep min-h-11"
                     placeholder="09xx..."
                   />
                 </div>
               </div>
             </div>
 
-            <div className="h-px bg-gray-100" />
+            <div className="h-px bg-paper-deep" />
 
             {/* 時間設定區塊 */}
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-ink flex items-center gap-2">
                 <Clock className="h-4 w-4" /> 時間設定
               </h3>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-1">
-                  <label className="mb-1.5 block text-xs font-medium text-gray-500">日期</label>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="mb-1.5 block text-xs font-medium text-ink-soft">日期</label>
                   <input
                     type="date"
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-2 py-2 text-base sm:text-sm min-h-11"
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className="mb-1.5 block text-xs font-medium text-gray-500">開始時間</label>
+                  <label className="mb-1.5 block text-xs font-medium text-ink-soft">開始時間</label>
                   <input
                     type="time"
                     required
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-2 py-2 text-base sm:text-sm min-h-11"
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className="mb-1.5 block text-xs font-medium text-gray-500">時數</label>
+                  <label className="mb-1.5 block text-xs font-medium text-ink-soft">時數</label>
                   <select
                     value={duration}
                     onChange={(e) => setDuration(Number(e.target.value))}
-                    className="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-2 py-2 text-base sm:text-sm min-h-11"
                   >
                     {DURATION_OPTIONS.map((h) => (
                       <option key={h} value={h}>{h} 小時</option>
@@ -342,13 +342,13 @@ export function AddReservationForm({
             </div>
 
             {/* 長期預約區塊 */}
-            <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+            <div className="rounded-xl border border-ink/10 bg-paper p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Repeat className="h-5 w-5 text-blue-600" />
+                  <Repeat className="h-5 w-5 text-caramel-deep" />
                   <div>
-                    <span className="block text-sm font-bold text-gray-900">長期重複預約</span>
-                    <span className="text-xs text-gray-500">開啟後可設定固定每週時段</span>
+                    <span className="block text-sm font-medium text-ink">長期重複預約</span>
+                    <span className="text-xs text-ink-soft">開啟後可設定固定每週時段</span>
                   </div>
                 </div>
                 <label className="relative inline-flex cursor-pointer items-center">
@@ -358,24 +358,24 @@ export function AddReservationForm({
                     onChange={(e) => setRepeatEnabled(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300"></div>
+                  <div className="peer h-6 w-11 rounded-full bg-ink/20 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-ink/15 after:bg-white after:transition-all after:content-[''] peer-checked:bg-caramel-deep peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-caramel/30"></div>
                 </label>
               </div>
 
               {repeatEnabled && (
-                <div className="mt-4 space-y-4 border-t border-blue-100 pt-4 animate-in fade-in slide-in-from-top-2">
+                <div className="mt-4 space-y-4 border-t border-ink/10 pt-4 animate-in fade-in slide-in-from-top-2">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-gray-600">重複星期 (可複選)</label>
-                    <div className="flex flex-wrap gap-2">
+                    <label className="mb-2 block text-xs font-medium text-ink-soft">重複星期 (可複選)</label>
+                    <div className="grid grid-cols-7 gap-1.5">
                       {WEEKDAYS.map((day) => (
                         <button
                           key={day.value}
                           type="button"
                           onClick={() => toggleWeekday(day.value)}
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-all ${
+                          className={`flex h-11 items-center justify-center rounded-full text-sm font-medium transition-all ${
                             selectedWeekdays.includes(day.value)
-                              ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                              : "bg-white text-gray-600 border border-gray-200 hover:border-blue-300"
+                              ? "bg-caramel-deep text-white shadow-tile"
+                              : "bg-white text-ink-soft ring-1 ring-ink/15 hover:ring-caramel/50"
                           }`}
                         >
                           {day.label}
@@ -385,7 +385,7 @@ export function AddReservationForm({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    <label className="mb-1 block text-xs font-medium text-ink-soft">
                       結束日期 (最多一年)
                     </label>
                     <input
@@ -393,9 +393,9 @@ export function AddReservationForm({
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
                       min={date}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-ink/15 px-3 py-2 text-base sm:text-sm min-h-11"
                     />
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-ink-soft">
                       將建立從 {date || "開始日期"} 至 {endDate} 符合星期的所有訂單。
                     </p>
                   </div>
@@ -406,19 +406,19 @@ export function AddReservationForm({
             {/* 其他資訊區塊 */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-gray-700">
+                <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
                   <Mail className="h-4 w-4" /> Email
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm min-h-11"
                   placeholder="選填"
                 />
               </div>
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-gray-700">
+                <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
                   <Users className="h-4 w-4" /> 人數
                 </label>
                 <input
@@ -426,21 +426,21 @@ export function AddReservationForm({
                   min={1}
                   value={guestCount}
                   onChange={(e) => setGuestCount(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm min-h-11"
                   placeholder="選填"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-gray-700">
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
                 <StickyNote className="h-4 w-4" /> 備註
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base sm:text-sm"
                 placeholder="選填"
               />
             </div>
@@ -452,7 +452,7 @@ export function AddReservationForm({
               const pricePerHour = getPricePerHour(room, date);
               const estimated = Math.round(pricePerHour * duration);
               return (
-                <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 border border-amber-100 flex justify-between items-center">
+                <div className="rounded-xl bg-paper-deep px-4 py-3 text-sm text-caramel-deeper border border-caramel/50 flex justify-between items-center">
                   <span>單次預估總價</span>
                   <strong className="text-lg">${estimated}</strong>
                 </div>
@@ -461,18 +461,18 @@ export function AddReservationForm({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex shrink-0 gap-3 border-t border-gray-200 bg-gray-50/50 px-6 py-4">
+          <div className="flex shrink-0 gap-3 border-t border-ink/10 bg-paper px-6 py-4">
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex-1 rounded-full border border-ink/15 bg-white px-4 py-2.5 font-medium text-ink hover:bg-paper transition-colors min-h-11"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={submitting || !branchId || !roomId || rooms.length === 0}
-              className="flex-1 rounded-xl bg-gray-900 px-4 py-2.5 font-medium text-white hover:bg-gray-800 disabled:opacity-50 disabled:hover:bg-gray-900 transition-colors shadow-sm"
+              className="flex-1 rounded-full bg-caramel-deep px-4 py-2.5 font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 disabled:hover:bg-caramel-deep transition-colors shadow-sm min-h-11"
             >
               {submitting ? "處理中..." : repeatEnabled ? "批次建立預約" : "建立預約"}
             </button>

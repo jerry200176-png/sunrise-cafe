@@ -126,12 +126,10 @@ interface ReservationListProps {
   rooms?: Room[];
   focusReservationId?: string | null;
 }
-
-// warm:start — 訂位列按鈕三層（DESIGN.md §4.1）：一顆實心主按鈕、外框次按鈕、右側文字小按鈕；brick 只給破壞性動作
+// 訂位列按鈕三層（DESIGN.md §4.1）：一顆實心主按鈕、外框次按鈕、右側文字小按鈕；brick 只給破壞性動作
 const ROW_PRIMARY = "inline-flex min-h-11 items-center rounded-full bg-gradient-to-br from-caramel-deep to-caramel-deeper px-4 text-sm font-medium text-white shadow-cta";
 const ROW_SECONDARY = "inline-flex min-h-11 items-center rounded-full px-2.5 text-sm font-medium ring-1 ring-ink/15 hover:ring-caramel/50 disabled:opacity-50";
 const ROW_TERTIARY = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-1.5 text-sm hover:bg-paper-deep disabled:opacity-50";
-// warm:end
 
 export function ReservationList({ branchId, branchName, rooms = [], focusReservationId = null }: ReservationListProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -1314,7 +1312,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
   const withDepositDialog = (content: React.ReactNode) => (
     <>
       {content}
-      {depositDialog && depositMinimized && <button type="button" className="fixed bottom-4 right-4 z-50 rounded-lg bg-amber-700 px-4 py-3 text-white" onClick={() => setDepositMinimized(false)}>回到未送出的付款資料</button>}
+      {depositDialog && depositMinimized && <button type="button" className="fixed bottom-4 right-4 z-50 rounded-full bg-caramel-deep px-4 py-3 text-white" onClick={() => setDepositMinimized(false)}>回到未送出的付款資料</button>}
       {depositDialog && <DepositPaidDialog
         title={depositDialog.is_deposit_paid ? "修改付款資料" : "核准訂金"}
         initial={depositDialog}
@@ -1356,7 +1354,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   if (!branchId) {
     return withDepositDialog(
-      <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-8 text-center text-gray-500">
+      <div className="rounded-xl border border-ink/10 bg-paper p-8 text-center text-ink-soft">
         請先選擇分店以查看訂位
       </div>
     );
@@ -1364,7 +1362,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   if (loading || verificationPending) {
     return withDepositDialog(
-      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+      <div className="rounded-xl border border-ink/10 bg-white p-8 text-center text-ink-soft">
         載入中…
       </div>
     );
@@ -1372,9 +1370,9 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   if (error) {
     return withDepositDialog(
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+      <div className="rounded-xl border border-brick/30 bg-brick/10 p-4 text-brick">
         <p role="alert">{error}</p>
-        <button type="button" onClick={() => void refreshAfterMutation()} className="mt-2 rounded border border-red-300 bg-white px-3 py-2 text-sm">重試</button>
+        <button type="button" onClick={() => void refreshAfterMutation()} className="mt-2 rounded-full border border-brick/30 bg-white px-3 py-2 text-sm">重試</button>
       </div>
     );
   }
@@ -1460,7 +1458,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
   const someVisibleSelected = selectableSelectedCount > 0 && !allVisibleSelected;
 
   const historyBusy = activeTab === "history" && (historyTyping || historyLoading);
-  const tabClass = "min-h-11 rounded-lg px-1 text-xs font-medium text-gray-700 hover:bg-gray-100 aria-pressed:bg-amber-100 aria-pressed:text-amber-950 focus-visible:outline-2 focus-visible:outline-amber-700 min-[375px]:text-sm sm:px-3";
+  const tabClass = "min-h-11 rounded-full px-1 text-xs font-medium text-ink-soft hover:text-ink aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-tile focus-visible:outline-2 focus-visible:outline-caramel-deep min-[375px]:text-sm sm:px-4";
   const clearSearch = () => {
     setSearch(emptySearch(branchId));
     searchInput.current?.focus();
@@ -1468,10 +1466,10 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
   return withDepositDialog(
     <>
-      {realtimePending && <p role="status" className="mx-4 my-2 text-sm text-amber-800">資料正在更新，請稍候並重新確認。</p>}
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 pb-2">
+      {realtimePending && <p role="status" className="mx-4 my-2 text-sm text-caramel-deeper">資料正在更新，請稍候並重新確認。</p>}
+      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-ink/10 pb-2">
         <div className="relative w-full lg:min-w-64 lg:flex-1">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
           <input
             ref={searchInput}
             type="text"
@@ -1487,19 +1485,19 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
               if (event.key === "Enter" && window.matchMedia?.("(pointer: coarse)").matches) event.currentTarget.blur();
             }}
             autoComplete="off"
-            className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-11 text-base text-gray-900 placeholder:text-gray-500 focus:border-amber-700 focus:ring-1 focus:ring-amber-700 sm:text-sm"
+            className="min-h-11 w-full rounded-xl border border-ink/15 bg-white py-2 pl-9 pr-11 text-base text-ink placeholder:text-ink-soft focus:border-caramel-deep focus:ring-1 focus:ring-caramel-deep sm:text-sm"
             placeholder="姓名、電話、代號、包廂或備註"
             aria-label="搜尋訂位"
           />
           {searchTerm && (
             <button type="button" aria-label="清除搜尋" onClick={clearSearch}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100">
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full text-ink-soft hover:bg-paper-deep">
               <X className="h-5 w-5" />
             </button>
           )}
         </div>
         <div role="group" aria-label="訂位範圍"
-          className={`grid w-full gap-1 sm:flex sm:w-auto ${query && activeTab !== "history" ? "grid-cols-[1fr_1.25fr_1fr_1fr]" : "grid-cols-3"}`}>
+          className={`grid w-full gap-1 rounded-full bg-paper-deep p-1 sm:flex sm:w-auto ${query && activeTab !== "history" ? "grid-cols-[1fr_1.25fr_1fr_1fr]" : "grid-cols-3"}`}>
           {query && activeTab !== "history" && (
             <button type="button" aria-label="全部進行中" aria-pressed={searchAll} className={tabClass}
               onClick={() => setSearch((prev) => ({ ...prev, narrow: false }))}>
@@ -1510,7 +1508,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             aria-pressed={!searchAll && activeTab === "pending"}>
             待審核
             {pendingCount > 0 && (
-              <span className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+              <span className="ml-1 rounded-full bg-brick px-1.5 py-0.5 text-xs font-medium text-white">
                 {pendingCount}
               </span>
             )}
@@ -1524,7 +1522,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             歷史紀錄
           </button>
         </div>
-        <span role="status" className="text-sm text-gray-600">
+        <span role="status" className="text-sm text-ink-soft">
           {historyBusy || (activeTab === "history" && historyError) ? null
             : activeTab === "history" && historyTotal != null && historyTotal > sortedList.length
               ? `已顯示 ${sortedList.length}／共 ${historyTotal} 筆`
@@ -1535,40 +1533,40 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
           onClick={handleSendLine}
           disabled={sendingLine || !branchId || !branchName}
           title={branchName ? `僅發送${branchName}明天待提醒的訂位` : "請先選擇分店"}
-          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-lg border border-green-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50"
+          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-full border border-leaf/30 bg-white px-3 text-sm font-medium text-leaf hover:bg-leaf/10 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           {sendingLine ? "發送中..." : "發送 LINE 明日提醒"}
         </button>
       </div>
       {activeTab === "history" && (
-        <div className="mb-3 space-y-2 px-4" aria-label="歷史紀錄篩選">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="期間">
+        <div className="mb-3 space-y-2 sm:px-4" aria-label="歷史紀錄篩選">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="期間">
             {HISTORY_RANGE_OPTIONS.map((option) => (
               <button
                 key={option.value}
                 type="button"
                 onClick={() => setHistoryRange(option.value)}
                 aria-pressed={historyRange === option.value}
-                className={`min-h-9 rounded-full px-3 py-1 text-xs font-medium ${historyRange === option.value
-                  ? "bg-stone-800 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`min-h-11 rounded-full px-3 text-xs font-medium sm:px-3.5 sm:text-sm ${historyRange === option.value
+                  ? "bg-caramel-deep text-white"
+                  : "bg-white text-ink ring-1 ring-ink/15 hover:ring-caramel/50"
                   }`}
               >
                 {option.label}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="狀態">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="狀態">
             {HISTORY_STATUS_OPTIONS.map((option) => (
               <button
                 key={option.value}
                 type="button"
                 onClick={() => setHistoryStatus(option.value)}
                 aria-pressed={historyStatus === option.value}
-                className={`min-h-9 rounded-full px-3 py-1 text-xs font-medium ${historyStatus === option.value
-                  ? "bg-amber-600 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`min-h-11 rounded-full px-3 text-xs font-medium sm:px-3.5 sm:text-sm ${historyStatus === option.value
+                  ? "bg-caramel-deep text-white"
+                  : "bg-white text-ink ring-1 ring-ink/15 hover:ring-caramel/50"
                   }`}
               >
                 {option.label}
@@ -1578,9 +1576,9 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
               type="button"
               onClick={() => setHistoryStatus((v) => (v === "auto_cancelled" ? "all" : "auto_cancelled"))}
               aria-pressed={onlyDepositAutoCancelled}
-              className={`min-h-9 rounded-full px-3 py-1 text-xs font-medium ${onlyDepositAutoCancelled
-                ? "bg-red-600 text-white"
-                : "bg-red-50 text-red-700 hover:bg-red-100"
+              className={`min-h-11 rounded-full px-3 text-xs font-medium sm:px-3.5 sm:text-sm ${onlyDepositAutoCancelled
+                ? "bg-brick text-white"
+                : "bg-brick/10 text-brick hover:bg-brick/20"
                 }`}
             >
               只看未付訂金自動取消{onlyDepositAutoCancelled && historyTotal != null ? `（${historyTotal}）` : ""}
@@ -1590,14 +1588,14 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       )}
 
       {listWarnings.length > 0 && (
-        <p className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
+        <p className="mx-4 mb-3 rounded-xl border border-caramel/50 bg-paper-deep px-4 py-2 text-sm text-caramel-deeper" role="status">
           部分資料暫時無法載入：{listWarnings.join("、")}。列表仍可使用，可稍後重新整理。
         </p>
       )}
 
-      {uncertainReservations.length > 0 && <div role="alert" className="mx-4 mb-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      {uncertainReservations.length > 0 && <div role="alert" className="mx-4 mb-3 rounded-xl border border-caramel/50 bg-paper-deep px-4 py-3 text-sm text-caramel-deeper">
         <p>以下訂位的操作結果尚未確認：{uncertainReservations.map(([, state]) => state.label).join("、")}。請先核對訂位、付款或通知紀錄；原請求仍可能稍後完成。</p>
-        <button type="button" className="mt-2 rounded border border-amber-400 bg-white px-3 py-2" onClick={async () => {
+        <button type="button" className="mt-2 rounded-full border border-caramel/50 bg-white px-3 py-2" onClick={async () => {
           const generation = branchGeneration.current;
           const acknowledged = uncertainReservations;
           const ok = await openConfirm("解除待確認", "請先與店員核對列出的每筆操作及相關紀錄。原請求仍可能稍後完成，解除後再操作可能重複。確認已核對並要解除嗎？");
@@ -1610,12 +1608,12 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
         }}>核對後解除待確認</button>
       </div>}
 
-      {branchConfigStatus === "loading" && <p role="status" className="mx-4 mb-3 text-sm text-gray-600">正在讀取分店繳費設定，暫無法複製繳費通知。</p>}
-      {branchConfigStatus === "error" && <p role="status" className="mx-4 mb-3 text-sm text-amber-800">無法讀取或無權查看分店繳費設定，暫無法複製繳費通知。 <button type="button" className="underline" onClick={() => { setBranchConfigStatus("loading"); setBranchConfigRetry((value) => value + 1); }}>重試</button></p>}
-      {branchConfigStatus === "ready" && !branchConfig?.payment_info && !branchConfig?.line_pay_url && <p role="status" className="mx-4 mb-3 text-sm text-amber-800">此分店尚未設定匯款或 LINE Pay 資訊，複製內容會請客人依店內指示付款。</p>}
+      {branchConfigStatus === "loading" && <p role="status" className="mx-4 mb-3 text-sm text-ink-soft">正在讀取分店繳費設定，暫無法複製繳費通知。</p>}
+      {branchConfigStatus === "error" && <p role="status" className="mx-4 mb-3 text-sm text-caramel-deeper">無法讀取或無權查看分店繳費設定，暫無法複製繳費通知。 <button type="button" className="underline" onClick={() => { setBranchConfigStatus("loading"); setBranchConfigRetry((value) => value + 1); }}>重試</button></p>}
+      {branchConfigStatus === "ready" && !branchConfig?.payment_info && !branchConfig?.line_pay_url && <p role="status" className="mx-4 mb-3 text-sm text-caramel-deeper">此分店尚未設定匯款或 LINE Pay 資訊，複製內容會請客人依店內指示付款。</p>}
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:justify-start">
-        <label className="flex min-h-11 items-center gap-2 rounded-lg px-1 py-2 text-sm text-gray-700">
+        <label className="flex min-h-11 items-center gap-2 rounded-xl px-1 py-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={allVisibleSelected}
@@ -1623,7 +1621,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             disabled={selectableIds.length === 0}
             onChange={(event) => selectVisibleReservations(selectableIds, event.target.checked)}
             aria-label="選取目前列表訂位"
-            className="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+            className="h-5 w-5 accent-caramel-deep"
           />
           <span>全選<span className="sr-only sm:not-sr-only">目前可用訂位</span></span>
         </label>
@@ -1631,7 +1629,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
           aria-label="訂位排序"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="min-h-11 rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm"
+          className="min-h-11 rounded-xl border border-ink/15 bg-white px-2 py-2 text-base sm:text-sm"
         >
           <option value="time_asc">時間：早 → 晚</option>
           <option value="time_desc">時間：晚 → 早</option>
@@ -1641,13 +1639,13 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       </div>
 
       {selectedReservationIds.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3" role="status">
-          <span className="text-sm font-semibold text-indigo-900">已選取 {selectedReservationIds.length} 筆訂位</span>
-          <span className="text-sm text-indigo-900">目前清單 {visibleSelectedCount} 筆{hiddenSelectedCount > 0 ? `，清單外 ${hiddenSelectedCount} 筆（包含其他分頁、篩選或尚未載入的訂位）` : ""}</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-caramel/50 bg-paper-deep px-4 py-3" role="status">
+          <span className="text-sm font-medium text-ink">已選取 {selectedReservationIds.length} 筆訂位</span>
+          <span className="text-sm text-ink">目前清單 {visibleSelectedCount} 筆{hiddenSelectedCount > 0 ? `，清單外 ${hiddenSelectedCount} 筆（包含其他分頁、篩選或尚未載入的訂位）` : ""}</span>
           <button
             type="button"
             onClick={() => selectVisibleReservations(selectableIds, true)}
-            className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm text-indigo-700 hover:bg-indigo-100"
+            className="min-h-11 rounded-full border border-caramel/50 bg-white px-3 py-2 text-sm text-caramel-deeper hover:bg-paper"
           >
             加選目前列表
           </button>
@@ -1655,14 +1653,14 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             type="button"
             onClick={() => void openBatchDepositWorkbench()}
             disabled={batchLoading}
-            className="min-h-11 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="min-h-11 rounded-full bg-caramel-deep px-3 py-2 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50"
           >
             {batchLoading ? "產生預覽中…" : "批次複製訂金訊息"}
           </button>
           <button
             type="button"
             onClick={() => { batchRequest.current += 1; setBatchLoading(false); setBatchWorkbench(null); setSelectedReservationIds([]); }}
-            className="min-h-11 rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-white"
+            className="min-h-11 rounded-full px-3 py-2 text-sm text-ink-soft hover:bg-white"
           >
             清除選取
           </button>
@@ -1670,12 +1668,12 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       )}
 
       {activeTab === "history" && !historyBusy && historyError && (
-        <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="mb-3 rounded-xl border border-brick/30 bg-brick/10 px-4 py-3 text-sm text-brick" role="alert">
           {historyError}
           <button
             type="button"
             onClick={() => void fetchHistory("replace")}
-            className="ml-2 font-semibold underline"
+            className="ml-2 font-medium underline"
           >
             重試
           </button>
@@ -1683,7 +1681,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       )}
 
       {query && sortedList.length === 0 && !historyBusy && !(activeTab === "history" && historyError) && (
-        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-3 rounded-xl border border-caramel/50 bg-paper-deep px-4 py-3 text-sm text-caramel-deeper">
           找不到符合「<span className="break-all">{searchTerm.trim()}</span>」的訂位。
           {activeTab === "history"
             ? historyRange !== "all" ? "較早的紀錄請把期間改成「全部」。" : "請調整關鍵字或狀態。"
@@ -1692,7 +1690,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       )}
 
       {!query && sortedList.length === 0 && !historyBusy && !(activeTab === "history" && historyError) && (
-        <div className="mb-3 rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+        <div className="mb-3 rounded-xl border border-ink/10 bg-white p-8 text-center text-ink-soft">
           {activeTab === "history"
             ? historyRange === "all"
               ? "尚無歷史紀錄"
@@ -1706,12 +1704,10 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
       )}
 
       {historyBusy && (
-        <div className="mb-3 rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500" role="status">
+        <div className="mb-3 rounded-xl border border-ink/10 bg-white p-8 text-center text-ink-soft" role="status">
           載入中…
         </div>
       )}
-
-      {/* warm:start — #678 列表本體用咖啡廳模板，template.test.ts 會檢查這一段 */}
       <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5">
         <ul className="divide-y divide-ink/10">
           {displayList.map((row) => {
@@ -2084,7 +2080,6 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
           })}
         </ul>
       </div>
-      {/* warm:end */}
 
       {activeTab === "history" && historyCursor && !historyBusy && (
         <div className="mt-3 flex justify-center px-4">
@@ -2092,7 +2087,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             type="button"
             onClick={() => void fetchHistory("append")}
             disabled={historyLoadingMore}
-            className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:w-auto"
+            className="min-h-11 w-full rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-paper disabled:opacity-50 sm:w-auto"
           >
             {historyLoadingMore ? "載入中…" : "載入更多"}
           </button>
@@ -2101,37 +2096,37 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
       {messageWorkbench && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reservation-message-workbench-title"
         >
-          <div className="flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-2xl sm:rounded-xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3">
+          <div className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-card sm:max-w-2xl sm:rounded-3xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-ink/10 px-4 py-3">
               <div>
-                <h2 id="reservation-message-workbench-title" className="text-lg font-semibold">
+                <h2 id="reservation-message-workbench-title" className="font-serif text-lg font-medium text-ink">
                   訊息工作台
                 </h2>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-ink-soft">
                   {messageWorkbench.customer_name} · {messageWorkbench.booking_code ?? "無訂位碼"}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => { messagePreviewRequest.current += 1; setMessageWorkbench(null); setMessageSubmitting(false); }}
-                className="-mr-2 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink-soft"
                 aria-label="關閉訊息工作台"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-              <div className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-800">
+              <div className="rounded-xl bg-paper-deep px-3 py-2 text-sm text-ink">
                 {lineBindingMessage(messageWorkbench)}
               </div>
-              {messageUnknown && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">操作紀錄結果未確認；請先核對，勿重複操作。關閉視窗不代表操作未發生。</p>}
+              {messageUnknown && <p role="alert" className="rounded-xl bg-paper-deep p-3 text-sm text-caramel-deeper">操作紀錄結果未確認；請先核對，勿重複操作。關閉視窗不代表操作未發生。</p>}
               <div>
-                <label htmlFor="reservation-message-template" className="mb-1 block text-sm font-medium text-gray-700">
+                <label htmlFor="reservation-message-template" className="mb-1 block text-sm font-medium text-ink">
                   訊息類型
                 </label>
                 <select
@@ -2143,7 +2138,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                     setMessageTemplate(next);
                     void loadMessagePreview(messageWorkbench.id, next);
                   }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                 >
                   {RESERVATION_MESSAGE_TEMPLATES.map((template) => (
                     <option key={template.key} value={template.key}>
@@ -2153,7 +2148,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                 </select>
               </div>
               <div>
-                <label htmlFor="reservation-message-preview" className="mb-1 block text-sm font-medium text-gray-700">
+                <label htmlFor="reservation-message-preview" className="mb-1 block text-sm font-medium text-ink">
                   預覽（系統會自動帶入訂位與分店付款資料）
                 </label>
                 <textarea
@@ -2161,16 +2156,16 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                   value={messageLoading ? "產生中…" : messageText}
                   readOnly
                   rows={12}
-                  className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-sm leading-6 text-gray-800"
+                  className="w-full rounded-xl border border-ink/15 bg-paper px-3 py-2 font-mono text-base sm:text-sm leading-6 text-ink"
                 />
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-200 bg-white px-4 py-3">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ink/10 bg-white px-4 py-3">
               <button
                 type="button"
                 onClick={() => void copyWorkbenchMessage()}
                 disabled={messageLoading || messageSubmitting || copyBusy || messageUnknown || !messageText}
-                className="min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-11 rounded-full bg-caramel-deep px-4 py-2 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50"
               >
                 {messageSubmitting ? "處理中…" : "📋 產生並複製"}
               </button>
@@ -2196,7 +2191,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                   } finally { endCopy(); }
                 }}
                 disabled={!messageCopied || messageLoading || messageSubmitting || copyBusy || messageUnknown}
-                className="min-h-[44px] rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                className="min-h-11 rounded-full border border-leaf/30 bg-leaf/10 px-4 py-2 text-sm font-medium text-leaf hover:bg-leaf/10 disabled:opacity-50"
               >
                 ✅ 標記已傳送
               </button>
@@ -2223,20 +2218,20 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
 
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 overscroll-contain"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40 p-0 sm:p-4 overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-reservation-title"
         >
-          <div className="flex w-full max-h-[90dvh] sm:max-h-[85vh] sm:max-w-md flex-col rounded-t-2xl sm:rounded-xl bg-white shadow-xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3">
-              <h2 id="edit-reservation-title" className="text-lg font-semibold">
+          <div className="flex w-full max-h-[90dvh] sm:max-h-[85vh] sm:max-w-md flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-card">
+            <div className="flex shrink-0 items-center justify-between border-b border-ink/10 px-4 py-3">
+              <h2 id="edit-reservation-title" className="font-serif text-lg font-medium text-ink">
                 編輯訂位
               </h2>
               <button
                 type="button"
                 onClick={closeEdit}
-                className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="-mr-2 min-h-11 min-w-11 flex items-center justify-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink-soft"
                 aria-label="關閉"
               >
                 <X className="h-5 w-5" />
@@ -2245,56 +2240,56 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
             <form onSubmit={submitEdit} className="flex min-h-0 flex-1 flex-col">
               <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
                 {editError && (
-                  <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{editError}</p>
+                  <p className="rounded-xl bg-brick/10 px-3 py-2 text-sm text-brick">{editError}</p>
                 )}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">姓名 *</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">姓名 *</label>
                   <input
                     type="text"
                     required
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">電話 *</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">電話 *</label>
                   <input
                     type="tel"
                     required
                     value={editPhone}
                     onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">日期 *</label>
+                    <label className="mb-1 block text-sm font-medium text-ink">日期 *</label>
                     <input
                       type="date"
                       required
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                      className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">開始時間 *</label>
+                    <label className="mb-1 block text-sm font-medium text-ink">開始時間 *</label>
                     <input
                       type="time"
                       required
                       value={editTime}
                       onChange={(e) => setEditTime(e.target.value)}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                      className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">時數 *</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">時數 *</label>
                   <select
                     value={editDuration}
                     onChange={(e) => setEditDuration(Number(e.target.value))}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                   >
                     {Array.from({ length: 13 }, (_, i) => 2 + i * 0.5).map((h) => (
                       <option key={h} value={h}>{h} 小時</option>
@@ -2308,14 +2303,14 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                   const estimated = Math.round(pricePerHour * editDuration);
                   const kind = isWeekendDate(editDate) ? "假日" : "平日";
                   return (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-paper-deep px-3 py-2 text-sm text-caramel-deeper">
                       <p>
                         預估總價：<strong>${estimated}</strong>（{kind} ${pricePerHour}/時 × {editDuration} 小時）
                       </p>
                       <button
                         type="button"
                         onClick={() => setEditTotalPrice(estimated)}
-                        className="shrink-0 rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                        className="shrink-0 rounded-full border border-caramel/50 bg-white px-2.5 py-1 text-xs font-medium text-caramel-deeper hover:bg-paper"
                       >
                         套用估算
                       </button>
@@ -2323,7 +2318,7 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                   );
                 })()}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">總價</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">總價</label>
                   <input
                     type="number"
                     min={0}
@@ -2331,37 +2326,37 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                     onChange={(e) =>
                       setEditTotalPrice(e.target.value === "" ? "" : Number(e.target.value))
                     }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                     placeholder="可依上方預估填寫"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">人數</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">人數</label>
                   <input
                     type="number"
                     min={1}
                     value={editGuestCount === "" ? "" : editGuestCount}
                     onChange={(e) => setEditGuestCount(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                     placeholder="選填"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">備註</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">備註</label>
                   <textarea
                     rows={2}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm"
                     placeholder="選填"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">狀態</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">狀態</label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as ReservationStatus)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 focus:border-caramel-deep focus:outline-none focus:ring-1 focus:ring-caramel-deep text-base sm:text-sm min-h-11"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -2369,19 +2364,19 @@ export function ReservationList({ branchId, branchName, rooms = [], focusReserva
                   </select>
                 </div>
               </div>
-              {editStale && <p role="alert" className="px-4 py-2 text-sm text-amber-800">此訂位可能已在其他地方更新。請關閉並重新開啟以檢查最新資料；目前輸入未自動儲存。</p>}
-              <div className="flex shrink-0 gap-2 border-t border-gray-200 bg-white px-4 py-3">
+              {editStale && <p role="alert" className="px-4 py-2 text-sm text-caramel-deeper">此訂位可能已在其他地方更新。請關閉並重新開啟以檢查最新資料；目前輸入未自動儲存。</p>}
+              <div className="flex shrink-0 gap-2 border-t border-ink/10 bg-white px-4 py-3">
                 <button
                   type="button"
                   onClick={closeEdit}
-                  className="min-h-[44px] flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50"
+                  className="min-h-11 flex-1 rounded-full border border-ink/15 bg-white px-4 py-2 text-ink hover:bg-paper"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={editSubmitting || editStale || realtimePending || pendingMutations.has(editing.id)}
-                  className="min-h-[44px] flex-1 rounded-lg bg-amber-600 px-4 py-2 text-white hover:bg-amber-700 disabled:opacity-50"
+                  className="min-h-11 flex-1 rounded-full bg-caramel-deep px-4 py-2 text-white hover:bg-caramel-deeper disabled:opacity-50"
                 >
                   {editSubmitting ? "儲存中…" : "儲存"}
                 </button>

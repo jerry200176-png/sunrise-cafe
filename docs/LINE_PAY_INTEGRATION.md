@@ -2,6 +2,8 @@
 
 目前程式已完成「每筆訂位專屬 LINE Pay 付款單 → 回呼確認 → 自動標記訂金已收 → 店家群組通知」流程。這解決客人付款後沒有傳官方 LINE、店家無法知道付款人的問題。功能受商戶環境變數 gate 控制，尚未設定憑證時會保留舊的固定付款連結。
 
+> **啟用前必做（#631）：** 先處理入帳函式的鎖定順序。SQL 在分支 `parked/631-line-pay-lock-order-sql`，演練與執行步驟在已關閉的 #652；執行 SQL 屬 F1（Founder）。
+
 ## 1. 取得串接用金鑰
 
 從 [LINE Pay Merchant Center](https://pay.line.me/) 的 Payment Integration 取得：

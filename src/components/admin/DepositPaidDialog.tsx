@@ -57,47 +57,50 @@ export function DepositPaidDialog({ title, initial, onConfirm, onCancel, reviewM
     });
   };
 
+  // warm:start
   const inputClass =
-    "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200";
+    "min-h-11 w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/30 sm:text-sm";
+  // warm:end
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 overscroll-contain"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-ink/40 p-0 sm:p-4 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="deposit-paid-dialog-title"
       style={minimized ? { display: "none" } : undefined}
       onClick={onCancel}
     >
+      {/* warm:start */}
       <form
-        className="flex w-full max-w-sm flex-col rounded-t-2xl sm:rounded-xl bg-white shadow-xl"
+        className="flex w-full max-w-sm flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-card"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3">
-          <h2 id="deposit-paid-dialog-title" className="text-lg font-semibold text-gray-900">
+        <div className="flex shrink-0 items-center justify-between border-b border-ink/10 px-4 py-3">
+          <h2 id="deposit-paid-dialog-title" className="font-serif text-lg font-medium text-ink">
             {title}
           </h2>
           <button
             type="button"
             onClick={onCancel}
-            className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100"
+            className="-mr-2 min-h-11 min-w-11 flex items-center justify-center rounded-full text-ink-soft hover:bg-paper-deep"
             aria-label="關閉"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex flex-col gap-3 px-4 py-4 text-sm text-gray-700">
+        <div className="flex flex-col gap-3 px-4 py-4 text-sm text-ink">
           <div className="flex gap-4" role="radiogroup" aria-label="付款方式">
-            <label className="flex items-center gap-1.5">
-              <input type="radio" checked={isTransfer} onChange={() => setMethod("transfer")} />
+            <label className="flex min-h-11 items-center gap-1.5">
+              <input type="radio" className="h-5 w-5 accent-caramel-deep" checked={isTransfer} onChange={() => setMethod("transfer")} />
               銀行匯款
             </label>
-            <label className="flex items-center gap-1.5">
-              <input type="radio" checked={!isTransfer} onChange={() => setMethod("other")} />
+            <label className="flex min-h-11 items-center gap-1.5">
+              <input type="radio" className="h-5 w-5 accent-caramel-deep" checked={!isTransfer} onChange={() => setMethod("other")} />
               其他（LINE Pay／現金）
             </label>
           </div>
@@ -129,7 +132,7 @@ export function DepositPaidDialog({ title, initial, onConfirm, onCancel, reviewM
                 />
               </label>
               {lastFive !== "" && !lastFiveOk && (
-                <span className="-mt-2 text-xs text-red-600">請輸入 5 位數字</span>
+                <span className="-mt-2 text-xs text-brick">請輸入 5 位數字</span>
               )}
             </>
           )}
@@ -143,29 +146,30 @@ export function DepositPaidDialog({ title, initial, onConfirm, onCancel, reviewM
             />
           </label>
         </div>
-        {reviewMessage && <div role="alert" className="mx-4 mb-2 rounded bg-amber-50 p-3 text-sm text-amber-900">
+        {reviewMessage && <div role="alert" className="mx-4 mb-2 rounded-xl bg-paper-deep p-3 text-sm text-caramel-deeper">
           <p>{reviewMessage}</p>
           {onReview && <button type="button" onClick={onReview} className="mt-2 underline">已核對最新資料，繼續編輯</button>}
           {onRetry && <button type="button" onClick={onRetry} className="mt-2 underline">重新讀取</button>}
           {onMinimize && <button type="button" onClick={onMinimize} className="mt-2 block underline">暫時收起並核對</button>}
         </div>}
-        <div className="flex gap-2 border-t border-gray-100 px-4 py-3">
+        <div className="flex gap-2 border-t border-ink/10 px-4 py-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="flex-1 rounded-full border border-ink/15 px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper min-h-11"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={!canSubmit || Boolean(reviewMessage)}
-            className="flex-1 rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+            className="flex-1 rounded-full bg-caramel-deep px-4 py-2.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50 min-h-11"
           >
             確認
           </button>
         </div>
       </form>
+      {/* warm:end */}
     </div>
   );
 }

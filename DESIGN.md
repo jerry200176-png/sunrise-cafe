@@ -76,7 +76,7 @@
 - **StatusLegend / StatusMark**：空心圈、實心點、勾、叉＋字。
 - **ActionBar**：手機固定在底部；平板在客單下方；只有一顆主按鈕。
 - **SideNav**：平板白底直欄、可收合；手機用頂列「選單」打開 `AdminModal`。
-- **已套用的正式畫面**（Phase 2）：`RoomCheckoutPanel`、`DepositStatusControl`、`/admin/reservation-orders/[id]`、`ReservationList` 的列表本體（`warm:start`／`warm:end` 之間）；`template.test.ts` 一併檢查。提醒＝`bg-paper-deep`，錯誤＝白底 `brick` 細框＋圖示。訂位列一列只有一顆實心焦糖主按鈕（餐點管理／到店確認），其他是外框次按鈕；編輯／取消／刪除是右側文字小按鈕（取消、刪除用 `brick`）；按鈕不放 emoji。
+- **已套用的正式畫面**（Phase 2）：`RoomCheckoutPanel`、`DepositStatusControl`、`/admin/reservation-orders/[id]`、`ReservationList`、`/admin` 首頁、`AdminShell`、`AdminModal`、`ConfirmDialog`、`DepositPaidDialog`、`AddReservationForm`；`template.test.ts` 一併檢查。提醒＝`bg-paper-deep`，錯誤＝白底 `brick` 細框＋圖示。訂位列一列只有一顆實心焦糖主按鈕（餐點管理／到店確認），其他是外框次按鈕；編輯／取消／刪除是右側文字小按鈕（取消、刪除用 `brick`）；按鈕不放 emoji。
 - 不要：深木框、牛皮紙紋、朱紅、印章、撕線缺口、粗黑字、冷藍、按鈕裡的 emoji。
 
 ## 5. Spacing & Grid
