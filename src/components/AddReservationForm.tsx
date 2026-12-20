@@ -358,7 +358,7 @@ export function AddReservationForm({
                     onChange={(e) => setRepeatEnabled(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <div className="peer h-6 w-11 rounded-full bg-paper-deep after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-ink/15 after:bg-white after:transition-all after:content-[''] peer-checked:bg-caramel-deep peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-caramel/30"></div>
+                  <div className="peer h-6 w-11 rounded-full bg-ink/20 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-ink/15 after:bg-white after:transition-all after:content-[''] peer-checked:bg-caramel-deep peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-caramel/30"></div>
                 </label>
               </div>
 
