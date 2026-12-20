@@ -300,7 +300,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
   const railCategories: RailCategory[] = [{ id: "all", name: "全部", count: menu.length },
     ...categories.map((cat) => ({ id: cat.id, name: cat.name, count: menu.filter((item) => item.category_id === cat.id).length }))];
   const cards: MenuCard[] = shown.map((item) => ({ id: item.id, name: item.name, price: Number(item.price), categoryId: item.category_id ?? "",
-    imageUrl: item.image_url, ordered: orderedCount(item.id) }));
+    imageUrl: item.image_url, ordered: orderedCount(item.id), choices: Boolean(item.options?.length) }));
 
   return (
     <aside className="flex h-full flex-col bg-paper text-ink" aria-label={`${roomName} 結帳面板`}>
