@@ -57,8 +57,10 @@ export function DepositPaidDialog({ title, initial, onConfirm, onCancel, reviewM
     });
   };
 
+  // warm:start
   const inputClass =
     "min-h-11 w-full rounded-xl border border-ink/15 px-3 py-2.5 text-base focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/30 sm:text-sm";
+  // warm:end
 
   return (
     <div
