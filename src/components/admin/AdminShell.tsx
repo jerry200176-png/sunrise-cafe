@@ -70,13 +70,13 @@ export function AdminShell({
   const width = MAX_W[maxWidth];
 
   return (
-    <div className="min-h-[100dvh] bg-stone-100 text-stone-900">
-      <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-white/95 backdrop-blur-md">
+    <div className="min-h-[100dvh] bg-paper text-ink">
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-white/95 backdrop-blur-md">
         <div className={`mx-auto flex ${width} items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4`}>
           {backHref != null && (
             <Link
               href={backHref}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-stone-500 transition-[background-color,color] duration-200 hover:bg-stone-100 hover:text-stone-800"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-[background-color,color] duration-200 hover:bg-paper-deep hover:text-ink"
               aria-label="返回"
             >
               <ArrowLeft className="h-5 w-5" strokeWidth={1.5} />
@@ -88,11 +88,11 @@ export function AdminShell({
               <Image src="/logo.webp" alt="" fill className="object-contain" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight text-stone-800 sm:text-[1.05rem]">
+              <h1 className="truncate text-base font-medium tracking-tight text-ink ">
                 {title}
               </h1>
               {subtitle ? (
-                <p className="truncate text-[11px] tracking-wide text-stone-500">{subtitle}</p>
+                <p className="truncate text-xs tracking-wide text-ink-soft">{subtitle}</p>
               ) : null}
             </div>
           </div>
@@ -103,7 +103,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-200 px-2.5 text-sm font-medium text-stone-600 transition-[background-color,border-color] duration-200 hover:border-stone-300 hover:bg-stone-50"
+                className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-ink/15 px-2.5 text-sm font-medium text-ink-soft transition-[background-color,border-color] duration-200 hover:border-ink/15 hover:bg-paper-deep"
                 aria-label="登出"
               >
                 <LogOut className="h-4 w-4" strokeWidth={1.5} />
@@ -123,7 +123,7 @@ export function AdminShell({
 
       {showNav ? (
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/90 bg-white/95 backdrop-blur-md sticky-bottom-safe md:static md:z-auto md:border-t-0 md:bg-transparent md:backdrop-blur-none"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-white/95 backdrop-blur-md sticky-bottom-safe md:static md:z-auto md:border-t-0 md:bg-transparent md:backdrop-blur-none"
           aria-label="後台導覽"
         >
           <ul className={`mx-auto grid ${width} ${NAV_GRID_COLS} gap-0.5 px-1 pt-1.5`}>
@@ -137,14 +137,14 @@ export function AdminShell({
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium tracking-wide transition-[background-color,color] duration-200 ${
+                    className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-medium tracking-wide transition-[background-color,color] duration-200 ${
                       active
-                        ? "bg-amber-50 text-amber-800"
-                        : "text-stone-500 hover:bg-stone-50 hover:text-stone-700"
+                        ? "bg-paper-deep text-caramel-deeper"
+                        : "text-ink-soft hover:bg-paper-deep hover:text-ink"
                     }`}
                   >
                     <Icon
-                      className={`h-[1.15rem] w-[1.15rem] ${active ? "text-amber-700" : ""}`}
+                      className={`h-[1.15rem] w-[1.15rem] ${active ? "text-caramel-deep" : ""}`}
                       strokeWidth={active ? 2 : 1.5}
                     />
                     {label}

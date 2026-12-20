@@ -11,9 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#9d6519",
     orientation: "portrait-primary",
     icons: [
-      { src: "/icon.webp", sizes: "192x192", type: "image/webp" },
-      { src: "/icon.webp", sizes: "512x512", type: "image/webp" },
-      { src: "/apple-icon.webp", sizes: "180x180", type: "image/webp" },
+      { src: "/icon.png", sizes: "512x512", type: "image/png" },
+      { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
   };
 }
