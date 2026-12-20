@@ -4,12 +4,12 @@ import Image from "next/image";
 
 export type MenuCard = {
   id: string; name: string; price: number; categoryId: string;
-  imageUrl?: string | null; short?: string; ordered?: number; left?: number; soldOut?: boolean;
+  imageUrl?: string | null; short?: string; ordered?: number; left?: number; soldOut?: boolean; choices?: boolean;
 };
 
-/** 卡片的讀法給螢幕閱讀器：品名、價格、已點、剩幾份、賣完。 */
+/** 卡片的讀法給螢幕閱讀器：品名、價格、可選口味、已點、剩幾份、賣完。 */
 export function cardLabel(item: MenuCard): string {
-  return [`${item.name} NT$ ${item.price}`, item.ordered ? `已點 ${item.ordered} 份` : "", item.left ? `剩 ${item.left} 份` : "", item.soldOut ? "賣完了" : ""]
+  return [`${item.name} NT$ ${item.price}`, item.choices ? "可選口味" : "", item.ordered ? `已點 ${item.ordered} 份` : "", item.left ? `剩 ${item.left} 份` : "", item.soldOut ? "賣完了" : ""]
     .filter(Boolean).join("，");
 }
 
@@ -31,6 +31,7 @@ export function ItemCardGrid({ items, onPick, disabled = false, label = "餐點"
               {item.imageUrl
                 ? <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 180px, 33vw" className="object-cover" />
                 : <span className="flex h-full items-center justify-center font-serif text-2xl font-normal tracking-widest text-ink-soft lg:text-3xl">{item.short ?? item.name.slice(0, 2)}</span>}
+              {item.choices && <span aria-hidden className="absolute bottom-1.5 left-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-ink-soft shadow-sm">可選口味</span>}
             </span>
             {item.ordered ? <span aria-hidden className="absolute right-1.5 top-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-ink shadow-sm">已點 {item.ordered}</span> : null}
             {item.left ? <span aria-hidden className="absolute left-1.5 top-1.5 rounded-full bg-white/95 px-2 text-xs font-medium leading-6 text-caramel-deep shadow-sm ring-1 ring-caramel/50">剩 {item.left}</span> : null}

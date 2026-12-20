@@ -23,6 +23,7 @@ describe("ItemCardGrid", () => {
   });
   it("reads name, price, count and stock out loud", () => {
     expect(cardLabel({ id: "x", name: "布朗尼", price: 120, categoryId: "c", ordered: 1, left: 2 })).toBe("布朗尼 NT$ 120，已點 1 份，剩 2 份");
+    expect(cardLabel({ id: "y", name: "拿鐵", price: 150, categoryId: "c", choices: true })).toBe("拿鐵 NT$ 150，可選口味");
   });
 });
 

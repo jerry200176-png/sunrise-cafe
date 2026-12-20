@@ -138,9 +138,9 @@ describe("RoomCheckoutPanel load failures", () => {
     }));
     renderPanel();
     expect(await screen.findByText(/菜單載入失敗/)).toBeTruthy();
-    expect(screen.queryByRole("tablist", { name: "菜單種類" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "菜單種類" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "重試" }));
-    await waitFor(() => expect(screen.getByRole("tablist", { name: "菜單種類" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("navigation", { name: "菜單種類" })).toBeTruthy());
     expect(screen.getByRole("button", { name: /拿鐵/ })).toBeTruthy();
   });
 
@@ -148,7 +148,7 @@ describe("RoomCheckoutPanel load failures", () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => url.startsWith("/api/menu") ? json({ categories: [], items: [] }) : json(view)));
     renderPanel();
     expect(await screen.findByText(/這間分店還沒有可以點的品項/)).toBeTruthy();
-    expect(screen.queryByRole("tablist", { name: "菜單種類" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "菜單種類" })).toBeNull();
   });
 });
 

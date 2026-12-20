@@ -143,7 +143,7 @@ describe("ReservationList history restore (一鍵還原)", () => {
     await waitFor(() => expect(status).toBe("pending"));
 
     fireEvent.click(screen.getByRole("button", { name: /待審核/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "✅ 已到店" }));
+    fireEvent.click(await screen.findByRole("button", { name: "已到店" }));
     const checkInDialog = await screen.findByRole("dialog");
     expect(checkInDialog.textContent).toContain("甲");
     expect(checkInDialog.textContent).toContain("2026/10/20 14:00–16:00");
@@ -173,7 +173,7 @@ describe("ReservationList history restore (一鍵還原)", () => {
     }));
 
     render(<ReservationList branchId="b1" rooms={[{ id: "room-1", name: "A 包廂" } as never]} />);
-    fireEvent.click(await screen.findByRole("button", { name: "✅ 已到店" }));
+    fireEvent.click(await screen.findByRole("button", { name: "已到店" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("戊");
     expect(dialog.textContent).toContain("2026/10/20 14:00–16:00");

@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Clock, Minus, Plus, Receipt, UtensilsCrossed, X } from "lucide-react";
+import { AlertCircle, Clock, Minus, Plus, Receipt, UtensilsCrossed, X } from "lucide-react";
 import { friendlyMessage, responseError, thrownMessage } from "@/lib/friendly-error";
 import { MenuPicker } from "@/components/MenuPicker";
 import { selectionProblem } from "@/lib/option-sets";
 import type { DraftItemInput } from "@/lib/reservation-preorder";
-import type { MenuCategory, MenuItem, Order, OrderItem } from "@/types";
+import type { MenuCategory, MenuItem, Order, OrderItem, ReservationStatus } from "@/types";
+import { CategoryRail, type RailCategory } from "@/components/warm/CategoryRail";
+import { ItemCardGrid, type MenuCard } from "@/components/warm/ItemCardGrid";
+import { StatusMark } from "@/components/warm/StatusLegend";
+import { amount } from "@/lib/warm-ui";
 import { EXTEND_STEPS_MINUTES, addMinutes, foodStillOwed, newEndProblem, overtimeSettledEnd, resolveClockNear, type CheckoutBill } from "@/lib/room-checkout";
 import { fmtClock, minutesText } from "@/components/admin/RoomFloor3D";
 import { PAYMENT_METHODS, STALE_END_TIME, type PaymentMethod } from "@/lib/room-settlement";
@@ -292,46 +296,55 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
     void act("add_items", { items: [{ menu_item_id: item.id, quantity: 1, option_ids: [], special_notes: "" }] });
   }
 
+  const orderedCount = (menuId: string) => (order?.order_items ?? []).reduce((sum, line) => sum + (line.menu_item_id === menuId ? line.quantity : 0), 0);
+  const railCategories: RailCategory[] = [{ id: "all", name: "全部", count: menu.length },
+    ...categories.map((cat) => ({ id: cat.id, name: cat.name, count: menu.filter((item) => item.category_id === cat.id).length }))];
+  const cards: MenuCard[] = shown.map((item) => ({ id: item.id, name: item.name, price: Number(item.price), categoryId: item.category_id ?? "",
+    imageUrl: item.image_url, ordered: orderedCount(item.id), choices: Boolean(item.options?.length) }));
+
   return (
     <aside className="flex h-full flex-col bg-paper text-ink" aria-label={`${roomName} 結帳面板`}>
-      <header className="flex items-start justify-between gap-3 border-b border-ink/10 px-5 py-4">
+      <header className="flex items-start justify-between gap-3 border-b border-oak/60 px-5 py-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-ink-faint">{roomName}</p>
-          <h2 className="truncate font-serif text-xl">{view ? view.reservation.customer_name : loadFailed ? "載入失敗" : "載入中…"}</h2>
-          {view && <p className="mt-0.5 text-sm text-ink-soft">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-soft">
+            <span className="tracking-widest">{roomName}</span>
+            {billing && <StatusMark status={billing.status as ReservationStatus} depositPaid={billing.is_deposit_paid} />}
+          </p>
+          <h2 className="truncate font-serif text-xl font-medium">{view ? view.reservation.customer_name : loadFailed ? "載入失敗" : "載入中…"}</h2>
+          {view && <p className="text-sm text-ink-soft">
             {view.reservation.guest_count ? `${view.reservation.guest_count} 位 · ` : ""}訂位代號 {view.reservation.booking_code}
           </p>}
         </div>
-        <button type="button" onClick={() => { if (!mutationInFlight.current || window.confirm("關閉面板不會取消正在送出的操作，操作仍可能完成。確定關閉？")) onClose(); }} aria-label="關閉" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-paper-deep">
+        <button type="button" onClick={() => { if (!mutationInFlight.current || window.confirm("關閉面板不會取消正在送出的操作，操作仍可能完成。確定關閉？")) onClose(); }} aria-label="關閉" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-paper-deep">
           <X className="h-5 w-5" strokeWidth={1.5} />
         </button>
       </header>
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-        {addWarning.notice && <p role="status" aria-atomic="true" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">{addWarning.notice}</p>}
+      <div className="flex-1 space-y-3 overflow-y-auto px-5 py-3">
+        {addWarning.notice && <p role="status" aria-atomic="true" className={NOTE}>{addWarning.notice}</p>}
         <TabAddWarning guard={tabWarning} />
         <AddOutcomeWarning warning={addWarning.warning} busy={busy} onReload={() => {
           load(addWarning.warning === "committed_stale").then((loaded) => {
             if (loaded) { addWarning.refreshed(reservationId); setError(""); }
           }).catch((cause) => setError(thrownMessage(cause)));
         }} />
-        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+        {error && <p role="alert" className={ALERT}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brick" strokeWidth={1.75} />{error}</p>}
         {view && <OrderAddRecovery pending={recovery.pending} storageError={recovery.storageError} busy={busy} onCheck={(record) => void resolveAdd(record, false)} onCancel={(record) => void resolveAdd(record, true)} />}
-        {!view && loadFailed && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          <p>{loadFailed}</p>
-          <button type="button" onClick={firstLoad} className="mt-3 h-11 rounded-xl bg-ink px-4 font-semibold text-paper">重試</button>
+        {!view && loadFailed && <div role="alert" className="rounded-2xl bg-white p-4 text-sm ring-1 ring-brick/40">
+          <p className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brick" strokeWidth={1.75} />{loadFailed}</p>
+          <button type="button" onClick={firstLoad} className="mt-3 h-11 rounded-full bg-ink px-5 font-medium text-paper">重試</button>
         </div>}
-        {!view && !loadFailed && <p className="py-10 text-center text-sm text-ink-faint">載入中…</p>}
+        {!view && !loadFailed && <p className="py-10 text-center text-sm text-ink-soft">載入中…</p>}
 
-        {billing && <section aria-labelledby="time-heading" className="rounded-2xl border border-ink/10 bg-white/70 p-4">
+        {billing && <section aria-labelledby="time-heading" className={CARD}>
           <div className="flex items-center justify-between gap-2">
-            <h3 id="time-heading" className="flex items-center gap-2 font-serif text-base"><Clock className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />時間</h3>
-            {checkedIn && minutesLeft !== null && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${minutesLeft < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-50 text-emerald-800"}`}>{minutesText(minutesLeft)}</span>}
+            <h3 id="time-heading" className="flex items-center gap-2 font-serif text-xl font-medium"><Clock className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />時間</h3>
+            {checkedIn && minutesLeft !== null && <span className={`rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium ${minutesLeft < 0 ? "text-caramel-deeper ring-1 ring-caramel/50" : "text-leaf"}`}>{minutesText(minutesLeft)}</span>}
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{fmtClock(billing.start_time)} – {fmtClock(billing.end_time)}</p>
-          <p className="mt-1 text-xs text-ink-faint">{billing.next_start ? `下一組客人 ${fmtClock(billing.next_start)} 進場，最多延到這時候` : "這間今天後面沒有客人，可以放心延長"}</p>
+          <p className="mt-1 text-2xl font-medium tabular-nums">{fmtClock(billing.start_time)} – {fmtClock(billing.end_time)}</p>
+          <p className="mt-1 text-caption text-ink-soft">{billing.next_start ? `下一組客人 ${fmtClock(billing.next_start)} 進場，最多延到這時候` : "這間今天後面沒有客人，可以放心延長"}</p>
           {checkedIn ? <>
-            <div className="mt-3 grid grid-cols-4 gap-2">
+            <div className="mt-2 grid grid-cols-4 gap-2">
               <TimeButton label={`−${EXTEND_STEPS_MINUTES[0]}分`} disabled={!canEditTime || Boolean(endProblem(addMinutes(billing.end_time, -EXTEND_STEPS_MINUTES[0])))}
                 onClick={() => setEnd(addMinutes(billing.end_time, -EXTEND_STEPS_MINUTES[0]))} />
               {EXTEND_STEPS_MINUTES.map((step) => <TimeButton key={step} primary label={`+${step >= 60 ? `${step / 60}小時` : `${step}分`}`}
@@ -339,130 +352,123 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
               <TimeButton label="超時補收" disabled={!canEditTime || !settleEnd || Boolean(settleEnd && endProblem(settleEnd))}
                 onClick={() => settleEnd && setEnd(settleEnd)} />
             </div>
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <label className="text-sm text-ink-soft" htmlFor="custom-end">結束時間改成</label>
               <input id="custom-end" type="time" step={300} value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} disabled={!canEditTime}
-                className="h-11 rounded-xl border border-ink/15 bg-white px-3 tabular-nums focus:border-caramel focus:outline-none" />
+                className="h-11 rounded-xl bg-white px-3 tabular-nums ring-1 ring-ink/15 focus:outline-none focus:ring-2 focus:ring-caramel" />
               <button type="button" disabled={!canEditTime || !customEndIso()} onClick={() => { const iso = customEndIso(); if (iso) setEnd(iso); }}
-                className="h-11 rounded-xl border border-ink/15 px-4 text-sm font-medium hover:border-caramel disabled:opacity-40">確定</button>
+                className={`${SECONDARY} px-4 disabled:opacity-40`}>確定</button>
             </div>
           </> : <p className="mt-3 text-sm text-ink-soft">{billing.status === "completed" ? "這組已經結帳了。" : "客人到了以後，才能點餐、延長時間和結帳。"}</p>}
         </section>}
 
-        {view && billing && (order ? ["pending", "confirmed"] : ["pending", "confirmed", "checked_in"]).includes(billing.status) && <section className="rounded-2xl border border-caramel/30 bg-caramel-glow/15 p-4">
-          <p className="text-sm text-ink-soft">{view.preorder?.requires_reconfirmation ? "這組的預約改過，請先打開「看預點的餐」確認一下餐點。"
+        {view && billing && (order ? ["pending", "confirmed"] : ["pending", "confirmed", "checked_in"]).includes(billing.status) && <section className="rounded-3xl bg-paper-deep/70 p-5 ring-1 ring-caramel/30">
+          <p className="text-body text-ink">{view.preorder?.requires_reconfirmation ? "這組的預約改過，請先打開「看預點的餐」確認一下餐點。"
             : checkedIn ? "這組已經報到，但還沒開點餐單。按下去就可以開始點餐、結帳。" : "客人到了嗎？按下去之後，他們先點好的餐會通知廚房準備。"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={busy || Boolean(view.preorder?.requires_reconfirmation)} onClick={() => act("check_in")}
-              className="h-11 rounded-xl bg-gradient-to-br from-[#b5742c] to-[#9d6519] px-5 font-semibold text-white shadow-[0_10px_30px_-12px_rgba(157,101,25,0.45)] disabled:opacity-50">{checkedIn ? "開始點餐" : "客人到了"}</button>
-            <Link href={`/admin/reservation-orders/${encodeURIComponent(reservationId)}`} className="flex h-11 items-center rounded-xl border border-ink/15 px-4 text-sm">看預點的餐</Link>
+              className={`${PRIMARY} h-11 rounded-full px-5`}>{checkedIn ? "開始點餐" : "客人到了"}</button>
+            <Link href={`/admin/reservation-orders/${encodeURIComponent(reservationId)}`} className={`${SECONDARY} flex items-center px-4`}>看預點的餐</Link>
           </div>
         </section>}
 
-        {order && <section aria-labelledby="order-heading" className="rounded-2xl border border-ink/10 bg-white/70 p-4">
-          <h3 id="order-heading" className="flex items-center gap-2 font-serif text-base"><UtensilsCrossed className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />這組點的餐</h3>
-          {(order.order_items ?? []).length === 0 && <p className="mt-2 text-sm text-ink-faint">還沒點餐，點下面的品項就會加進來。</p>}
-          <ul className="mt-2 divide-y divide-ink/5">
-            {(order.order_items ?? []).map((item: OrderItem) => <li key={item.id} className="flex items-center gap-3 py-2.5">
+        {order && <section aria-labelledby="order-heading" className={CARD}>
+          <h3 id="order-heading" className="flex items-center gap-2 font-serif text-xl font-medium"><UtensilsCrossed className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />這組點的餐</h3>
+          {(order.order_items ?? []).length === 0 && <p className="mt-2 text-sm text-ink-soft">還沒點餐，點下面的品項就會加進來。</p>}
+          <ul className="mt-1 divide-y divide-ink/10">
+            {(order.order_items ?? []).map((item: OrderItem) => <li key={item.id} className="flex items-center gap-2 py-1.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{item.item_name}</p>
-                <p className="truncate text-xs text-ink-faint">
+                <p className="truncate text-body font-medium">{item.item_name}</p>
+                <p className="truncate text-caption text-ink-soft">
                   {item.selected_options?.length ? `${item.selected_options.map((option) => option.name).join("、")} · ` : ""}
-                  {item.served_at ? <span className="text-emerald-700">已送</span> : "還沒送"}
+                  {item.served_at ? <span className="text-leaf">已送</span> : "還沒送"}
                 </p>
               </div>
-              {item.served_at || paid || !checkedIn ? <span className="w-24 text-center text-sm tabular-nums">×{item.quantity}</span> : <div className="flex items-center">
+              {item.served_at || paid || !checkedIn ? <span className="w-28 text-center text-body tabular-nums">×{item.quantity}</span> : <div className="flex items-center">
                 <button type="button" aria-label={`${item.item_name}減一`} disabled={busy}
                   onClick={() => item.quantity <= 1 ? act("remove_item", { item_id: item.id }) : act("update_quantity", { item_id: item.id, quantity: item.quantity - 1 })}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink/15 disabled:opacity-40"><Minus className="h-4 w-4" /></button>
-                <span className="w-8 text-center tabular-nums">{item.quantity}</span>
+                  className={QTY}><Minus className="h-4 w-4" /></button>
+                <span className="w-7 text-center text-body tabular-nums">{item.quantity}</span>
                 <button type="button" aria-label={`${item.item_name}加一`} disabled={busy || item.quantity >= 99}
                   onClick={() => act("update_quantity", { item_id: item.id, quantity: item.quantity + 1 })}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink/15 disabled:opacity-40"><Plus className="h-4 w-4" /></button>
+                  className={QTY}><Plus className="h-4 w-4" /></button>
               </div>}
-              <span className="w-20 text-right text-sm tabular-nums">{money(Number(item.unit_price) * item.quantity)}</span>
+              <span className="w-16 text-right text-body tabular-nums">{amount(Number(item.unit_price) * item.quantity)}</span>
               {!item.served_at && (checkedIn || roomSettled || stayCancelled) && <button type="button" disabled={busy} onClick={() => act("serve_item", { item_id: item.id })}
-                className="h-9 rounded-lg bg-emerald-700/90 px-2 text-xs font-semibold text-white disabled:opacity-40">送了</button>}
+                className="h-11 rounded-full bg-leaf px-3 text-sm font-medium text-white disabled:opacity-40">送了</button>}
             </li>)}
           </ul>
 
-          {!paid && checkedIn && <div className="mt-4 border-t border-ink/10 pt-4">
-            {menuState === "ready" && menu.length > 0 && <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="tablist" aria-label="菜單種類">
-              {[{ id: "all", name: "全部" }, ...categories].map((cat) => <button key={cat.id} type="button" role="tab" aria-selected={category === cat.id}
-                onClick={() => setCategory(cat.id)}
-                className={`h-9 shrink-0 rounded-full px-4 text-sm ${category === cat.id ? "bg-ink text-paper" : "border border-ink/15 bg-white"}`}>{cat.name}</button>)}
-            </div>}
-            {menuState === "error" ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-              菜單載入失敗，暫時不能加點。
-              <button type="button" onClick={loadMenu} className="ml-2 h-9 rounded-lg border border-rose-300 bg-white px-3 font-medium">重試</button>
-            </div> : menuState === "loading" ? <p className="text-sm text-ink-faint">菜單載入中…</p>
-            : menu.length === 0 ? <p className="text-sm text-ink-faint">這間分店還沒有可以點的品項，請先到「菜單」新增。</p>
-            : picking ? <div className="rounded-xl bg-paper-deep/60 p-3">
+          {!paid && checkedIn && <div className="mt-4 space-y-3 border-t border-ink/10 pt-4">
+            {menuState === "ready" && menu.length > 0 && <CategoryRail row categories={railCategories} value={category} onChange={setCategory} />}
+            {menuState === "error" ? <div role="alert" className={ALERT}>
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brick" strokeWidth={1.75} />
+              <span className="flex-1">菜單載入失敗，暫時不能加點。</span>
+              <button type="button" onClick={loadMenu} className={`${SECONDARY} px-4`}>重試</button>
+            </div> : menuState === "loading" ? <p className="text-sm text-ink-soft">菜單載入中…</p>
+            : menu.length === 0 ? <p className="text-sm text-ink-soft">這間分店還沒有可以點的品項，請先到「菜單」新增。</p>
+            : picking ? <div className="rounded-2xl bg-paper p-3 ring-1 ring-ink/10">
               <MenuPicker items={menu.filter((item) => item.id === picking[0]?.menu_item_id)} value={picking} onChange={setPicking} disabled={busy || addBlocked} />
-              {selectionProblem(menu, picking) && <p role="alert" className="mt-2 text-sm text-rose-700">{selectionProblem(menu, picking)}</p>}
+              {selectionProblem(menu, picking) && <p role="alert" className="mt-2 text-sm text-brick">{selectionProblem(menu, picking)}</p>}
               <div className="mt-3 flex gap-2">
                 <button type="button" disabled={busy || addBlocked || picking.length !== 1 || Boolean(selectionProblem(menu, picking))}
                   onClick={async () => { if (await act("add_items", { items: picking })) setPicking(null); }}
-                  className="h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40">{busy ? "送出中…" : "加入"}</button>
-                <button type="button" disabled={busy} onClick={() => setPicking(null)} className="h-11 rounded-xl border border-ink/15 px-4 text-sm disabled:opacity-50">取消</button>
+                  className={`${PRIMARY} h-11 rounded-full px-5`}>{busy ? "送出中…" : "加入"}</button>
+                <button type="button" disabled={busy} onClick={() => setPicking(null)} className={`${SECONDARY} px-4 disabled:opacity-50`}>取消</button>
               </div>
-            </div> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {shown.map((item) => <button key={item.id} type="button" disabled={busy || addBlocked} onClick={() => tapItem(item)}
-                className="flex min-h-[64px] flex-col justify-between rounded-xl border border-ink/10 bg-white px-3 py-2 text-left transition-[border-color,transform] duration-150 hover:border-caramel active:scale-[0.97] disabled:opacity-50">
-                <span className="line-clamp-2 text-sm font-medium">{item.name}</span>
-                <span className="text-xs text-caramel-deep">{money(Number(item.price))}{item.options?.length ? " · 可選口味" : ""}</span>
-              </button>)}
-              {shown.length === 0 && <p className="col-span-full text-sm text-ink-faint">這一類目前沒有可以點的。</p>}
-            </div>}
+            </div> : <ItemCardGrid items={cards} label="菜單" disabled={busy || addBlocked} onPick={(card) => {
+              const item = menu.find((choice) => choice.id === card.id);
+              if (item) tapItem(item);
+            }} />}
           </div>}
         </section>}
       </div>
 
-      {bill && order && <footer className="sticky-bottom-safe border-t border-ink/10 bg-white/90 px-5 py-4 backdrop-blur">
-        <dl className="space-y-1 text-sm">
+      {bill && order && <footer className="sticky-bottom-safe border-t border-ink/10 bg-white px-5 py-3">
+        <dl className="space-y-0.5 text-sm">
           <Row label={bill.bookedRoomFee != null && bill.extensionFee
             ? `包廂費（預約 ${money(bill.bookedRoomFee)}，${bill.extensionFee > 0 ? "延長" : "提早離開"} ${bill.extensionFee > 0 ? "+" : "−"} ${money(Math.abs(bill.extensionFee))}，用了 ${durationText(bill.hours)}）`
             : `包廂費（${bill.isWeekend ? "假日" : "平日"}每小時 ${money(bill.hourlyRate)}，用了 ${durationText(bill.hours)}）`} value={money(bill.roomFee)} />
           <Row label={bill.foodSettled ? "餐費（之前已經收過）" : "餐費"} value={bill.foodSettled ? `${money(bill.foodTotal)} ✓` : money(bill.foodTotal)} />
           {bill.depositCredit > 0 && <Row label="已付訂金" value={`− ${money(bill.depositCredit)}`} />}
         </dl>
-        <div className="mt-2 flex items-end justify-between border-t border-dashed border-ink/15 pt-2">
-          <span className="flex items-center gap-1.5 font-serif"><Receipt className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />{roomSettled && paid ? "已經收了" : roomSettled ? "包廂已結帳" : stayCancelled ? "已取消，只收餐費" : "這組要收"}</span>
-          <strong className="text-3xl tabular-nums">{money((stayCancelled || roomSettled) && !paid ? bill.foodTotal : stayCancelled ? 0 : bill.due)}</strong>
+        <div className="mt-1.5 flex items-center justify-between gap-2 rounded-2xl bg-paper px-4 py-1">
+          <span className="flex items-center gap-1.5 font-serif text-lg font-medium"><Receipt className="h-4 w-4 text-caramel-deep" strokeWidth={1.5} />{roomSettled && paid ? "已經收了" : roomSettled ? "包廂已結帳" : stayCancelled ? "已取消，只收餐費" : "這組要收"}</span>
+          <strong className="text-3xl font-medium text-caramel-deep tabular-nums sm:text-4xl">{money((stayCancelled || roomSettled) && !paid ? bill.foodTotal : stayCancelled ? 0 : bill.due)}</strong>
         </div>
-        {bill.refund > 0 && !stayCancelled && !roomSettled && <p className="mt-2 rounded-xl border border-sky-300 bg-sky-50 p-2 text-sm text-sky-900">
-          時間縮短了，訂金比要收的多：結帳時要退客人 <strong className="tabular-nums">{money(bill.refund)}</strong>。</p>}
-        {billing?.total_price != null && billing.total_price !== bill.roomFee && <p className="mt-1 text-[11px] text-ink-faint">預約時是 {money(billing.total_price)}，多出來的是延長的時間</p>}
+        {bill.refund > 0 && !stayCancelled && !roomSettled && <p className={`mt-2 ${NOTE}`}>
+          時間縮短了，訂金比要收的多：結帳時要退客人 <strong className="font-medium tabular-nums">{money(bill.refund)}</strong>。</p>}
+        {billing?.total_price != null && billing.total_price !== bill.roomFee && <p className="mt-1 text-xs text-ink-soft">預約時是 {money(billing.total_price)}，多出來的是延長的時間</p>}
         {/* 餐費 0 元沒有東西可補記（#447 P2-2） */}
-        {foodStillOwed(billing?.status, order.paid_at, bill.foodTotal) && <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        {foodStillOwed(billing?.status, order.paid_at, bill.foodTotal) && <div className={`mt-3 ${NOTE}`}>
           {stayCancelled ? "這組已經取消" : "這組已經結束"}，但餐費 {money(bill.foodTotal)} 還沒記收款。
           {ready && <MethodPicker value={method} onChange={setMethod} />}
           <button type="button" disabled={busy} onClick={() => act("settle", payment)}
-            className="mt-2 block h-11 w-full rounded-xl bg-ink font-semibold text-paper disabled:opacity-50">收到餐費 {money(bill.foodTotal)}，補記</button>
+            className="mt-2 block h-11 w-full rounded-full bg-ink font-medium text-paper disabled:opacity-50">收到餐費 {money(bill.foodTotal)}，補記</button>
         </div>}
         {!roomSettled && !stayCancelled && (confirmCheckout ? <div className="mt-3 space-y-2">
           {ready && (collect > 0 || bill.refund > 0) && <MethodPicker value={method} onChange={setMethod} label={bill.refund > 0 ? "怎麼退" : "怎麼收"} />}
-          {ready && bill.due > 0 && <details className="rounded-xl border border-ink/10 px-3 py-2 text-sm">
-            <summary className="cursor-pointer text-ink-soft">打折（只有老闆或店長可以）</summary>
+          {ready && bill.due > 0 && <details className="rounded-xl px-3 py-1 text-sm ring-1 ring-ink/10">
+            <summary className="cursor-pointer py-2 text-ink-soft">打折（只有老闆或店長可以）</summary>
             <div className="mt-2 grid grid-cols-[7rem_1fr] gap-2">
               <input inputMode="numeric" value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} placeholder="折多少"
-                aria-label="折扣金額" className="h-11 rounded-xl border border-ink/15 px-3 tabular-nums" />
+                aria-label="折扣金額" className={`${FIELD} tabular-nums`} />
               <input value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder="原因（必填）"
-                aria-label="折扣原因" className="h-11 rounded-xl border border-ink/15 px-3" />
+                aria-label="折扣原因" className={FIELD} />
             </div>
-            {discountProblem && <p className="mt-1 text-xs text-red-700">{discountProblem}</p>}
+            {discountProblem && <p className="mt-1 text-xs text-brick">{discountProblem}</p>}
           </details>}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setConfirmCheckout(false)} className="h-12 rounded-xl border border-ink/15 font-medium">再等等</button>
+            <button type="button" onClick={() => setConfirmCheckout(false)} className={`${SECONDARY} h-12 rounded-2xl text-base`}>再等等</button>
             <button type="button" disabled={busy || Boolean(discountProblem)} onClick={async () => {
               const ok = await act("checkout", { expected_due: bill.due, expected_refund: bill.refund, ...payment,
                 ...(discountAmount > 0 ? { discount_amount: discountAmount, discount_reason: discountReason.trim() } : {}) });
               if (ok) setConfirmCheckout(false); else void load().catch(() => undefined);
             }}
-              className="h-12 rounded-xl bg-ink font-semibold text-paper disabled:opacity-50">{bill.refund > 0 ? `已退客人 ${money(bill.refund)}，結帳` : `確定收到 ${money(collect)}`}</button>
+              className={`${PRIMARY} h-12 rounded-2xl text-base shadow-cta`}>{bill.refund > 0 ? `已退客人 ${money(bill.refund)}，結帳` : `確定收到 ${money(collect)}`}</button>
           </div>
         </div> : <button type="button" disabled={busy || !checkedIn} onClick={() => setConfirmCheckout(true)}
-          className="mt-3 h-12 w-full rounded-[1.25rem] bg-gradient-to-br from-[#b5742c] to-[#9d6519] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(157,101,25,0.45)] transition-transform duration-150 active:scale-[0.985] disabled:opacity-50">
+          className={`${PRIMARY} mt-2 h-12 w-full rounded-3xl text-lg shadow-cta transition-transform duration-150 active:scale-[0.985]`}>
           收好錢了，結帳
         </button>)}
       </footer>}
@@ -470,20 +476,29 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
   );
 }
 
+// 模板（DESIGN.md §4.1）：白卡、焦糖主按鈕、白底細框次按鈕；提醒＝紙色底，錯誤＝焦糖框＋圖示（不用紅色）
+const CARD = "rounded-3xl bg-white p-4 shadow-card ring-1 ring-ink/5";
+const PRIMARY = "bg-gradient-to-br from-caramel-deep to-caramel-deeper font-medium text-white disabled:opacity-50";
+const SECONDARY = "h-11 rounded-full bg-white text-sm font-medium text-ink ring-1 ring-ink/15 hover:ring-caramel/50";
+const QTY = "flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-ink/15 disabled:opacity-40";
+const FIELD = "h-11 rounded-xl bg-white px-3 ring-1 ring-ink/15 focus:outline-none focus:ring-2 focus:ring-caramel";
+const NOTE = "rounded-xl bg-paper-deep px-3 py-2.5 text-sm text-ink";
+const ALERT = "flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-brick/40";
+
 function MethodPicker({ value, onChange, label = "怎麼收" }: { value: PaymentMethod; onChange: (value: PaymentMethod) => void; label?: string }) {
   return <div role="radiogroup" aria-label={label} className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
     <span className="text-ink-soft">{label}</span>
     {PAYMENT_METHODS.map((option) => <button key={option.value} type="button" role="radio" aria-checked={value === option.value}
       onClick={() => onChange(option.value)}
-      className={`h-10 rounded-full border px-3 ${value === option.value ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white"}`}>{option.label}</button>)}
+      className={`h-11 rounded-full px-4 ${value === option.value ? "bg-caramel-deep font-medium text-white" : "bg-white ring-1 ring-ink/15"}`}>{option.label}</button>)}
   </div>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
-  return <div className="flex justify-between gap-3"><dt className="text-ink-soft">{label}</dt><dd className="tabular-nums">{value}</dd></div>;
+  return <div className="flex justify-between gap-3"><dt className="text-ink-soft">{label}</dt><dd className="whitespace-nowrap tabular-nums">{value}</dd></div>;
 }
 
 function TimeButton({ label, onClick, disabled, primary = false }: { label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {
   return <button type="button" onClick={onClick} disabled={disabled}
-    className={`h-12 rounded-xl text-sm font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-35 ${primary ? "bg-caramel-deep text-white" : "border border-ink/15 bg-white"}`}>{label}</button>;
+    className={`h-12 rounded-2xl text-body font-medium transition-transform duration-150 active:scale-[0.97] disabled:opacity-35 ${primary ? "bg-caramel-deep text-white" : "bg-white text-ink ring-1 ring-ink/15"}`}>{label}</button>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Edit2, RotateCcw, AlertCircle, MessageSquare, Loader2 } from "lucide-react";
+import { Check, Edit2, RotateCcw, AlertCircle, MessageSquare, Loader2, Landmark, StickyNote } from "lucide-react";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import { toTaipei } from "@/lib/datetime";
@@ -93,119 +93,112 @@ export function DepositStatusControl({
 
   return (
     <div
-      className={`flex flex-col gap-1.5 rounded-xl border p-2 text-xs transition-colors ${
-        isPaid
-          ? "border-emerald-200 bg-emerald-50/50"
-          : "border-amber-200 bg-amber-50/40"
+      className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-paper px-2.5 py-1.5 text-xs ring-1 transition-colors ${
+        isPaid ? "ring-leaf/30" : "ring-caramel/40"
       } ${variant === "mobile" ? "w-full" : ""}`}
     >
-      {/* Status Header */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {isPaid ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 border border-emerald-300">
-              <Check className="h-3.5 w-3.5" />
-              已付訂金
+      {/* 狀態、付款資料、動作排同一列；副作用說明靠右（手機放不下就換到下一行） */}
+      {isPaid ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-leaf/10 px-2.5 py-0.5 text-xs font-medium text-leaf ring-1 ring-leaf/30">
+          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+          已付訂金
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50">
+          需收訂金
+        </span>
+      )}
+
+      {transferInfo && (
+        <span
+          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-medium text-ink ring-1 ring-ink/10"
+          title="匯款資料"
+        >
+          <Landmark className="h-3 w-3 text-ink-soft" aria-hidden />{transferInfo}
+        </span>
+      )}
+
+      {note && (
+        <span
+          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-medium text-ink ring-1 ring-ink/10"
+          title="付款備註"
+        >
+          <StickyNote className="h-3 w-3 text-ink-soft" aria-hidden />{note}
+        </span>
+      )}
+
+      {hasPendingReviews && (
+        <a
+          href="/admin/payments"
+          className="inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-caramel-deeper ring-1 ring-caramel/50 hover:bg-white"
+        >
+          <AlertCircle className="h-3 w-3" />
+          付款待審核 ×{r.pending_payment_reviews}
+        </a>
+      )}
+
+      {/* 手機：動作換到第二行，第一行放狀態和說明；平板：同一行 */}
+      <span className="order-last flex basis-full items-center gap-1 sm:order-none sm:basis-auto">
+      {!isPaid ? (
+        <button
+          type="button"
+          disabled={loading || disabled}
+          onClick={openDialog}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium text-caramel-deeper ring-1 ring-caramel/50 hover:bg-white disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+          核准訂金
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            disabled={loading || disabled}
+            onClick={openDialog}
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-sm font-medium hover:bg-paper-deep disabled:opacity-50 text-ink"
+          >
+            <Edit2 className="h-3.5 w-3.5 text-ink-soft" />
+            {transferInfo || note ? "修改付款資料" : "補填付款資料"}
+          </button>
+
+          {/* Reset to Unpaid */}
+          <button
+            type="button"
+            disabled={loading || disabled}
+            onClick={handleMarkUnpaid}
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-sm font-medium hover:bg-paper-deep disabled:opacity-50 text-brick"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            改為未付
+          </button>
+        </>
+      )}
+      </span>
+
+      {/* Side Effect Disclosure Badge */}
+      <span className="ml-auto text-xs text-ink-soft">
+        {isPaid ? (
+          notifiedAt ? (
+            <span
+              className="inline-flex items-center gap-1 text-leaf"
+              title={`LINE 平台已於 ${format(notifiedAt, "yyyy/MM/dd HH:mm", { locale: zhTW })} 接受通知`}
+            >
+              <MessageSquare className="h-3 w-3" />
+              LINE 平台已接受（不重複）
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 border border-amber-300">
-              💰 需收訂金
+            <span className="inline-flex items-center gap-1 text-ink-soft">
+              <MessageSquare className="h-3 w-3" />
+              未推播通知
             </span>
-          )}
-
-          {transferInfo && (
-            <span
-              className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 font-medium text-stone-700 border border-stone-200"
-              title="匯款資料"
-            >
-              🏦 {transferInfo}
-            </span>
-          )}
-
-          {note && (
-            <span
-              className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 font-medium text-stone-700 border border-stone-200"
-              title="付款備註"
-            >
-              📝 {note}
-            </span>
-          )}
-
-          {hasPendingReviews && (
-            <a
-              href="/admin/payments"
-              className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-2 py-0.5 font-medium text-violet-800 border border-violet-200 hover:bg-violet-200"
-            >
-              <AlertCircle className="h-3 w-3" />
-              付款待審核 ×{r.pending_payment_reviews}
-            </a>
-          )}
-        </div>
-
-        {/* Side Effect Disclosure Badge */}
-        <div className="text-[11px] text-stone-500">
-          {isPaid ? (
-            notifiedAt ? (
-              <span
-                className="inline-flex items-center gap-1 text-emerald-700"
-                title={`LINE 平台已於 ${format(notifiedAt, "yyyy/MM/dd HH:mm", { locale: zhTW })} 接受通知`}
-              >
-                <MessageSquare className="h-3 w-3" />
-                LINE 平台已接受（不重複）
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-stone-500">
-                <MessageSquare className="h-3 w-3 text-stone-400" />
-                未推播通知
-              </span>
-            )
-          ) : (
-            <span className="inline-flex items-center gap-1 text-amber-700" title="核准後將自動觸發 LINE 群組與客人通知">
-              ⚡ 核准自動發 LINE 通知
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Structured Action Controls */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-        {!isPaid ? (
-          <>
-            <button
-              type="button"
-              disabled={loading || disabled}
-              onClick={openDialog}
-              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-              核准訂金
-            </button>
-          </>
+          )
         ) : (
-          <>
-            <button
-              type="button"
-              disabled={loading || disabled}
-              onClick={openDialog}
-              className="inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-            >
-              <Edit2 className="h-3 w-3 text-stone-500" />
-              {transferInfo || note ? "修改付款資料" : "補填付款資料"}
-            </button>
-
-            {/* Reset to Unpaid */}
-            <button
-              type="button"
-              disabled={loading || disabled}
-              onClick={handleMarkUnpaid}
-              className="inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-            >
-              <RotateCcw className="h-3 w-3 text-red-500" />
-              改為未付
-            </button>
-          </>
+          <span className="inline-flex items-center gap-1 text-caramel-deeper" title="核准後將自動觸發 LINE 群組與客人通知">
+            <MessageSquare className="h-3 w-3" />
+            核准自動發 LINE 通知
+          </span>
         )}
-      </div>
+      </span>
 
       {dialogOpen && (
         <DepositPaidDialog

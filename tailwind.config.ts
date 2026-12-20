@@ -21,6 +21,8 @@ export default {
         caramel: { DEFAULT: "#c0832f", deep: "#9d6519", deeper: "#8a5714", press: "#7a4c10", glow: "#f0c27a" },
         // #678 店內點單：綠只給「已送／已到店」，橡木只當細線
         leaf: "#3f6b4b",
+        // 只給刪除／取消／改為未付等破壞性動作和錯誤訊息用，不當裝飾（紙色底 5.8:1、paper-deep 5.2:1）
+        brick: "#a0442f",
         oak: "#d8bf98",
       },
       // #678 店內點單模板（DESIGN.md §4.1）。src/components/warm 只能用這裡和 Tailwind 預設級距
