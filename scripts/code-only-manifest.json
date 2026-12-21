@@ -1,21 +1,7 @@
 {
-  "baseline": "b141cec778b789098ea6a65c6c3486d41fc1f282",
-  "review_base": "b141cec778b789098ea6a65c6c3486d41fc1f282",
+  "baseline": "2823dd8d0f477afc770e5134f7c7812a5093950f",
   "approved_files": {
-    "CHANGELOG.md": "8abdd478c65f9b869b934edea6e7f760e004cc90",
-    "DESIGN.md": "f2e2780c1c12ebaecbff65e38504af5ed7e0afae",
-    "docs/LINE_PAY_INTEGRATION.md": "9a0d972d930fbc534e7b2f8625c96e1e030d99b6",
-    "src/app/admin/page.tsx": "4637f6f87d05ee55cfca1389513984ae8f35fd69",
-    "src/app/apple-icon.png": "5eb08a65c35de8e5cc5cb904fb98ca2442ffdc17",
-    "src/app/icon.png": "b5fa0c95db4503d7467c9fe9bb5f91dd6697f7da",
-    "src/app/manifest.ts": "1d67edcd61fa1d0e506d5e7dcd372a8cf8cc4328",
-    "src/components/AddReservationForm.tsx": "06b4d81b26fbeb40b09954b208673cb7d19e7103",
-    "src/components/AdminModal.tsx": "3fc21f7ece8b15eed3c29043ce9c2ddc1f9ef7e9",
-    "src/components/ConfirmDialog.test.tsx": "6a5ba662930629d922774778683ad33a5458f9a3",
-    "src/components/ConfirmDialog.tsx": "256641a016301f902f9019cae51503e4334e0be3",
-    "src/components/ReservationList.tsx": "62aebc8a118ee23b32d5e8ad8bdc897d278437b0",
-    "src/components/admin/AdminShell.tsx": "b0e27069a3a833b139965c136483b52162407042",
-    "src/components/admin/DepositPaidDialog.tsx": "7485780cb0f91917aba3815e7a097bae6b2d13d0",
-    "src/components/warm/template.test.ts": "0d4db66c9062fafe745c3063d6c0acf4057cef1c"
+    "package-lock.json": "0f008a47d75a01240e62b1e9246b82b72a1f401f",
+    "package.json": "e4408bb9beca0bdd1f6e6803017e4b713a0b3ca1"
   }
 }
