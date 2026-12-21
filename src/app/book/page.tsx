@@ -22,6 +22,7 @@ import { PaymentModal } from "@/components/payment/PaymentModal";
 import { getBranchDepositConfig } from "@/lib/constants";
 import {
   taipeiDateString,
+  taipeiDatePlusDays,
   taipeiDatePlusMonths,
   formatTaipeiTime,
 } from "@/lib/datetime";
@@ -74,7 +75,7 @@ function isSlotList(value: unknown): value is SlotItem[] {
 }
 
 export default function BookPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const submittingRef = useRef(false);
   // Increment synchronously for user edits/navigation while an older submit is
   // in flight, even if the customer later changes the values back.
@@ -884,6 +885,22 @@ export default function BookPage() {
 
   const today = taipeiDateString();
   const maxDate = taipeiDatePlusMonths(1);
+  const quickDates = Array.from({ length: 7 }, (_, offset) => {
+    const value = taipeiDatePlusDays(offset);
+    if (value > maxDate) return null;
+    const [, m, d] = value.split("-");
+    const weekday = new Intl.DateTimeFormat(
+      locale === "en" ? "en-US" : locale === "ja" ? "ja-JP" : "zh-TW",
+      { weekday: "short", timeZone: "Asia/Taipei" }
+    ).format(new Date(`${value}T12:00:00+08:00`));
+    const tag =
+      offset === 0
+        ? locale === "en" ? "Today" : locale === "ja" ? "今日" : "今天"
+        : offset === 1
+          ? locale === "en" ? "Tomorrow" : locale === "ja" ? "明日" : "明天"
+          : `${Number(m)}/${Number(d)}`;
+    return { value, tag, sub: offset <= 1 ? `${Number(m)}/${Number(d)} ${weekday}` : weekday };
+  }).filter((item): item is { value: string; tag: string; sub: string } => Boolean(item));
   const summary = getSelectedSummary(); // 取得當前選擇摘要
 
   return (
@@ -960,14 +977,37 @@ export default function BookPage() {
 
         {step === "date" && (
           <>
-            <button
-              type="button"
-              onClick={() => setStep("branch")}
-              className="mb-3 text-sm text-amber-700"
-            >
-              {t("book.date.reselectBranch")}
-            </button>
-            <label id="booking-step-date-heading" htmlFor="booking-date" className="mb-3 block text-sm font-medium text-gray-700">{t("book.date.title")}</label>
+            {branches.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setStep("branch")}
+                className="mb-3 inline-flex min-h-11 items-center text-sm text-caramel-deep hover:text-caramel-deeper"
+              >
+                {t("book.date.reselectBranch")}
+              </button>
+            )}
+            <label id="booking-step-date-heading" htmlFor="booking-date" className="mb-3 block text-sm font-medium text-ink">{t("book.date.title")}</label>
+            <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("book.date.title")}>
+              {quickDates.map((opt) => {
+                const selected = date === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDate(opt.value)}
+                    className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center transition-[background-color,border-color,color] duration-200 ${
+                      selected
+                        ? "border-caramel-deep bg-caramel-deep text-white shadow-sm"
+                        : "border-ink/10 bg-white text-ink hover:border-caramel/60 hover:bg-paper-deep"
+                    }`}
+                  >
+                    <span className="text-sm font-medium">{opt.tag}</span>
+                    <span className={`text-xs ${selected ? "text-white/90" : "text-ink-soft"}`}>{opt.sub}</span>
+                  </button>
+                );
+              })}
+            </div>
             <input
               id="booking-date"
               type="date"
@@ -978,14 +1018,14 @@ export default function BookPage() {
                 const next = e.target.value;
                 setDate(next);
               }}
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-base"
+              className="min-h-11 w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-base text-ink focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/30"
             />
-            <div className="mt-4 flex justify-end">
+            <div className="mt-5 flex justify-end">
               <button
                 type="button"
                 disabled={!date}
                 onClick={() => changeStep("room")}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-white disabled:opacity-50"
+                className="min-h-11 rounded-full bg-caramel-deep px-6 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-caramel-deeper disabled:opacity-50"
               >
                 {t("book.date.next")}
               </button>

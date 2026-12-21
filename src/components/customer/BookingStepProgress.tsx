@@ -77,8 +77,8 @@ export function BookingStepProgress({
                 </div>
               )}
               <span
-                className={`hidden text-[0.65rem] sm:block ${
-                  active ? "font-medium text-ink" : "text-ink-faint"
+                className={`text-[0.7rem] leading-tight ${
+                  active ? "font-medium text-ink" : "text-ink-soft"
                 }`}
                 aria-hidden="true"
               >

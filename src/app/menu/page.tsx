@@ -44,17 +44,21 @@ export default function PublicMenuPage() {
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[28rem]"
       style={{ background: "radial-gradient(80% 70% at 85% -10%, rgba(240,194,122,0.45) 0%, rgba(240,194,122,0) 60%)" }} />
 
-    <BranchMenuBanner branchName={branches.find((b) => b.id === branchId)?.name} className="relative" />
     <div className="relative mx-auto max-w-md px-6 pb-20 pt-8 md:max-w-xl">
       <Link href="/" className={`inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-soft transition-colors duration-300 ${EASE} hover:text-caramel-deep`}>
         <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />回首頁
       </Link>
 
-      <header className="mt-8">
+      <BranchMenuBanner
+        branchName={branches.find((b) => b.id === branchId)?.name}
+        className="mt-4 rounded-2xl border border-ink/10 shadow-sm"
+      />
+
+      <header className="mt-6">
         <p className="rise font-display text-[0.7rem] uppercase tracking-[0.42em] text-caramel-deep">Sunrise&nbsp;Café · Menu</p>
         <h1 className="rise mt-3 font-serif text-[2.6rem] font-light leading-tight tracking-[0.2em] text-ink" style={{ animationDelay: "80ms" }}>菜單</h1>
         <p className="rise mt-3 text-[0.95rem] font-light leading-relaxed text-ink-soft" style={{ animationDelay: "160ms" }}>
-          先選分店，再慢慢看今天想吃什麼。<span className="block text-sm text-ink-faint">菜單可自由瀏覽，不需訂位。</span>
+          {branches.length > 1 ? "先選分店，再慢慢看今天想吃什麼。" : "慢慢看今天想吃什麼。"}<span className="block text-sm text-ink-faint">菜單可自由瀏覽，不需訂位。</span>
         </p>
 
         {branches.length > 1 && <fieldset className="rise mt-8" style={{ animationDelay: "240ms" }}>
