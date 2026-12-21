@@ -65,7 +65,8 @@ const SCREENS = ["../admin/RoomCheckoutPanel.tsx", "../admin/DepositStatusContro
   "../ReservationList.tsx", "../ConfirmDialog.tsx", "../AdminModal.tsx", "../AddReservationForm.tsx",
   "../../app/admin/reservation-orders/[id]/page.tsx", "../../app/admin/page.tsx", "../admin/AdminShell.tsx",
   "../../app/admin/today/page.tsx", "../../app/admin/payments/page.tsx", "../../app/admin/menu/page.tsx",
-  "../../app/admin/tables/page.tsx", "../../app/admin/reports/page.tsx", "../../app/admin/dashboard/page.tsx"].map((file) => join(__dirname, file));
+  "../../app/admin/tables/page.tsx", "../../app/admin/reports/page.tsx", "../../app/admin/dashboard/page.tsx",
+  "../../app/admin/login/page.tsx"].map((file) => join(__dirname, file));
 export function templatedPart(source: string): string {
   const parts = source.match(/warm:start[\s\S]*?warm:end/g);
   return parts ? parts.join("\n") : source;

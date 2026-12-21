@@ -37,20 +37,20 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-stone-100 px-4">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-paper bg-morning px-4">
       <div className="w-full max-w-sm">
-        <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-[0_20px_50px_-28px_rgba(68,64,60,0.45)]">
-          <div className="border-b border-stone-100 bg-gradient-to-br from-amber-50 to-white px-6 pb-5 pt-7 text-center">
-            <div className="relative mx-auto h-14 w-14">
-              <Image src="/logo.webp" alt="昇咖啡" fill className="object-contain" priority />
+        <div className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-card">
+          <div className="border-b border-ink/10 bg-paper px-6 pb-5 pt-7 text-center">
+            <div className="relative mx-auto h-14 w-14 overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-sm">
+              <Image src="/logo.webp" alt="昇咖啡" fill className="object-contain p-1" priority />
             </div>
-            <h1 className="mt-4 text-xl font-semibold tracking-tight text-stone-900">後台登入</h1>
-            <p className="mt-1 text-sm text-stone-500">昇咖啡營運中樞</p>
+            <h1 className="mt-4 font-serif text-xl font-medium tracking-tight text-ink">後台登入</h1>
+            <p className="mt-1 text-sm text-ink-soft">昇咖啡營運中樞</p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-6">
             <div>
-              <label htmlFor="admin-password" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-stone-700">
-                <Lock className="h-3.5 w-3.5 text-amber-700" strokeWidth={1.5} />
+              <label htmlFor="admin-password" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ink">
+                <Lock className="h-3.5 w-3.5 text-caramel-deep" strokeWidth={1.5} />
                 密碼
               </label>
               <input
@@ -59,20 +59,20 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="請輸入後台密碼"
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 placeholder-stone-400 transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="min-h-11 w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-base text-ink placeholder-ink-soft transition-[border-color,box-shadow] duration-200 focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/30 sm:text-sm"
                 autoComplete="current-password"
                 required
               />
             </div>
             {error && (
-              <p className="text-sm text-red-600" role="alert">
+              <p className="rounded-xl border border-brick/30 bg-brick/10 px-3 py-2 text-sm text-brick" role="alert">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-amber-600 py-3 font-medium text-white transition-[background-color,transform] duration-200 hover:bg-amber-700 active:scale-[0.99] disabled:opacity-50"
+              className="min-h-11 w-full rounded-full bg-caramel-deep py-3 font-medium text-white shadow-cta transition-[background-color,transform] duration-200 hover:bg-caramel-deeper active:scale-[0.99] disabled:opacity-50"
             >
               {loading ? "驗證中…" : "登入"}
             </button>
@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
         </div>
         <Link
           href="/"
-          className="mt-5 flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm text-stone-500 transition-[color,background-color] duration-200 hover:bg-white/70 hover:text-stone-700"
+          className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-full text-sm text-ink-soft transition-[color,background-color] duration-200 hover:bg-white/70 hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden /> 返回首頁
         </Link>
