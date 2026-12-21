@@ -987,7 +987,11 @@ export default function BookPage() {
               </button>
             )}
             <label id="booking-step-date-heading" htmlFor="booking-date" className="mb-3 block text-sm font-medium text-ink">{t("book.date.title")}</label>
-            <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("book.date.title")}>
+            <div
+              className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4"
+              role="group"
+              aria-label={locale === "en" ? "Quick date picks" : locale === "ja" ? "日付クイック選択" : "快速選日"}
+            >
               {quickDates.map((opt) => {
                 const selected = date === opt.value;
                 return (
