@@ -1,3 +1,4 @@
+// warm:start
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -66,9 +67,9 @@ function MetricCard({ icon: Icon, label, value, sub, color }: {
       <div className={`mb-3 inline-flex rounded-xl p-2 ${color}`}>
         <Icon size={18} className="text-white" />
       </div>
-      <p className="text-2xl font-bold text-gray-800">{value}</p>
-      <p className="text-sm text-gray-500">{label}</p>
-      {sub && <p className="mt-1 text-xs text-gray-400">{sub}</p>}
+      <p className="text-2xl font-medium text-ink">{value}</p>
+      <p className="text-sm text-ink-soft">{label}</p>
+      {sub && <p className="mt-1 text-xs text-ink-soft">{sub}</p>}
     </div>
   );
 }
@@ -161,34 +162,34 @@ export default function ReportsPage() {
   const maxHour = Math.max(...(data?.by_hour.map((h) => h.count) ?? [1]), 1);
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6">
+    <div className="min-h-screen bg-paper px-4 py-6">
       <div className="mx-auto max-w-4xl">
 
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/admin" className="rounded-lg p-2 hover:bg-gray-100">
-              <ArrowLeft size={18} className="text-gray-600" />
+            <Link href="/admin" className="rounded-xl p-2 hover:bg-paper-deep">
+              <ArrowLeft size={18} className="text-ink-soft" />
             </Link>
-            <h1 className="text-xl font-bold text-gray-800">營收報表</h1>
+            <h1 className="text-xl font-medium text-ink">營收報表</h1>
           </div>
           <div className="flex items-center gap-2">
             <select
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
               aria-label="分店"
-              className="min-h-[44px] rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700"
+              className="min-h-[44px] rounded-xl border border-ink/10 bg-white px-2 text-sm text-ink"
             >
               <option value="">全部分店</option>
               {branchesLoading && <option disabled value="__loading">載入分店…</option>}
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
-            <div className="flex rounded-lg border border-gray-200 bg-white overflow-hidden">
+            <div className="flex rounded-xl border border-ink/10 bg-white overflow-hidden">
               {PERIODS.map((p) => (
                 <button
                   key={p.value}
                   onClick={() => setPeriod(p.value)}
-                  className={`min-h-[44px] px-3 text-sm ${period === p.value ? "bg-amber-500 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+                  className={`min-h-[44px] px-3 text-sm ${period === p.value ? "bg-caramel text-white" : "text-ink-soft hover:bg-paper"}`}
                 >
                   {p.label}
                 </button>
@@ -197,7 +198,7 @@ export default function ReportsPage() {
             {data && (
               <button
                 onClick={() => exportCSV(data)}
-                className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600 hover:bg-gray-50"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink/10 bg-white px-3 text-sm text-ink-soft hover:bg-paper"
               >
                 <Download size={14} /> 匯出
               </button>
@@ -206,38 +207,38 @@ export default function ReportsPage() {
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 shadow-sm">
-          <p className="mr-auto text-sm text-gray-700">每筆訂位明細（金額＋備註，做帳用）</p>
+          <p className="mr-auto text-sm text-ink">每筆訂位明細（金額＋備註，做帳用）</p>
           <input
             type="month"
             value={detailMonth}
             onChange={(e) => setDetailMonth(e.target.value)}
             aria-label="明細月份"
-            className="min-h-[44px] rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700"
+            className="min-h-[44px] rounded-xl border border-ink/10 bg-white px-2 text-sm text-ink"
           />
           <button
             type="button"
             onClick={() => void downloadDetail()}
             disabled={detailLoading || !detailMonth}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink/10 bg-white px-3 text-sm text-ink-soft hover:bg-paper disabled:opacity-50"
           >
             <Download size={14} /> {detailLoading ? "匯出中…" : "匯出明細"}
           </button>
-          {detailError && <p role="alert" className="w-full text-sm text-red-600">{detailError}</p>}
+          {detailError && <p role="alert" className="w-full text-sm text-brick">{detailError}</p>}
         </div>
 
         {branchesError && (
-          <div role="alert" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-brick/30 bg-brick/10 p-4 text-sm text-brick">
             <span>{branchesError}</span>
             <button type="button" onClick={() => void retryBranches()} className="underline">重試載入分店</button>
           </div>
         )}
         {!branchesLoading && !branchesError && branches.length === 0 && (
-          <p role="status" className="mb-4 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">目前沒有可選的分店；報表仍依帳號權限顯示。</p>
+          <p role="status" className="mb-4 rounded-xl bg-paper-deep px-4 py-3 text-sm text-ink-soft">目前沒有可選的分店；報表仍依帳號權限顯示。</p>
         )}
 
-        {loading && !data && <p className="py-20 text-center text-sm text-gray-400">載入中…</p>}
+        {loading && !data && <p className="py-20 text-center text-sm text-ink-soft">載入中…</p>}
         {error && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-600">
+          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-brick/10 p-4 text-sm text-brick">
             <span>{error}</span>
             <button type="button" onClick={() => void load()} disabled={loading} className="min-h-[44px] px-2 underline disabled:opacity-50">重試載入報表</button>
           </div>
@@ -249,32 +250,32 @@ export default function ReportsPage() {
             {/* 已收到的錢：訂金和餐點分開，不加總 */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MetricCard
-                icon={Wallet} label="已收訂金" color="bg-green-500"
+                icon={Wallet} label="已收訂金" color="bg-leaf"
                 value={`$${data.summary.received_deposits.toLocaleString()}`}
                 sub="已確認收款"
               />
               <MetricCard
-                icon={TrendingUp} label="已收餐點" color="bg-amber-500"
+                icon={TrendingUp} label="已收餐點" color="bg-caramel"
                 value={`$${data.summary.received_orders.toLocaleString()}`}
                 sub="已結帳的點餐"
               />
               <MetricCard
-                icon={CalendarDays} label="預計訂位金額" color="bg-stone-400"
+                icon={CalendarDays} label="預計訂位金額" color="bg-ink/35"
                 value={`$${data.summary.expected_upcoming.toLocaleString()}`}
                 sub={`還沒到；訂金還沒收 $${data.summary.unpaid_deposits.toLocaleString()}`}
               />
               <MetricCard
-                icon={CalendarDays} label="訂位數" color="bg-blue-500"
+                icon={CalendarDays} label="訂位數" color="bg-caramel-deep"
                 value={String(data.summary.bookings)}
                 sub="不含已取消"
               />
               <MetricCard
-                icon={XCircle} label="取消率" color="bg-red-400"
+                icon={XCircle} label="取消率" color="bg-brick/70"
                 value={`${Math.round(data.summary.cancellation_rate * 100)}%`}
                 sub={`共 ${data.summary.cancellation_count} 筆`}
               />
               <MetricCard
-                icon={Wallet} label="訂金收款率" color="bg-green-500"
+                icon={Wallet} label="訂金收款率" color="bg-leaf"
                 value={data.summary.deposit_rate == null ? "—" : `${Math.round(data.summary.deposit_rate * 100)}%`}
                 sub={`${data.summary.deposit_paid_count} / ${data.summary.bookings} 筆已付訂金`}
               />
@@ -282,16 +283,16 @@ export default function ReportsPage() {
 
             {/* 月份趨勢 */}
             <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <h2 className="mb-4 font-semibold text-gray-700">每月已收到的錢</h2>
+              <h2 className="mb-4 font-medium text-ink">每月已收到的錢</h2>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={data.monthly} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--latte)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} width={56} />
                   <Tooltip formatter={(v) => `$${Number(v).toLocaleString()}`} />
                   <Legend />
-                  <Bar dataKey="received_deposits" name="訂金" fill="#22c55e" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="received_orders" name="餐點" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="received_deposits" name="訂金" fill="var(--amber-deep)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="received_orders" name="餐點" fill="var(--amber-glow)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -301,40 +302,44 @@ export default function ReportsPage() {
 
               {/* 包廂使用率 */}
               <div className="rounded-2xl bg-white p-5 shadow-sm">
-                <h2 className="mb-4 font-semibold text-gray-700">包廂使用率</h2>
+                <h2 className="mb-4 font-medium text-ink">包廂使用率</h2>
                 <div className="space-y-3">
                   {data.by_room.map((r) => (
                     <div key={r.name}>
                       <div className="mb-1 flex justify-between text-sm">
-                        <span className="text-gray-700">{r.name}</span>
-                        <span className="text-gray-500">{r.bookings} 筆 · 訂位金額 ${r.booked_amount.toLocaleString()}</span>
+                        <span className="text-ink">{r.name}</span>
+                        <span className="text-ink-soft">{r.bookings} 筆 · 訂位金額 ${r.booked_amount.toLocaleString()}</span>
                       </div>
-                      <div className="h-2 rounded-full bg-gray-100">
+                      <div className="h-2 rounded-full bg-paper-deep">
+                        {/* warm:end */}
                         <div
-                          className="h-2 rounded-full bg-amber-400"
+                          className="h-2 rounded-full bg-caramel"
                           style={{ width: `${Math.round((r.bookings / Math.max(...data.by_room.map((x) => x.bookings), 1)) * 100)}%` }}
                         />
+                        {/* warm:start */}
                       </div>
                     </div>
                   ))}
-                  {data.by_room.length === 0 && <p className="text-sm text-gray-400">無資料</p>}
+                  {data.by_room.length === 0 && <p className="text-sm text-ink-soft">無資料</p>}
                 </div>
               </div>
 
               {/* 熱門時段 */}
               <div className="rounded-2xl bg-white p-5 shadow-sm">
-                <h2 className="mb-4 font-semibold text-gray-700">熱門時段</h2>
+                <h2 className="mb-4 font-medium text-ink">熱門時段</h2>
                 <div className="space-y-1.5">
                   {data.by_hour.map((h) => (
                     <div key={h.hour} className="flex items-center gap-2">
-                      <span className="w-10 text-right text-xs text-gray-400">{h.label}</span>
-                      <div className="flex-1 rounded-full bg-gray-100 h-2">
+                      <span className="w-10 text-right text-xs text-ink-soft">{h.label}</span>
+                      <div className="flex-1 rounded-full bg-paper-deep h-2">
+                        {/* warm:end */}
                         <div
-                          className="h-2 rounded-full bg-blue-400"
+                          className="h-2 rounded-full bg-caramel"
                           style={{ width: `${Math.round((h.count / maxHour) * 100)}%` }}
                         />
+                        {/* warm:start */}
                       </div>
-                      <span className="w-6 text-xs text-gray-400">{h.count}</span>
+                      <span className="w-6 text-xs text-ink-soft">{h.count}</span>
                     </div>
                   ))}
                 </div>
@@ -347,3 +352,4 @@ export default function ReportsPage() {
     </div>
   );
 }
+// warm:end

@@ -22,7 +22,7 @@ async function shrinkPhoto(file: File): Promise<File> {
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#fff"; // 透明 PNG 轉 JPEG 時不要變黑底
+    ctx.fillStyle = "white"; // 透明 PNG 轉 JPEG 時不要變黑底
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
@@ -302,14 +302,14 @@ export default function AdminMenuPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white sticky top-0 z-10">
+    <main className="min-h-screen bg-paper">
+      <header className="border-b border-ink/10 bg-white sticky top-0 z-10">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
-            <Link href="/admin" className="text-gray-600 hover:text-gray-900">
+            <Link href="/admin" className="text-ink-soft hover:text-ink">
               <ArrowLeft className="h-5 w-5" />
             </Link>
-            <h1 className="text-lg font-bold text-gray-900">菜單管理</h1>
+            <h1 className="text-lg font-medium text-ink">菜單管理</h1>
           </div>
           <div className="flex items-center gap-2">
             <select
@@ -326,7 +326,7 @@ export default function AdminMenuPage() {
                 setBranchId(nextBranchId);
               }}
               disabled={saving || branchesLoading || Boolean(branchesError)}
-              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+              className="rounded-xl border border-ink/15 px-3 py-1.5 text-sm"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
@@ -338,7 +338,7 @@ export default function AdminMenuPage() {
               title="重新整理分店"
               onClick={() => void retryBranches()}
               disabled={saving || branchesLoading}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-ink/15 text-ink-soft hover:bg-paper disabled:opacity-50"
             >
               <RefreshCw className="h-4 w-4" aria-hidden />
             </button>
@@ -348,7 +348,7 @@ export default function AdminMenuPage() {
                 await fetch("/api/admin/logout", { method: "POST" });
                 window.location.href = "/admin/login";
               }}
-              className="rounded-lg border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50"
+              className="rounded-xl border border-ink/15 p-1.5 text-ink-soft hover:bg-paper"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -357,45 +357,45 @@ export default function AdminMenuPage() {
       </header>
 
       <div className="mx-auto max-w-4xl px-4 py-6 space-y-6">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="font-semibold text-stone-900">官方 LINE 菜單網址</p>
-          <p className="text-sm text-stone-600">客人無須訂位即可瀏覽，開啟後選擇分店。</p>
-          <label htmlFor="menu-url" className="mt-3 block text-sm text-stone-700">菜單網址（可手動複製）</label>
+        <div className="rounded-xl border border-caramel/40 bg-paper-deep p-4">
+          <p className="font-medium text-ink">官方 LINE 菜單網址</p>
+          <p className="text-sm text-ink-soft">客人無須訂位即可瀏覽，開啟後選擇分店。</p>
+          <label htmlFor="menu-url" className="mt-3 block text-sm text-ink">菜單網址（可手動複製）</label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <input id="menu-url" type="text" readOnly value={menuUrl} className="min-h-[44px] w-full rounded-lg border border-amber-300 bg-white px-3 text-sm text-stone-900 sm:min-w-0 sm:flex-1" />
-            <button type="button" onClick={() => void copyMenuUrl()} disabled={!menuUrl || copyingMenuUrl} className="min-h-[44px] rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{copyingMenuUrl ? "複製中…" : "複製網址"}</button>
-            <a href="/menu" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-amber-900 underline">開啟菜單（新分頁）</a>
+            <input id="menu-url" type="text" readOnly value={menuUrl} className="min-h-[44px] w-full rounded-xl border border-caramel/50 bg-white px-3 text-sm text-ink sm:min-w-0 sm:flex-1" />
+            <button type="button" onClick={() => void copyMenuUrl()} disabled={!menuUrl || copyingMenuUrl} className="min-h-[44px] rounded-xl bg-caramel-deeper px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{copyingMenuUrl ? "複製中…" : "複製網址"}</button>
+            <a href="/menu" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm font-medium text-caramel-deeper underline">開啟菜單（新分頁）</a>
           </div>
-          {copyingMenuUrl && <p role="status" className="mt-1 text-sm text-stone-700">正在複製菜單網址…</p>}
+          {copyingMenuUrl && <p role="status" className="mt-1 text-sm text-ink">正在複製菜單網址…</p>}
         </div>
         {error && (
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
-            <span>{error}</span><button type="button" onClick={() => void loadData(branchId)} disabled={!branchId || branchUnavailable || loading} className="min-h-[44px] rounded-lg border border-red-300 bg-white px-3 disabled:opacity-50">重試</button>
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-brick/10 border border-brick/30 px-4 py-3 text-sm text-brick">
+            <span>{error}</span><button type="button" onClick={() => void loadData(branchId)} disabled={!branchId || branchUnavailable || loading} className="min-h-[44px] rounded-xl border border-brick/40 bg-white px-3 disabled:opacity-50">重試</button>
           </div>
         )}
-        {branchesError && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"><span>{branchesError}</span><button type="button" onClick={() => void retryBranches()} disabled={branchesLoading} className="min-h-[44px] rounded-lg border border-red-300 bg-white px-3 disabled:opacity-50">重試分店</button></div>}
-        {branchesLoading && <p role="status" className="text-sm text-gray-500">載入分店中…</p>}
-        {!branchesLoading && !branchesError && branches.length === 0 && <p role="status" className="rounded-lg bg-stone-100 px-4 py-3 text-sm text-stone-600">目前沒有可管理的分店。</p>}
+        {branchesError && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-brick/10 border border-brick/30 px-4 py-3 text-sm text-brick"><span>{branchesError}</span><button type="button" onClick={() => void retryBranches()} disabled={branchesLoading} className="min-h-[44px] rounded-xl border border-brick/40 bg-white px-3 disabled:opacity-50">重試分店</button></div>}
+        {branchesLoading && <p role="status" className="text-sm text-ink-soft">載入分店中…</p>}
+        {!branchesLoading && !branchesError && branches.length === 0 && <p role="status" className="rounded-xl bg-paper-deep px-4 py-3 text-sm text-ink-soft">目前沒有可管理的分店。</p>}
 
         {/* 分類區 */}
-        <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-ink/10 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-gray-900">菜單分類</h2>
+            <h2 className="font-medium text-ink">菜單分類</h2>
             <button
               type="button"
               onClick={() => { setCatEditing(null); setCatName(""); setModalError(null); setCatFormOpen(true); }}
               disabled={!branchId || branchUnavailable || loading || Boolean(error)}
-              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+              className="inline-flex items-center gap-1 rounded-xl bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper"
             >
               <Plus className="h-4 w-4" /> 新增分類
             </button>
           </div>
-          {loading ? <p role="status" className="text-sm text-gray-500">載入分類中…</p> : error || !branchId || branchUnavailable ? null : categories.length === 0 ? (
-            <p className="text-sm text-gray-500">尚無分類</p>
+          {loading ? <p role="status" className="text-sm text-ink-soft">載入分類中…</p> : error || !branchId || branchUnavailable ? null : categories.length === 0 ? (
+            <p className="text-sm text-ink-soft">尚無分類</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {categories.map((c) => (
-                <div key={c.id} className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-800">
+                <div key={c.id} className="inline-flex items-center gap-2 rounded-full bg-paper-deep px-3 py-1 text-sm text-caramel-deeper">
                   <span>{c.name}{!c.is_active ? "（客人看不到）" : ""}</span>
                   <button type="button" aria-label={`編輯${c.name}`} onClick={() => { setCatEditing(c); setCatName(c.name); setModalError(null); setCatFormOpen(true); }}><Pencil className="h-3.5 w-3.5" /></button>
                   <button type="button" onClick={async () => {
@@ -418,29 +418,29 @@ export default function AdminMenuPage() {
         />}
 
         {/* 餐點列表 */}
-        <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-ink/10 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-gray-900">餐點列表</h2>
+            <h2 className="font-medium text-ink">餐點列表</h2>
             <button
               type="button"
               onClick={openAdd}
               disabled={!branchId || branchUnavailable || loading || Boolean(error)}
-              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-xl bg-caramel-deep px-3 py-1.5 text-sm font-medium text-white hover:bg-caramel-deeper disabled:opacity-50"
             >
               <Plus className="h-4 w-4" /> 新增餐點
             </button>
           </div>
 
           {loading ? (
-            <p className="text-sm text-gray-500">載入中…</p>
+            <p className="text-sm text-ink-soft">載入中…</p>
           ) : error || !branchId || branchUnavailable ? null : items.length === 0 ? (
-            <p className="text-sm text-gray-500">尚無餐點</p>
+            <p className="text-sm text-ink-soft">尚無餐點</p>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-ink/10">
               {items.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 py-3 first:pt-0">
                   {item.image_url && (
-                    <div className="relative h-12 w-12 rounded-lg shrink-0 overflow-hidden">
+                    <div className="relative h-12 w-12 rounded-xl shrink-0 overflow-hidden">
                       <Image
                         src={item.image_url}
                         alt={item.name}
@@ -452,27 +452,27 @@ export default function AdminMenuPage() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-medium text-gray-900 truncate">{item.name}</p>
+                      <p className="font-medium text-ink truncate">{item.name}</p>
                       {item.category && (
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                        <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs text-ink-soft">
                           {item.category.name}
                         </span>
                       )}
                       {!item.is_available && (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">
+                        <span className="rounded-full bg-brick/15 px-2 py-0.5 text-xs text-brick">
                           已售完
                         </span>
                       )}
                       {item.preorder_eligible && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">可在訂位時先點</span>
+                        <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-xs text-leaf">可在訂位時先點</span>
                       )}
                     </div>
-                    <p className="text-sm text-amber-700 font-medium">${item.price}</p>
+                    <p className="text-sm text-caramel-deep font-medium">${item.price}</p>
                     {item.description && (
-                      <p className="text-xs text-gray-500 truncate">{item.description}</p>
+                      <p className="text-xs text-ink-soft truncate">{item.description}</p>
                     )}
                     {(item.options ?? []).length > 0 && (
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="text-xs text-ink-soft truncate">
                         選項組：{[...new Set((item.options ?? []).map((o) => o.option_group))].join("、")}
                       </p>
                     )}
@@ -482,20 +482,20 @@ export default function AdminMenuPage() {
                       type="button"
                       onClick={() => toggleAvailable(item)}
                       aria-label={item.is_available ? `${item.name} 供應中，點一下改成已售完` : `${item.name} 已售完，點一下改成供應中`}
-                      className="flex h-11 w-11 items-center justify-center text-gray-500 hover:text-gray-700"
+                      className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                       title={item.is_available ? "供應中，點一下改成已售完" : "已售完，點一下改成供應中"}
                     >
                       {item.is_available ? (
-                        <ToggleRight className="h-6 w-6 text-green-600" />
+                        <ToggleRight className="h-6 w-6 text-leaf" />
                       ) : (
-                        <ToggleLeft className="h-6 w-6 text-gray-400" />
+                        <ToggleLeft className="h-6 w-6 text-ink-soft" />
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
                       aria-label={`編輯 ${item.name}`}
-                      className="flex h-11 w-11 items-center justify-center rounded border border-gray-300 text-gray-600 hover:bg-gray-50"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/15 text-ink-soft hover:bg-paper"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -503,7 +503,7 @@ export default function AdminMenuPage() {
                       type="button"
                       onClick={() => setConfirmDeleteItemId(item.id)}
                       aria-label={`刪除 ${item.name}`}
-                      className="flex h-11 w-11 items-center justify-center rounded border border-red-200 text-red-600 hover:bg-red-50"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-brick/30 text-brick hover:bg-brick/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -517,60 +517,60 @@ export default function AdminMenuPage() {
 
       {/* 餐點表單 Modal */}
       {formOpen && !branchUnavailable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-card max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-medium mb-4">
               {editing ? "編輯餐點" : "新增餐點"}
             </h3>
-            {modalError && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{modalError}</p>}
+            {modalError && <p role="alert" className="mb-3 rounded-xl border border-brick/30 bg-brick/10 px-3 py-2 text-sm text-brick">{modalError}</p>}
             <form onSubmit={submitItem} className="space-y-3">
               <div>
-                <label className="flex items-center gap-2 text-sm text-gray-700">
+                <label className="flex items-center gap-2 text-sm text-ink">
                   <input type="checkbox" checked={fPreorderEligible} onChange={(e) => setFPreorderEligible(e.target.checked)} />
                   可在訂位時先點
                 </label>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">名稱 *</label>
+                <label className="block text-sm font-medium text-ink mb-1">名稱 *</label>
                 <input
                   type="text" required
                   value={fName} onChange={(e) => setFName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2"
                   placeholder="例：招牌拿鐵"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                <label className="block text-sm font-medium text-ink mb-1">描述</label>
                 <textarea
                   value={fDesc} onChange={(e) => setFDesc(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   rows={2}
                   placeholder="簡短介紹"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">價格 *</label>
+                  <label className="block text-sm font-medium text-ink mb-1">價格 *</label>
                   <input
                     type="number" required min={0}
                     value={fPrice} onChange={(e) => setFPrice(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">排序</label>
+                  <label className="block text-sm font-medium text-ink mb-1">排序</label>
                   <input
                     type="number" min={0}
                     value={fOrder} onChange={(e) => setFOrder(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">分類</label>
+                <label className="block text-sm font-medium text-ink mb-1">分類</label>
                 <select
                   value={fCategoryId} onChange={(e) => setFCategoryId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2"
                 >
                   <option value="">無分類</option>
                   {categories.map((c) => (
@@ -579,19 +579,19 @@ export default function AdminMenuPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="menu-photo" className="block text-sm font-medium text-gray-700 mb-1">餐點照片</label>
+                <label htmlFor="menu-photo" className="block text-sm font-medium text-ink mb-1">餐點照片</label>
                 <input id="menu-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFImageFile(e.target.files?.[0] ?? null)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+                  className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm" />
                 {fImageUrl && !fImageFile && (
                   // eslint-disable-next-line @next/next/no-img-element -- admin preview
-                  <img src={fImageUrl} alt="目前照片" className="mt-1 h-16 w-16 rounded-lg object-cover" />
+                  <img src={fImageUrl} alt="目前照片" className="mt-1 h-16 w-16 rounded-xl object-cover" />
                 )}
-                {fImageUrl && !fImageFile && <button type="button" onClick={() => setFImageUrl("")} className="mt-1 text-xs text-rose-700 underline">移除目前照片</button>}
+                {fImageUrl && !fImageFile && <button type="button" onClick={() => setFImageUrl("")} className="mt-1 text-xs text-brick underline">移除目前照片</button>}
               </div>
-              <fieldset className="border-t border-stone-200 pt-3">
-                <legend className="text-sm font-semibold">選項組</legend>
-                <p className="mb-1 text-xs text-stone-500">甜度、加料等客製選項。到下方「選項組」新增和修改內容。</p>
-                {optionSets.length === 0 && <p className="text-sm text-stone-400">還沒有選項組</p>}
+              <fieldset className="border-t border-ink/10 pt-3">
+                <legend className="text-sm font-medium">選項組</legend>
+                <p className="mb-1 text-xs text-ink-soft">甜度、加料等客製選項。到下方「選項組」新增和修改內容。</p>
+                {optionSets.length === 0 && <p className="text-sm text-ink-soft">還沒有選項組</p>}
                 {optionSets.map((set) => {
                   const viaCategory = Boolean(fCategoryId) && set.category_ids.includes(fCategoryId);
                   return (
@@ -599,7 +599,7 @@ export default function AdminMenuPage() {
                       <input type="checkbox" checked={viaCategory || fSetIds.includes(set.id)} disabled={viaCategory}
                         onChange={() => setFSetIds((old) => (old.includes(set.id) ? old.filter((x) => x !== set.id) : [...old, set.id]))} />
                       {set.name}
-                      {viaCategory && <span className="text-xs text-stone-400">（整個分類都有）</span>}
+                      {viaCategory && <span className="text-xs text-ink-soft">（整個分類都有）</span>}
                     </label>
                   );
                 })}
@@ -608,14 +608,14 @@ export default function AdminMenuPage() {
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="flex-1 rounded-lg border border-gray-300 py-2 text-gray-700 hover:bg-gray-50"
+                  className="flex-1 rounded-xl border border-ink/15 py-2 text-ink hover:bg-paper"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-lg bg-amber-600 py-2 text-white hover:bg-amber-700 disabled:opacity-60"
+                  className="flex-1 rounded-xl bg-caramel-deep py-2 text-white hover:bg-caramel-deeper disabled:opacity-60"
                 >
                   {saving ? "儲存中…" : "儲存"}
                 </button>
@@ -627,29 +627,29 @@ export default function AdminMenuPage() {
 
       {/* 新增分類 Modal */}
       {catFormOpen && !branchUnavailable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-4 shadow-xl">
-            <h3 className="text-lg font-semibold mb-4">{catEditing ? "編輯分類" : "新增分類"}</h3>
-            {modalError && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{modalError}</p>}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-4 shadow-card">
+            <h3 className="text-lg font-medium mb-4">{catEditing ? "編輯分類" : "新增分類"}</h3>
+            {modalError && <p role="alert" className="mb-3 rounded-xl border border-brick/30 bg-brick/10 px-3 py-2 text-sm text-brick">{modalError}</p>}
                         <form onSubmit={addCategory} className="space-y-3">
               <input
                 type="text" required
                 value={catName} onChange={(e) => setCatName(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                className="w-full rounded-xl border border-ink/15 px-3 py-2"
                 placeholder="例：咖啡飲品、甜點、輕食"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setCatFormOpen(false)}
-                  className="flex-1 rounded-lg border border-gray-300 py-2 text-gray-700"
+                  className="flex-1 rounded-xl border border-ink/15 py-2 text-ink"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-lg bg-amber-600 py-2 text-white hover:bg-amber-700 disabled:opacity-60"
+                  className="flex-1 rounded-xl bg-caramel-deep py-2 text-white hover:bg-caramel-deeper disabled:opacity-60"
                 >
                   {saving ? "儲存中…" : "儲存"}
                 </button>

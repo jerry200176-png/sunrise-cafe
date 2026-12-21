@@ -1,7 +1,15 @@
 {
-  "baseline": "2823dd8d0f477afc770e5134f7c7812a5093950f",
+  "baseline": "6cab22137b1718538e182b2e736fef4922a63118",
+  "review_base": "6cab22137b1718538e182b2e736fef4922a63118",
   "approved_files": {
-    "package-lock.json": "0f008a47d75a01240e62b1e9246b82b72a1f401f",
-    "package.json": "e4408bb9beca0bdd1f6e6803017e4b713a0b3ca1"
+    "CHANGELOG.md": "6b7a0732d667737822069b12012fde43384b1ce3",
+    "DESIGN.md": "e59c2fd0e0961efe144bcc25d58df1f6c2199271",
+    "src/app/admin/dashboard/page.tsx": "850823b1d41f35e0f8ed7df6678b18a7aa4293d2",
+    "src/app/admin/menu/page.tsx": "6c749705df903351ec3bed76fd78ff749c70c5b2",
+    "src/app/admin/payments/page.tsx": "f0adbcf0c46e5807899f8cb461db2e613973d6e1",
+    "src/app/admin/reports/page.tsx": "21d0372d4386a9a8ab26dc183e598240763b5fe3",
+    "src/app/admin/tables/page.tsx": "6a80600c50c829eee9ee06888273dee91d2e9a56",
+    "src/app/admin/today/page.tsx": "493bc92dd7028b483a7fb0cfab6e7a89a92c1898",
+    "src/components/warm/template.test.ts": "e3f4e74baa3dda46409290f272795347f0d71f96"
   }
 }

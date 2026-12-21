@@ -328,7 +328,7 @@ export default function AdminPaymentsPage() {
           type="button"
           onClick={() => void load()}
           disabled={loading || busyId !== null}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-500 transition-[background-color] duration-200 hover:bg-stone-100"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-[background-color] duration-200 hover:bg-paper-deep"
           aria-label="重新整理"
         >
           <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
@@ -337,8 +337,8 @@ export default function AdminPaymentsPage() {
     >
       <div className="space-y-6">
         {migrationOk === false && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-            <p className="font-semibold flex items-center gap-2">
+          <div className="rounded-2xl border border-caramel/50 bg-paper-deep p-4 text-caramel-deeper">
+            <p className="font-medium flex items-center gap-2">
               <AlertTriangle className="w-4 h-4" strokeWidth={1.5} /> 付款審核功能尚未開通
             </p>
             <p className="text-sm mt-2">
@@ -348,15 +348,15 @@ export default function AdminPaymentsPage() {
         )}
 
         {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800 text-sm" role="alert">{error}</div>
+          <div className="rounded-2xl border border-brick/30 bg-brick/10 p-3 text-brick text-sm" role="alert">{error}</div>
         )}
 
-        <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-stone-900 mb-3">待審核付款 ({items.length})</h2>
+        <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+          <h2 className="font-medium text-ink mb-3">待審核付款 ({items.length})</h2>
           {loading ? (
-            <p className="text-stone-500 text-sm">載入中…</p>
+            <p className="text-ink-soft text-sm">載入中…</p>
           ) : items.length === 0 ? (
-            <p className="text-stone-500 text-sm">目前無待審核項目</p>
+            <p className="text-ink-soft text-sm">目前無待審核項目</p>
           ) : (
             <ul className="space-y-3">
               {items.map((item, index) => (
@@ -367,40 +367,40 @@ export default function AdminPaymentsPage() {
                   }}
                   className={`rounded-xl border p-3 transition-[box-shadow,border-color,background-color] duration-200 ${
                     index === selectedIndex
-                      ? "border-amber-300 bg-amber-50/50 ring-2 ring-amber-500/70"
-                      : "border-stone-200"
+                      ? "border-caramel/50 bg-paper ring-2 ring-caramel-deep/60"
+                      : "border-ink/10"
                   }`}
                   onClick={() => setSelectedIndex(index)}
                 >
                   <div className="flex flex-wrap justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <p className="font-semibold text-stone-900">{item.customer_name}</p>
-                        <span className={`rounded-full px-2 py-0.5 text-xs ${item.source === "bank_transfer" ? "bg-amber-100 text-amber-900" : "bg-stone-100 text-stone-600"}`}>
+                        <p className="font-medium text-ink">{item.customer_name}</p>
+                        <span className={`rounded-full px-2 py-0.5 text-xs ${item.source === "bank_transfer" ? "bg-paper-deep text-caramel-deeper" : "bg-paper-deep text-ink-soft"}`}>
                           {paymentSourceLabel(item.source)}
                         </span>
                         {isEnded(item) && (
-                          <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">訂位已結束</span>
+                          <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs text-ink">訂位已結束</span>
                         )}
                       </div>
-                      <p className="text-sm text-stone-600">
+                      <p className="text-sm text-ink-soft">
                         代號 {item.booking_code} · {item.phone}
                       </p>
-                      <p className="text-sm text-stone-600">
+                      <p className="text-sm text-ink-soft">
                         {format(parseISO(item.start_time), "yyyy/MM/dd HH:mm", { locale: zhTW })}
                         {item.deposit_amount != null && ` · 訂金 NT$${item.deposit_amount}`}
                       </p>
-                      <p className="text-xs text-stone-500 mt-1">
+                      <p className="text-xs text-ink-soft mt-1">
                         訂位狀態：{item.reservation_status ? reservationStatusLabel(item.reservation_status) : "—"} · 訂金狀態：{item.is_deposit_paid ? "已確認" : "待核對"}
                       </p>
-                      <p className="text-xs text-stone-400 mt-1">
+                      <p className="text-xs text-ink-soft mt-1">
                         提交於 {format(parseISO(item.created_at), "MM/dd HH:mm", { locale: zhTW })}
                       </p>
                       {item.source === "bank_transfer" && (
-                        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                        <div className="mt-2 rounded-xl border border-caramel/40 bg-paper-deep px-3 py-2 text-sm text-caramel-deeper">
                           <p>應收訂金：<strong>NT${item.deposit_amount ?? "—"}</strong> · 客人回報：<strong>NT${item.reported_amount ?? "—"}</strong></p>
                           <p className="mt-1">帳號後五碼：<strong>{item.reported_account_last_five ?? "—"}</strong>{item.reported_at ? ` · 回報於 ${format(parseISO(item.reported_at), "MM/dd HH:mm", { locale: zhTW })}` : ""}</p>
-                          <p className="mt-1 text-xs text-amber-800">請以銀行入帳紀錄核對後，再確認已收到款項。</p>
+                          <p className="mt-1 text-xs text-caramel-deeper">請以銀行入帳紀錄核對後，再確認已收到款項。</p>
                         </div>
                       )}
                       {item.source === "line_image" ? (
@@ -410,17 +410,17 @@ export default function AdminPaymentsPage() {
                             <img
                               src={`/api/admin/payments/${item.id}/image`}
                               alt="付款截圖"
-                              className="max-w-xs rounded-lg border border-stone-200"
+                              className="max-w-xs rounded-xl border border-ink/10"
                             />
                             <ScreenshotReading key={`${item.id}:${item.deposit_amount}`} src={`/api/admin/payments/${item.id}/image`} expectedAmount={item.deposit_amount} />
                           </div>
                         ) : (
-                          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
+                          <p className="mt-2 rounded-xl border border-caramel/40 bg-paper-deep px-2 py-1.5 text-xs text-caramel-deeper">
                             截圖未存入後台（舊版紀錄），請至 LINE 群組核對付款截圖後再核准。
                           </p>
                         )
                       ) : item.raw_payload?.trim() ? (
-                        <p className="mt-2 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs text-stone-800 whitespace-pre-wrap break-words">
+                        <p className="mt-2 rounded-xl border border-ink/10 bg-paper px-2 py-1.5 text-xs text-ink whitespace-pre-wrap break-words">
                           客人訊息：{item.raw_payload.trim()}
                         </p>
                       ) : null}
@@ -430,14 +430,14 @@ export default function AdminPaymentsPage() {
                         type="button"
                         onClick={() => { confirmVia.current = "click"; setConfirmApproveId(item.id); }}
                         disabled={busyId !== null}
-                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-medium transition-[background-color] duration-200 hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-leaf text-white px-4 py-2 text-sm font-medium transition-[background-color] duration-200 hover:bg-leaf/90 disabled:opacity-60"
                       >
                         <Check className="w-4 h-4" strokeWidth={1.5} /> {isEnded(item) ? "補登已收款" : "確認已收款"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setRejectId(item.id)}
-                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-red-300 text-red-700 px-4 py-2 text-sm transition-[background-color] duration-200 hover:bg-red-50"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-brick/40 text-brick px-4 py-2 text-sm transition-[background-color] duration-200 hover:bg-brick/10"
                       >
                         <X className="w-4 h-4" strokeWidth={1.5} /> 駁回
                       </button>
@@ -447,7 +447,7 @@ export default function AdminPaymentsPage() {
                     <div className="mt-3 flex gap-2">
                       <input
                         ref={rejectInputRef}
-                        className="flex-1 rounded-xl border border-stone-300 px-2 py-1.5 text-sm focus:border-amber-500 focus:outline-none"
+                        className="flex-1 rounded-xl border border-ink/15 px-2 py-1.5 text-sm focus:border-caramel-deep focus:outline-none"
                         placeholder="駁回原因（必填）"
                         value={rejectNote}
                         onChange={(e) => setRejectNote(e.target.value)}
@@ -456,7 +456,7 @@ export default function AdminPaymentsPage() {
                         type="button"
                         onClick={() => reject(item.id)}
                         disabled={busyId !== null}
-                        className="min-h-[44px] rounded-xl bg-red-600 px-4 text-sm text-white disabled:opacity-60 transition-[background-color] duration-200 hover:bg-red-700"
+                        className="min-h-[44px] rounded-xl bg-brick px-4 text-sm text-white disabled:opacity-60 transition-[background-color] duration-200 hover:bg-brick/90"
                       >
                         確認駁回
                       </button>
@@ -467,31 +467,31 @@ export default function AdminPaymentsPage() {
             </ul>
           )}
           {items.length > 0 && (
-            <p className="mt-4 hidden items-center gap-2 text-xs text-stone-500 md:flex">
+            <p className="mt-4 hidden items-center gap-2 text-xs text-ink-soft md:flex">
               <Keyboard className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
               <span>
-                <kbd className="px-1 rounded bg-stone-100">↑</kbd>/<kbd className="px-1 rounded bg-stone-100">↓</kbd> 或{" "}
-                <kbd className="px-1 rounded bg-stone-100">j</kbd>/<kbd className="px-1 rounded bg-stone-100">k</kbd> 切換 ·{" "}
-                <kbd className="px-1 rounded bg-stone-100">Enter</kbd>/<kbd className="px-1 rounded bg-stone-100">a</kbd> 核准 ·{" "}
-                <kbd className="px-1 rounded bg-stone-100">r</kbd> 駁回 · <kbd className="px-1 rounded bg-stone-100">Esc</kbd> 取消
+                <kbd className="px-1 rounded-xl bg-paper-deep">↑</kbd>/<kbd className="px-1 rounded-xl bg-paper-deep">↓</kbd> 或{" "}
+                <kbd className="px-1 rounded-xl bg-paper-deep">j</kbd>/<kbd className="px-1 rounded-xl bg-paper-deep">k</kbd> 切換 ·{" "}
+                <kbd className="px-1 rounded-xl bg-paper-deep">Enter</kbd>/<kbd className="px-1 rounded-xl bg-paper-deep">a</kbd> 核准 ·{" "}
+                <kbd className="px-1 rounded-xl bg-paper-deep">r</kbd> 駁回 · <kbd className="px-1 rounded-xl bg-paper-deep">Esc</kbd> 取消
               </span>
             </p>
           )}
         </section>
 
-        <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 flex items-center gap-2 font-semibold text-stone-900">
-            <AlertTriangle className="w-4 h-4 text-amber-600" strokeWidth={1.5} />
+        <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+          <h2 className="mb-2 flex items-center gap-2 font-medium text-ink">
+            <AlertTriangle className="w-4 h-4 text-caramel-deep" strokeWidth={1.5} />
             訂金快到期的訂位
           </h2>
           {risk.length === 0 ? (
-            <p className="text-sm text-stone-500">無未付訂金訂位</p>
+            <p className="text-sm text-ink-soft">無未付訂金訂位</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {risk.map((r) => (
                 <li
                   key={r.booking_code}
-                  className={r.would_auto_release || r.deadline_passed ? "font-medium text-red-700" : "text-stone-700"}
+                  className={r.would_auto_release || r.deadline_passed ? "font-medium text-brick" : "text-ink"}
                 >
                   {r.booking_code} {r.customer_name} · 期限{" "}
                   {format(parseISO(r.deadline), "MM/dd HH:mm", { locale: zhTW })}
@@ -502,9 +502,9 @@ export default function AdminPaymentsPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-3 font-semibold text-stone-900">用銀行明細檔對帳</h2>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-amber-800">
+        <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+          <h2 className="mb-3 font-medium text-ink">用銀行明細檔對帳</h2>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-caramel-deeper">
             <Upload className="w-4 h-4" strokeWidth={1.5} />
             上傳銀行明細檔
             <input type="file" accept=".csv,text/csv" className="hidden" onChange={uploadCsv} />
@@ -513,12 +513,12 @@ export default function AdminPaymentsPage() {
             <div className="mt-3 space-y-2 text-sm">
               <p>共 {reconcileResult.bank_rows} 筆 · 建議配對 {reconcileResult.matches.length} 筆</p>
               {reconcileResult.matches.map((m, i) => (
-                <p key={i} className="text-emerald-700">
+                <p key={i} className="text-leaf">
                   {m.booking_code} {m.customer_name} · NT${m.bank_amount} （把握度：{({ high: "高", medium: "中", low: "低" } as Record<string, string>)[m.confidence] ?? "—"}）
                 </p>
               ))}
               {reconcileResult.unmatched.map((u, i) => (
-                <p key={i} className="text-stone-500">
+                <p key={i} className="text-ink-soft">
                   對不上訂位 NT${u.amount}
                 </p>
               ))}

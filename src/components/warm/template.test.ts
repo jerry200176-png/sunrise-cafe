@@ -63,7 +63,9 @@ const files = walk(__dirname);
 // Phase 2：已換成模板的正式畫面也要守住。檔案裡有 warm:start／warm:end 的，只檢查那幾段（其餘還沒換）。
 const SCREENS = ["../admin/RoomCheckoutPanel.tsx", "../admin/DepositStatusControl.tsx", "../admin/DepositPaidDialog.tsx",
   "../ReservationList.tsx", "../ConfirmDialog.tsx", "../AdminModal.tsx", "../AddReservationForm.tsx",
-  "../../app/admin/reservation-orders/[id]/page.tsx", "../../app/admin/page.tsx", "../admin/AdminShell.tsx"].map((file) => join(__dirname, file));
+  "../../app/admin/reservation-orders/[id]/page.tsx", "../../app/admin/page.tsx", "../admin/AdminShell.tsx",
+  "../../app/admin/today/page.tsx", "../../app/admin/payments/page.tsx", "../../app/admin/menu/page.tsx",
+  "../../app/admin/tables/page.tsx", "../../app/admin/reports/page.tsx", "../../app/admin/dashboard/page.tsx"].map((file) => join(__dirname, file));
 export function templatedPart(source: string): string {
   const parts = source.match(/warm:start[\s\S]*?warm:end/g);
   return parts ? parts.join("\n") : source;
