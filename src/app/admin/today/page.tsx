@@ -174,7 +174,7 @@ export default function AdminTodayPage() {
           type="button"
           onClick={load}
           disabled={loading || pending}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-500 transition-[background-color] duration-200 hover:bg-stone-100 disabled:opacity-50"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-[background-color] duration-200 hover:bg-paper-deep disabled:opacity-50"
           aria-label="重新整理"
         >
           <RefreshCw className={`h-5 w-5 ${loading || pending ? "animate-spin" : ""}`} strokeWidth={1.5} />
@@ -183,7 +183,7 @@ export default function AdminTodayPage() {
       headerExtra={
         branches.length > 1 ? (
           <select
-            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm transition-[border-color] duration-200 focus:border-amber-500 focus:outline-none"
+            className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm transition-[border-color] duration-200 focus:border-caramel-deep focus:outline-none"
             value={branchId}
             onChange={(e) => {
               requestSeq.current++;
@@ -202,12 +202,12 @@ export default function AdminTodayPage() {
         ) : undefined
       }
     >
-        {branchesError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800">
+        {branchesError && <div role="alert" className="rounded-xl border border-brick/30 bg-brick/10 px-3 py-3 text-sm text-brick">
           無法載入分店：{branchesError} <button type="button" className="ml-2 underline" onClick={() => void retryBranches()}>重試</button>
         </div>}
-        {!branchesLoading && !branchesError && branches.length === 0 && <p role="status" className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">目前沒有可管理的分店。</p>}
+        {!branchesLoading && !branchesError && branches.length === 0 && <p role="status" className="rounded-xl border border-ink/10 bg-white p-4 text-sm text-ink-soft">目前沒有可管理的分店。</p>}
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert">
+          <div className="rounded-xl border border-brick/30 bg-brick/10 px-3 py-3 text-sm text-brick" role="alert">
             {error}
             <button type="button" className="ml-2 underline" onClick={load}>
               重試
@@ -216,7 +216,7 @@ export default function AdminTodayPage() {
         )}
 
         {!!data?.partial_errors?.length && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900" role="status">
+          <div className="rounded-xl border border-caramel/40 bg-paper-deep px-3 py-3 text-sm text-caramel-deeper" role="status">
             部分資料暫時無法載入（其餘區塊仍可用）：
             <ul className="mt-1 list-disc pl-5">
               {data.partial_errors.map((e) => (
@@ -232,7 +232,7 @@ export default function AdminTodayPage() {
         {loading && !data && (
           <div className="space-y-3" aria-busy="true" aria-label="載入今日場控">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-20 animate-pulse rounded-xl bg-stone-200" />
+              <div key={i} className="h-20 animate-pulse rounded-xl bg-paper-deep" />
             ))}
           </div>
         )}
@@ -246,12 +246,12 @@ export default function AdminTodayPage() {
               { label: "未付訂金", value: s.unpaid_deposit, icon: DollarSign },
               { label: "待審核", value: s.pending_payment_reviews, icon: AlertTriangle },
             ].map((c) => (
-              <div key={c.label} className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
-                <div className="flex items-center gap-2 text-xs text-stone-500">
-                  <c.icon className="h-3.5 w-3.5 text-amber-700" strokeWidth={1.5} />
+              <div key={c.label} className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/10">
+                <div className="flex items-center gap-2 text-xs text-ink-soft">
+                  <c.icon className="h-3.5 w-3.5 text-caramel-deep" strokeWidth={1.5} />
                   {c.label}
                 </div>
-                <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{c.value}</p>
+                <p className="mt-1 text-2xl font-medium tabular-nums tracking-tight text-ink">{c.value}</p>
               </div>
             ))}
           </section>
@@ -260,43 +260,43 @@ export default function AdminTodayPage() {
         <section className="flex flex-wrap gap-2">
           <Link
             href="/admin/payments"
-            className="rounded-full bg-amber-600 px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-amber-700"
+            className="rounded-full bg-caramel-deep px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-caramel-deeper"
           >
             付款審核 {s ? `(${s.pending_payment_reviews})` : ""}
           </Link>
           {WAITLIST_OFFERED && <Link
             href="/admin/waitlist"
-            className="rounded-full bg-stone-800 px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-stone-700"
+            className="rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-ink/85"
           >
             等位 {s ? `(${s.waitlist_open})` : ""}
           </Link>}
           <Link
             href="/admin#reservations"
-            className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium transition-[border-color,background-color] duration-200 hover:border-amber-300"
+            className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium transition-[border-color,background-color] duration-200 hover:border-caramel/50"
           >
             訂位列表
           </Link>
         </section>
 
-        <section aria-label="即將到店" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
-          <h2 className="mb-2 text-sm font-semibold text-stone-800">即將到店 / 今日行程</h2>
+        <section aria-label="即將到店" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/10">
+          <h2 className="mb-2 text-sm font-medium text-ink">即將到店 / 今日行程</h2>
           {data && !data.upcoming?.length && !loading && (
-            <p className="text-sm text-stone-500">今日尚無訂位</p>
+            <p className="text-sm text-ink-soft">今日尚無訂位</p>
           )}
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-ink/10">
             {data?.upcoming.map((r) => (
               <li key={r.id} className="flex items-start gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
                     {fmtTime(r.start_time)} · {r.room_name}
                   </p>
-                  <p className="truncate text-xs text-stone-600">
+                  <p className="truncate text-xs text-ink-soft">
                     {r.customer_name}
                     {r.booking_code ? ` · ${r.booking_code}` : ""}
                     {r.is_deposit_paid ? " · 訂金已付" : " · 訂金未付"}
                     {r.guest_confirmed_at ? " · 已確認出席" : ""}
                   </p>
-                  <p className="text-xs tabular-nums text-stone-400">
+                  <p className="text-xs tabular-nums text-ink-soft">
                     {r.hours_until_start >= 0
                       ? `${r.hours_until_start} 小時後`
                       : `已過 ${Math.abs(r.hours_until_start)} 小時`}
@@ -304,13 +304,13 @@ export default function AdminTodayPage() {
                 </div>
                 <Link
                   href={reservationManagementHref(branchId, r.id)}
-                  className="inline-flex shrink-0 items-center rounded-xl border border-stone-300 bg-white min-h-[44px] items-center px-3 py-2 text-xs font-medium text-stone-700 transition-[background-color] duration-200 hover:bg-amber-50"
+                  className="inline-flex shrink-0 items-center rounded-xl border border-ink/15 bg-white min-h-[44px] items-center px-3 py-2 text-xs font-medium text-ink transition-[background-color] duration-200 hover:bg-paper-deep"
                 >
                   管理
                 </Link>
                 <a
                   href={telHref(r.phone)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-stone-100 min-h-[44px] items-center px-3 py-2 text-xs font-medium transition-[background-color] duration-200 hover:bg-amber-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-paper-deep min-h-[44px] items-center px-3 py-2 text-xs font-medium transition-[background-color] duration-200 hover:bg-paper-deep"
                 >
                   <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
                   撥打
@@ -320,22 +320,22 @@ export default function AdminTodayPage() {
           </ul>
         </section>
 
-        <section aria-label="未付與逾期風險" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
-          <h2 className="mb-2 text-sm font-semibold text-stone-800">未付訂金 / 逾期風險</h2>
+        <section aria-label="未付與逾期風險" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/10">
+          <h2 className="mb-2 text-sm font-medium text-ink">未付訂金 / 逾期風險</h2>
           {data && !data.unpaid?.length && !loading && (
-            <p className="text-sm text-stone-500">目前沒有未付訂金的今日訂位</p>
+            <p className="text-sm text-ink-soft">目前沒有未付訂金的今日訂位</p>
           )}
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-ink/10">
             {data?.unpaid.map((r) => (
               <li key={r.id} className="flex items-start gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{r.customer_name}</p>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-soft">
                     {fmtTime(r.start_time)}
                     {r.hours_to_deadline != null && (
                       <span
                         className={
-                          r.hours_to_deadline <= 6 ? " ml-1 font-medium text-rose-600" : " ml-1"
+                          r.hours_to_deadline <= 6 ? " ml-1 font-medium text-brick" : " ml-1"
                         }
                       >
                         · 期限剩 {r.hours_to_deadline}h
@@ -345,11 +345,11 @@ export default function AdminTodayPage() {
                 </div>
                 <Link
                   href={reservationManagementHref(branchId, r.id)}
-                  className="inline-flex rounded-xl border border-stone-300 bg-white min-h-[44px] items-center px-3 py-2 text-xs font-medium text-stone-700 transition-[background-color] duration-200 hover:bg-amber-50"
+                  className="inline-flex rounded-xl border border-ink/15 bg-white min-h-[44px] items-center px-3 py-2 text-xs font-medium text-ink transition-[background-color] duration-200 hover:bg-paper-deep"
                 >
                   管理
                 </Link>
-                <a href={telHref(r.phone)} className="inline-flex rounded-xl bg-amber-50 min-h-[44px] items-center px-3 py-2 text-xs text-amber-800 transition-[background-color] duration-200 hover:bg-amber-100">
+                <a href={telHref(r.phone)} className="inline-flex rounded-xl bg-paper-deep min-h-[44px] items-center px-3 py-2 text-xs text-caramel-deeper transition-[background-color] duration-200 hover:bg-paper-deep">
                   電話催訂金
                 </a>
               </li>
@@ -357,22 +357,22 @@ export default function AdminTodayPage() {
           </ul>
         </section>
 
-        {WAITLIST_OFFERED && <section aria-label="等位" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200/80">
-          <h2 className="mb-2 text-sm font-semibold text-stone-800">等位待處理</h2>
+        {WAITLIST_OFFERED && <section aria-label="等位" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/10">
+          <h2 className="mb-2 text-sm font-medium text-ink">等位待處理</h2>
           {data && !data.waitlist?.length && !loading && (
-            <p className="text-sm text-stone-500">目前沒有等位</p>
+            <p className="text-sm text-ink-soft">目前沒有等位</p>
           )}
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-ink/10">
             {data?.waitlist.map((w) => (
               <li key={w.id} className="flex items-start gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{w.customer_name}</p>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-ink-soft">
                     {fmtTime(w.start_time)} · {waitlistStatusLabel(w.status)}
                     {!w.line_user_id ? " · 需人工致電" : " · 有 LINE"}
                   </p>
                 </div>
-                <a href={telHref(w.phone)} className="rounded-xl bg-stone-100 min-h-[44px] items-center px-3 py-2 text-xs transition-[background-color] duration-200 hover:bg-stone-200">
+                <a href={telHref(w.phone)} className="rounded-xl bg-paper-deep min-h-[44px] items-center px-3 py-2 text-xs transition-[background-color] duration-200 hover:bg-paper-deep">
                   <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </a>
               </li>

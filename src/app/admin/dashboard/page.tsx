@@ -1,3 +1,4 @@
+// warm:start
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -121,12 +122,12 @@ const statusLabel = reservationStatusLabel;
 
 function reservationTone(status: string) {
   return {
-    pending: "border-amber-300 bg-amber-50 text-amber-950",
-    confirmed: "border-emerald-300 bg-emerald-50 text-emerald-950",
-    checked_in: "border-sky-300 bg-sky-50 text-sky-950",
-    completed: "border-stone-300 bg-stone-100 text-stone-700",
-    cancelled: "border-stone-200 bg-stone-100 text-stone-400 line-through",
-  }[status] ?? "border-stone-300 bg-white text-stone-900";
+    pending: "border-caramel/50 bg-paper-deep text-caramel-deeper",
+    confirmed: "border-leaf/40 bg-leaf/10 text-leaf",
+    checked_in: "border-caramel/40 bg-paper-deep text-caramel-deeper",
+    completed: "border-ink/15 bg-paper-deep text-ink",
+    cancelled: "border-ink/10 bg-paper-deep text-ink-soft line-through",
+  }[status] ?? "border-ink/15 bg-white text-ink";
 }
 
 const formatTwd = (value: number) =>
@@ -345,14 +346,14 @@ export default function AdminDashboardPage() {
               void loadReminders();
             }}
             disabled={loading || remindersLoading}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-500 transition-[background-color,color] duration-200 hover:bg-stone-100 hover:text-stone-800 disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-[background-color,color] duration-200 hover:bg-paper-deep hover:text-ink disabled:opacity-50"
             aria-label="重新整理儀表板"
           >
             <RefreshCw className={`h-4 w-4 ${loading || remindersLoading ? "animate-spin" : ""}`} strokeWidth={1.5} />
           </button>
           <Link
             href="/admin/today"
-            className="rounded-xl bg-amber-600 px-3 py-2 text-sm font-medium text-white transition-[background-color] duration-200 hover:bg-amber-700"
+            className="rounded-xl bg-caramel-deep px-3 py-2 text-sm font-medium text-white transition-[background-color] duration-200 hover:bg-caramel-deeper"
           >
             今日場控
           </Link>
@@ -360,15 +361,15 @@ export default function AdminDashboardPage() {
       }
     >
       <div className="space-y-6">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" aria-label="儀表板篩選">
+        <div className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm" aria-label="儀表板篩選">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-[10rem] flex-1 text-xs font-medium text-stone-600">
+            <label className="min-w-[10rem] flex-1 text-xs font-medium text-ink-soft">
               分店
               <select
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
                 disabled={branchesLoading || branches.length === 0}
-                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-100"
+                className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm text-ink focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/25"
               >
                 <option value="">{branchesLoading ? "載入分店…" : "請選擇分店"}</option>
                 {branches.map((b) => (
@@ -376,20 +377,20 @@ export default function AdminDashboardPage() {
                 ))}
               </select>
             </label>
-            <label className="text-xs font-medium text-stone-600">
+            <label className="text-xs font-medium text-ink-soft">
               查看日期
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1.5 block rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-100"
+                className="mt-1.5 block rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm text-ink focus:border-caramel-deep focus:outline-none focus:ring-2 focus:ring-caramel/25"
               />
             </label>
             <div className="flex items-end gap-1" aria-label="切換日期">
               <button
                 type="button"
                 onClick={() => setDate((value) => shiftDate(value, -1))}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 text-stone-600 transition-[background-color,border-color] hover:border-amber-300 hover:bg-amber-50"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/15 text-ink-soft transition-[background-color,border-color] hover:border-caramel/50 hover:bg-paper-deep"
                 aria-label="前一天"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
@@ -397,7 +398,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setDate((value) => shiftDate(value, 1))}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 text-stone-600 transition-[background-color,border-color] hover:border-amber-300 hover:bg-amber-50"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/15 text-ink-soft transition-[background-color,border-color] hover:border-caramel/50 hover:bg-paper-deep"
                 aria-label="後一天"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
@@ -407,7 +408,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => setDate(taipeiToday())}
               disabled={date === taipeiToday()}
-              className="min-h-11 rounded-xl border border-stone-300 px-3 py-2.5 text-sm font-medium text-stone-700 transition-[background-color,border-color] duration-200 hover:border-amber-300 hover:bg-amber-50 disabled:cursor-default disabled:opacity-45"
+              className="min-h-11 rounded-xl border border-ink/15 px-3 py-2.5 text-sm font-medium text-ink transition-[background-color,border-color] duration-200 hover:border-caramel/50 hover:bg-paper-deep disabled:cursor-default disabled:opacity-45"
             >
               今天
             </button>
@@ -415,7 +416,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => setDate(shiftDate(taipeiToday(), 1))}
               disabled={date === shiftDate(taipeiToday(), 1)}
-              className="min-h-11 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900 transition-[background-color,border-color] hover:border-amber-400 hover:bg-amber-100 disabled:cursor-default disabled:opacity-45"
+              className="min-h-11 rounded-xl border border-caramel/50 bg-paper-deep px-3 py-2.5 text-sm font-medium text-caramel-deeper transition-[background-color,border-color] hover:border-caramel-deep hover:bg-paper-deep disabled:cursor-default disabled:opacity-45"
             >
               明天
             </button>
@@ -423,84 +424,84 @@ export default function AdminDashboardPage() {
         </div>
 
         {branchesError && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-brick/30 bg-brick/10 px-4 py-3 text-sm text-brick">
             <span>{branchesError}</span>
             <button type="button" onClick={() => void retryBranches()} className="underline">重試載入分店</button>
           </div>
         )}
         {!branchesLoading && !branchesError && branches.length === 0 && (
-          <p role="status" className="rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-600">目前沒有可管理的分店。</p>
+          <p role="status" className="rounded-xl bg-paper-deep px-4 py-3 text-sm text-ink-soft">目前沒有可管理的分店。</p>
         )}
 
         {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <div className="rounded-2xl border border-brick/30 bg-brick/10 px-4 py-3 text-sm text-brick" role="alert">
             {error}
           </div>
         )}
 
         {loading && (
-          <p className="text-stone-500">載入中…</p>
+          <p className="text-ink-soft">載入中…</p>
         )}
 
         {!loading && currentStats && (
           <>
-            <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4" aria-labelledby="dashboard-attention-heading">
+            <section className="rounded-2xl border border-caramel/40 bg-paper p-4" aria-labelledby="dashboard-attention-heading">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">先處理</p>
-                  <h2 id="dashboard-attention-heading" className="mt-1 text-lg font-semibold text-stone-900">
+                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-caramel-deeper">先處理</p>
+                  <h2 id="dashboard-attention-heading" className="mt-1 text-lg font-medium text-ink">
                     {attentionCount > 0 ? `${attentionCount} 個營運提醒` : "今天目前沒有待處理提醒"}
                   </h2>
                 </div>
-                <ListChecks className="h-6 w-6 text-amber-700" strokeWidth={1.5} aria-hidden="true" />
+                <ListChecks className="h-6 w-6 text-caramel-deep" strokeWidth={1.5} aria-hidden="true" />
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
-                <Link href="/admin/today" className="rounded-full bg-white px-3 py-1.5 text-rose-800 ring-1 ring-rose-200 hover:bg-rose-50">
+                <Link href="/admin/today" className="rounded-full bg-white px-3 py-1.5 text-brick ring-1 ring-brick/30 hover:bg-brick/10">
                   未付訂金 {unpaidReminderCount}
                 </Link>
-                <Link href="/admin/today" className="rounded-full bg-white px-3 py-1.5 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-50">
+                <Link href="/admin/today" className="rounded-full bg-white px-3 py-1.5 text-caramel-deeper ring-1 ring-caramel/30 hover:bg-paper-deep">
                   待確認出席 {awaitingAttendanceCount}
                 </Link>
-                <span className="rounded-full bg-white px-3 py-1.5 text-stone-700 ring-1 ring-stone-200">
+                <span className="rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-ink/10">
                   未發明日提醒 {unsentReminderCount}
                 </span>
               </div>
             </section>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-2 text-stone-500">
-                  <Calendar className="h-5 w-5 text-amber-700" strokeWidth={1.5} />
+              <div className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-2 text-ink-soft">
+                  <Calendar className="h-5 w-5 text-caramel-deep" strokeWidth={1.5} />
                   <span className="text-sm">{viewingToday ? "今日" : `${date.slice(5).replace("-", "/")} `}訂位數</span>
                 </div>
-                <p className="mt-2 text-2xl font-semibold tabular-nums text-stone-900">{currentStats.todayCount}</p>
+                <p className="mt-2 text-2xl font-medium tabular-nums text-ink">{currentStats.todayCount}</p>
               </div>
-              <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-2 text-stone-500">
-                  <Users className="h-5 w-5 text-amber-700" strokeWidth={1.5} />
+              <div className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-2 text-ink-soft">
+                  <Users className="h-5 w-5 text-caramel-deep" strokeWidth={1.5} />
                   <span className="text-sm">{viewingToday ? "目前使用中包廂" : "當日有訂包廂"}</span>
                 </div>
-                <p className="mt-2 text-2xl font-semibold tabular-nums text-stone-900">
+                <p className="mt-2 text-2xl font-medium tabular-nums text-ink">
                   {viewingToday ? currentStats.roomsInUseCount : (currentStats.roomsBookedCount ?? 0)} / {currentStats.totalRooms}
                 </p>
               </div>
-              <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-2 text-stone-500">
-                  <DollarSign className="h-5 w-5 text-amber-700" strokeWidth={1.5} />
+              <div className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-2 text-ink-soft">
+                  <DollarSign className="h-5 w-5 text-caramel-deep" strokeWidth={1.5} />
                   <span className="text-sm">{viewingToday ? "今日" : `${date.slice(5).replace("-", "/")} `}預估營收</span>
                 </div>
-                <p className="mt-2 text-2xl font-semibold tabular-nums text-stone-900">{formatTwd(currentStats.todayRevenue)}</p>
+                <p className="mt-2 text-2xl font-medium tabular-nums text-ink">{formatTwd(currentStats.todayRevenue)}</p>
               </div>
             </div>
 
-            <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+            <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">近 7 日概況</h2>
-                <span className="text-xs text-gray-500">到 {date.slice(5).replace("-", "/")}</span>
+                <h2 className="text-lg font-medium text-ink">近 7 日概況</h2>
+                <span className="text-xs text-ink-soft">到 {date.slice(5).replace("-", "/")}</span>
               </div>
               {trendLoading ? (
-                <p className="text-sm text-gray-500">載入統計中…</p>
+                <p className="text-sm text-ink-soft">載入統計中…</p>
               ) : trendError ? (
-                <p className="text-sm text-red-600">{trendError}</p>
+                <p className="text-sm text-brick">{trendError}</p>
               ) : currentTrend.length === 0 ? (
                 <AdminEmptyState
                   icon={ClipboardCheck}
@@ -522,55 +523,57 @@ export default function AdminDashboardPage() {
                     return (
                       <div key={p.date} className="flex min-w-[3.25rem] shrink-0 flex-col items-center gap-1 sm:min-w-0">
                         <div className="flex h-24 w-full items-end gap-1">
+                          {/* warm:end */}
                           <div
-                            className="flex-1 rounded bg-amber-200"
+                            className="flex-1 rounded-xl bg-caramel/75"
                             style={{ height: `${revenuePercent}%` }}
                             title={`營收 $${p.revenue}`}
                           />
                           <div
-                            className="w-2 rounded bg-emerald-200"
+                            className="w-2 rounded-xl bg-leaf/70"
                             style={{ height: `${countPercent}%` }}
                             title={`訂位 ${p.count} 筆`}
                           />
+                          {/* warm:start */}
                         </div>
-                        <span className="text-[11px] text-gray-500">
+                        <span className="text-xs text-ink-soft">
                           {p.date.slice(5).replace("-", "/")}
                         </span>
-                        <span className="text-[11px] text-gray-600">{p.count} 筆</span>
+                        <span className="text-xs text-ink-soft">{p.count} 筆</span>
                       </div>
                     );
                   })}
                 </div>
                 </div>
               )}
-              <p className="mt-2 text-xs text-stone-500">
+              <p className="mt-2 text-xs text-ink-soft">
                 橘色為營收、綠色為訂位筆數
               </p>
             </section>
 
             {currentTimeline && (
-              <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                <h2 className="mb-4 text-lg font-semibold text-gray-900">
+              <section className="rounded-xl border border-ink/10 bg-white p-4 shadow-sm">
+                <h2 className="mb-4 text-lg font-medium text-ink">
                   時間軸 · {currentTimeline.branchName} · {formatTaipeiDate(date)}
                 </h2>
 
                 {/* Mobile: 清單式 */}
                 <div className="space-y-3 md:hidden">
                   {currentTimeline.rooms.map((room) => (
-                    <div key={room.roomId} className="rounded-lg border border-gray-200 bg-gray-50/50 p-3">
+                    <div key={room.roomId} className="rounded-xl border border-ink/10 bg-paper p-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-gray-800">{room.roomName}</p>
-                        <span className="text-xs tabular-nums text-gray-500">{room.reservations.filter((r) => r.status !== "cancelled").length} 筆</span>
+                        <p className="text-sm font-medium text-ink">{room.roomName}</p>
+                        <span className="text-xs tabular-nums text-ink-soft">{room.reservations.filter((r) => r.status !== "cancelled").length} 筆</span>
                       </div>
                       {room.reservations.filter((r) => r.status !== "cancelled").length === 0 ? (
-                        <p className="text-xs text-gray-400">當日無訂位</p>
+                        <p className="text-xs text-ink-soft">當日無訂位</p>
                       ) : (
                         <ul className="space-y-2">
                           {room.reservations.filter((r) => r.status !== "cancelled").map((r, i) => (
                             <li
                               key={r.id ?? `${r.start_time}-${r.end_time}-${i}`}
                               aria-label={`${r.customer_name} ${statusLabel(r.status)} ${r.is_deposit_paid ? "已付訂金" : "未付訂金"}`}
-                              className={`rounded-md border px-2.5 py-2 text-sm ${reservationTone(r.status)}`}
+                              className={`rounded-xl border px-2.5 py-2 text-sm ${reservationTone(r.status)}`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="truncate font-medium">{r.customer_name}</span>
@@ -578,7 +581,7 @@ export default function AdminDashboardPage() {
                                   {formatTaipeiTime(r.start_time)}–{formatTaipeiTime(r.end_time)}
                                 </span>
                               </div>
-                              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] opacity-80">
+                              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs opacity-80">
                                 <span>{statusLabel(r.status)}</span>
                                 <span>{r.is_deposit_paid ? "已付訂金" : "未付訂金"}</span>
                                 {r.guest_count ? <span>{r.guest_count} 人</span> : null}
@@ -587,7 +590,7 @@ export default function AdminDashboardPage() {
                               {r.id ? (
                                 <Link
                                   href={reservationManagementHref(branchId, r.id)}
-                                  className="mt-2 inline-flex min-h-10 items-center rounded-md border border-current/30 px-2.5 py-1.5 text-xs font-semibold no-underline hover:bg-white/60"
+                                  className="mt-2 inline-flex min-h-10 items-center rounded-xl border border-current/30 px-2.5 py-1.5 text-xs font-medium no-underline hover:bg-white/60"
                                 >
                                   開啟訂位管理
                                 </Link>
@@ -603,30 +606,33 @@ export default function AdminDashboardPage() {
                 {/* Desktop: Gantt */}
                 <div className="hidden overflow-x-auto md:block">
                   <div className="min-w-[600px] space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-2 text-xs text-ink-soft">
                       <div className="w-24 shrink-0">時間</div>
                       <div className="relative h-6 flex-1">
+                        {/* warm:end */}
                         {axis.marks.map((mark) => (
                           <span
                             key={mark.label}
-                            className="absolute top-0 -translate-x-1/2 text-[10px]"
+                            className="absolute top-0 -translate-x-1/2 text-xs"
                             style={{ left: `${mark.percent}%` }}
                           >
                             {mark.label}
                           </span>
                         ))}
+                        {/* warm:start */}
                       </div>
                     </div>
                     {currentTimeline.rooms.map((room) => (
                       <div key={room.roomId} className="flex items-stretch gap-2">
-                        <div className="w-24 shrink-0 py-1 text-sm font-medium text-gray-700">
+                        <div className="w-24 shrink-0 py-1 text-sm font-medium text-ink">
                           {room.roomName}
                         </div>
-                        <div className="relative flex-1 rounded border border-gray-200 bg-gray-50/50 h-10">
+                        <div className="relative flex-1 rounded-xl border border-ink/10 bg-paper h-10">
+                          {/* warm:end */}
                           {axis.marks.map((mark) => (
                             <span
                               key={`${room.roomId}-${mark.label}`}
-                              className="pointer-events-none absolute top-0 bottom-0 w-px bg-gray-200/70"
+                              className="pointer-events-none absolute top-0 bottom-0 w-px bg-paper-deep"
                               style={{ left: `${mark.percent}%` }}
                             />
                           ))}
@@ -636,7 +642,7 @@ export default function AdminDashboardPage() {
                               const left = timeToPercent(r.start_time);
                               const right = timeToPercent(r.end_time);
                               const w = Math.max(2, right - left);
-                              const className = `absolute top-1 bottom-1 z-10 block overflow-hidden rounded border px-1 no-underline ${reservationTone(r.status)}`;
+                              const className = `absolute top-1 bottom-1 z-10 block overflow-hidden rounded-xl border px-1 no-underline ${reservationTone(r.status)}`;
                               const style = {
                                 left: `${left}%`,
                                 width: `${w}%`,
@@ -672,12 +678,13 @@ export default function AdminDashboardPage() {
                                 </div>
                               );
                             })}
+                          {/* warm:start */}
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
-                <p className="mt-2 hidden text-xs text-gray-500 md:block">
+                <p className="mt-2 hidden text-xs text-ink-soft md:block">
                   橫軸為營業時間；長條為預約時段（不含已取消）
                 </p>
               </section>
@@ -686,16 +693,16 @@ export default function AdminDashboardPage() {
         )}
 
         {/* 明日提醒獨立於 stats：儀表板 API 失敗時仍須可操作 */}
-        <section id="tomorrow-reminders" className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+        <section id="tomorrow-reminders" className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-              <Bell className="h-5 w-5 text-amber-600" />
+            <h2 className="flex items-center gap-2 text-lg font-medium text-ink">
+              <Bell className="h-5 w-5 text-caramel-deep" />
               明日提醒
             </h2>
             <button
               type="button"
               onClick={loadReminders}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-ink/15 px-3 py-2.5 text-sm font-medium text-ink hover:bg-paper"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               重新整理
@@ -703,10 +710,10 @@ export default function AdminDashboardPage() {
           </div>
           {remindersForBranch.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-red-50 px-2.5 py-1 font-medium text-red-800">
+              <span className="rounded-full bg-brick/10 px-2.5 py-1 font-medium text-brick">
                 未付訂金 {remindersForBranch.filter((r) => !r.is_deposit_paid).length}
               </span>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-900">
+              <span className="rounded-full bg-paper-deep px-2.5 py-1 font-medium text-caramel-deeper">
                 待確認出席{" "}
                 {
                   remindersForBranch.filter(
@@ -717,21 +724,21 @@ export default function AdminDashboardPage() {
                   ).length
                 }
               </span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
+              <span className="rounded-full bg-leaf/10 px-2.5 py-1 font-medium text-leaf">
                 已確認出席 {remindersForBranch.filter((r) => !!r.guest_confirmed_at).length}
               </span>
-              <span className="rounded-full bg-gray-100 px-2.5 py-1 font-medium text-gray-700">
+              <span className="rounded-full bg-paper-deep px-2.5 py-1 font-medium text-ink">
                 已推播提醒 {remindersForBranch.filter((r) => r.is_notified).length}/
                 {remindersForBranch.length}
               </span>
             </div>
           )}
           {remindersLoading ? (
-            <p className="text-sm text-gray-500">載入提醒中…</p>
+            <p className="text-sm text-ink-soft">載入提醒中…</p>
           ) : remindersError ? (
-            <p className="text-sm text-red-600">{remindersError}</p>
+            <p className="text-sm text-brick">{remindersError}</p>
           ) : !branchId || branchUnavailable ? (
-            <p className="text-sm text-stone-500">請先選擇可查看的分店。</p>
+            <p className="text-sm text-ink-soft">請先選擇可查看的分店。</p>
           ) : remindersForBranch.length === 0 ? (
             <AdminEmptyState
               icon={Bell}
@@ -745,39 +752,39 @@ export default function AdminDashboardPage() {
                 const endLabel = formatTaipeiTime(r.end_time);
                 const message = `您好 ${r.customer_name}，提醒您明天 ${startLabel}–${endLabel} 的預約（${r.branch_name} ${r.room_name}）。如需更改請提前告知，謝謝！`;
                 return (
-                  <li key={r.id} className="rounded-lg border border-gray-200 p-3">
+                  <li key={r.id} className="rounded-xl border border-ink/10 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-gray-900">
+                        <p className="font-medium text-ink">
                           {r.customer_name} · {r.branch_name} {r.room_name}
                         </p>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-ink-soft">
                           {startLabel}–{endLabel}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-ink-soft">
                           {r.phone} {r.email ? `· ${r.email}` : ""}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {!r.is_deposit_paid ? (
-                            <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-semibold text-red-800">
+                            <span className="rounded-xl bg-brick/15 px-1.5 py-0.5 text-xs font-medium text-brick">
                               未付訂金
                             </span>
                           ) : (
-                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                            <span className="rounded-xl bg-leaf/10 px-1.5 py-0.5 text-xs font-medium text-leaf">
                               訂金已付
                             </span>
                           )}
                           {r.guest_confirmed_at ? (
-                            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800">
+                            <span className="rounded-xl bg-paper-deep px-1.5 py-0.5 text-xs font-medium text-caramel-deeper">
                               已確認出席
                             </span>
                           ) : (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                            <span className="rounded-xl bg-paper-deep px-1.5 py-0.5 text-xs font-medium text-caramel-deeper">
                               待確認出席
                             </span>
                           )}
                           {r.is_notified && (
-                            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
+                            <span className="rounded-xl bg-paper-deep px-1.5 py-0.5 text-xs font-medium text-ink-soft">
                               已提醒
                             </span>
                           )}
@@ -789,7 +796,7 @@ export default function AdminDashboardPage() {
                           getText={() => message}
                           label="複製提醒"
                           copiedLabel="已複製提醒內容"
-                          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-ink/15 px-3 py-2.5 text-sm font-medium text-ink hover:bg-paper disabled:opacity-60"
                         />
                         <button
                           type="button"
@@ -813,9 +820,9 @@ export default function AdminDashboardPage() {
                               setRemindersUpdating(null);
                             }
                           }}
-                          className={`min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-60 ${r.is_notified
-                              ? "bg-gray-400 cursor-not-allowed"
-                              : "bg-emerald-600 hover:bg-emerald-700"
+                          className={`min-h-11 rounded-xl px-3 py-2.5 text-sm font-medium text-white disabled:opacity-60 ${r.is_notified
+                              ? "bg-ink/35 cursor-not-allowed"
+                              : "bg-leaf hover:bg-leaf/90"
                             }`}
                         >
                           {r.is_notified ? "已通知" : "標記已通知"}
@@ -834,3 +841,4 @@ export default function AdminDashboardPage() {
     </>
   );
 }
+// warm:end
