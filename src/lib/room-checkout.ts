@@ -75,6 +75,18 @@ export function roomFloorState(
 
 export type BillRoom = { price_weekday: number; price_weekend: number };
 
+/**
+ * 單次延長／縮短的累計差額取整（#476）。
+ * 與資料庫 extend_reservation_stay 同式：
+ *   floor(rate * (prev + delta) / 60 + 0.5) - floor(rate * prev / 60 + 0.5)
+ * 多次延長再縮回原點必定歸零，且不從下一筆偷偷沖回歷史已存在的舊落差。
+ */
+export function computeExtensionDeltaFee(hourlyRate: number, previousMinutes: number, deltaMinutes: number): number {
+  const nextMinutes = previousMinutes + deltaMinutes;
+  const roundToDollar = (minutes: number) => Math.floor((hourlyRate * minutes) / 60 + 0.5);
+  return roundToDollar(nextMinutes) - roundToDollar(previousMinutes);
+}
+
 export type CheckoutBill = {
   hours: number;
   hourlyRate: number;

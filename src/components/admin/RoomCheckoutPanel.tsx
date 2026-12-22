@@ -438,7 +438,7 @@ export function RoomCheckoutPanel({ reservationId, roomName, branchId, nowMs, on
         </div>
         {bill.refund > 0 && !stayCancelled && !roomSettled && <p className={`mt-2 ${NOTE}`}>
           時間縮短了，訂金比要收的多：結帳時要退客人 <strong className="font-medium tabular-nums">{money(bill.refund)}</strong>。</p>}
-        {billing?.total_price != null && billing.total_price !== bill.roomFee && <p className="mt-1 text-xs text-ink-soft">預約時是 {money(billing.total_price)}，多出來的是延長的時間</p>}
+        {billing?.total_price != null && billing.total_price !== bill.roomFee && <p className="mt-1 text-xs text-ink-soft">預約時是 {money(billing.total_price)}，{bill.roomFee > billing.total_price ? "多出來的是延長的時間" : "少掉的是提早結束扣減的時間"}</p>}
         {/* 餐費 0 元沒有東西可補記（#447 P2-2） */}
         {foodStillOwed(billing?.status, order.paid_at, bill.foodTotal) && <div className={`mt-3 ${NOTE}`}>
           {stayCancelled ? "這組已經取消" : "這組已經結束"}，但餐費 {money(bill.foodTotal)} 還沒記收款。

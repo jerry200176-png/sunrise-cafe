@@ -4,8 +4,14 @@
     "CHANGELOG.md": "07d5e4d842cf3e9f161fdf3bb3827c4db3a73159",
     "package-lock.json": "3e0be34fab378d1747a9cd891ae9d1a28f8a81ad",
     "scripts/lib/gmail-ops.mjs": "69b4abab053b10c8e20e4d25adeac520ffed897e",
+    "scripts/production-migration-plan.json": "6e8010223f41c8319156029ab0e73f4932c0aea3",
+    "src/components/admin/RoomCheckoutPanel.tsx": "cca97c446b1e13cf9fb16fcd20114d5748e368e0",
     "src/lib/gmail-ops.test.ts": "762c5a674da3b2b27dbc1ae7368230a17f14e654",
+    "src/lib/room-checkout.test.ts": "a8ac169da16dec3a7530fd90fbc9660be4604cad",
+    "src/lib/room-checkout.ts": "0cfb9d5b34c9cf7479e712bc61262a1e33a3eec4",
     "src/lib/supabase-admin.ts": "bbf66f9d48fa5d02304dbf4e5f7fa120a7ec6e27",
+    "supabase/migration-extension-cumulative-rounding.sql": "a84ea677fa8bad69e35271e93fecfb33b44ef9e5",
+    "supabase/rollback-extension-cumulative-rounding.sql": "f1831096e7adfc9487ce4e7ef840159b1c29b959",
     "test-supabase-connection.js": "76cc2e66fd77c37aec008ab03b8382e467d59bcc"
   }
 }

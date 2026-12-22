@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getDepositAmount } from "@/lib/booking-utils";
 import { SLOT_STEP_MS } from "@/lib/slot-grid";
@@ -6,6 +8,7 @@ import {
   foodStillOwed,
   addMinutes,
   computeCheckoutBill,
+  computeExtensionDeltaFee,
   newEndProblem,
   nextBlockingStart,
   overtimeSettledEnd,
@@ -246,5 +249,61 @@ describe("foodStillOwed (#447 P2-2)", () => {
     expect(foodStillOwed("no_show", null, null)).toBe(false);
     expect(foodStillOwed("completed", "2026-10-15T08:00:00Z", 360)).toBe(false);
     expect(foodStillOwed("checked_in", null, 360)).toBe(false);
+  });
+});
+
+describe("computeExtensionDeltaFee (#476 cumulative rounding)", () => {
+  it("lands back on 0 for 200/hr and 400/hr (+5, +5, -10)", () => {
+    const step1 = computeExtensionDeltaFee(200, 0, 5);
+    const step2 = computeExtensionDeltaFee(200, 5, 5);
+    const step3 = computeExtensionDeltaFee(200, 10, -10);
+    expect([step1, step2, step3]).toEqual([17, 16, -33]);
+    expect(step1 + step2 + step3).toBe(0);
+
+    const b1 = computeExtensionDeltaFee(400, 0, 5);
+    const b2 = computeExtensionDeltaFee(400, 5, 5);
+    const b3 = computeExtensionDeltaFee(400, 10, -10);
+    expect([b1, b2, b3]).toEqual([33, 34, -67]);
+    expect(b1 + b2 + b3).toBe(0);
+  });
+
+  it("produces zero residual across all 576 (rate, d1, d2, shrink) combinations", () => {
+    const rates = [100, 150, 200, 250, 300, 350, 400, 500, 600];
+    const deltas = [5, 10, 15, 20, 25, 30, 40, 45];
+    let checked = 0;
+    for (const rate of rates) {
+      for (const d1 of deltas) {
+        for (const d2 of deltas) {
+          const f1 = computeExtensionDeltaFee(rate, 0, d1);
+          const f2 = computeExtensionDeltaFee(rate, d1, d2);
+          const f3 = computeExtensionDeltaFee(rate, d1 + d2, -(d1 + d2));
+          expect(f1 + f2 + f3).toBe(0);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBe(576);
+  });
+
+  it("does not silently claw back historical pre-fix rounding or mixed-rate discrepancies", () => {
+    // Pre-fix stored +17 and +17 (= 34 for 10 min at 200/hr, +1 historical discrepancy).
+    // Shrinking back by -10 min computes cumulative(0) - cumulative(10) = -33, keeping the +1 isolated.
+    expect(computeExtensionDeltaFee(200, 10, -10)).toBe(-33);
+  });
+
+  it("SQL migration and rollback preserve row lock, checked_in guard, first-rate lock, cumulative sum and service_role grant", () => {
+    const up = readFileSync(resolve(process.cwd(), "supabase/migration-extension-cumulative-rounding.sql"), "utf8");
+    const down = readFileSync(resolve(process.cwd(), "supabase/rollback-extension-cumulative-rounding.sql"), "utf8");
+    expect(up).toContain("FOR UPDATE");
+    expect(up).toContain("v_res.status <> 'checked_in'");
+    expect(up).toContain("ORDER BY e.created_at, e.id LIMIT 1");
+    expect(up).toContain("COALESCE(SUM(e.minutes), 0)::integer");
+    expect(up).toContain("floor(v_rate * v_next_minutes / 60.0 + 0.5)::integer");
+    expect(up).toContain("floor(v_rate * v_prev_minutes / 60.0 + 0.5)::integer");
+    expect(up).not.toContain("SUM(e.fee)");
+    expect(up).toContain("REVOKE ALL ON FUNCTION public.extend_reservation_stay");
+    expect(up).toContain("GRANT EXECUTE ON FUNCTION public.extend_reservation_stay");
+    expect(down).toContain("floor(v_rate * v_minutes / 60.0 + 0.5)::integer");
+    expect(down).toContain("REVOKE ALL ON FUNCTION public.extend_reservation_stay");
   });
 });
