@@ -1,6 +1,5 @@
 // test-supabase-connection.js
-// 最終測試：無視 SSL + 強制 IPv4
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // 👈 關鍵：關閉 SSL 檢查
+// 連線測試：強制 IPv4，照常驗證 SSL 憑證
 
 require('dotenv').config({ path: '.env.local' });
 const { createClient } = require('@supabase/supabase-js');
@@ -13,7 +12,7 @@ if (dns.setDefaultResultOrder) {
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-console.log('\n--- 最終測試 (無視 SSL 安全性) ---');
+console.log('\n--- 連線測試 ---');
 
 const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false }
@@ -31,7 +30,6 @@ async function testConnection() {
     }
     
     console.log('\n✅ 連線成功！');
-    console.log('🎉 抓到兇手了：是您的「防毒軟體」或「防火牆」攔截了 SSL 憑證。');
     
   } catch (err) {
     console.error('\n❌ 徹底失敗。');

@@ -27,7 +27,7 @@ export function failureDedupeKey(subject, from) {
   const workflow = (subject.match(/Run failed:\s*([^-]+)/i)?.[1] ?? subject.match(/PR run failed:\s*([^-]+)/i)?.[1] ?? "other")
     .trim()
     .toLowerCase();
-  const kind = from.includes("vercel.com")
+  const kind = /@(?:[\w-]+\.)*vercel\.com>?\s*$/i.test(from)
     ? /\bpreview\b/i.test(subject)
       ? "vercel_preview"
       : "vercel_production"

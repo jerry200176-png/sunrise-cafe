@@ -10,10 +10,10 @@ import {
 const BOOKING_CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 function generateBookingCode(): string {
-  const bytes = crypto.randomBytes(6);
   let code = "";
   for (let i = 0; i < 6; i++) {
-    code += BOOKING_CODE_CHARS[bytes[i]! % BOOKING_CODE_CHARS.length];
+    // randomInt has no modulo bias: every character is equally likely.
+    code += BOOKING_CODE_CHARS[crypto.randomInt(BOOKING_CODE_CHARS.length)];
   }
   return code;
 }
