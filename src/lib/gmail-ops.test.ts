@@ -57,6 +57,14 @@ describe("gmail-ops", () => {
     expect(r.reason).toBe("stale_ci_failure");
   });
 
+  it("only a real vercel.com sender counts as Vercel", () => {
+    const key = (from: string) => failureDedupeKey("Failed production deployment on team 'x'", from).split("|")[0];
+    expect(key("Vercel <notifications@vercel.com>")).toBe("vercel_production");
+    expect(key("notifications@vercel.com")).toBe("vercel_production");
+    expect(key("x@vercel.com.evil.example")).toBe("github_ci");
+    expect(key("vercel.com <x@evil.example>")).toBe("github_ci");
+  });
+
   it("dedupes repeated failure subjects", () => {
     const msgs = [
       { subject: "[jerry200176-png/sunrise-cafe] Run failed: CI - main (a)", from: "notifications@github.com" },

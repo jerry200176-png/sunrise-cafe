@@ -1,12 +1,11 @@
 {
-  "baseline": "8057dea5901858e700d271dbf4b35275d8e4d7fc",
-  "review_base": "8057dea5901858e700d271dbf4b35275d8e4d7fc",
+  "baseline": "7d29b522db96773a44c146bb2acd4e2dc9f2b328",
   "approved_files": {
-    "CHANGELOG.md": "f26a73c7e7878379180c218090fc615124aa7dcb",
-    "src/app/admin/login/page.tsx": "c1dcd862fd8a2e98e2148f1b68abcc6cdbd3d315",
-    "src/app/book/page.tsx": "11bdbd5a48701ec7f3fe7a84bc90fcc87d12fe11",
-    "src/app/menu/page.tsx": "70e5924ce41f393387024e2e0af9e515cd2fceac",
-    "src/components/customer/BookingStepProgress.tsx": "e81cb77ea5efc3bb26ff4ebce4653839766fb19e",
-    "src/components/warm/template.test.ts": "04d53bd8b841c48ee0ccabf43fdc1262c2051650"
+    "CHANGELOG.md": "07d5e4d842cf3e9f161fdf3bb3827c4db3a73159",
+    "package-lock.json": "3e0be34fab378d1747a9cd891ae9d1a28f8a81ad",
+    "scripts/lib/gmail-ops.mjs": "69b4abab053b10c8e20e4d25adeac520ffed897e",
+    "src/lib/gmail-ops.test.ts": "762c5a674da3b2b27dbc1ae7368230a17f14e654",
+    "src/lib/supabase-admin.ts": "bbf66f9d48fa5d02304dbf4e5f7fa120a7ec6e27",
+    "test-supabase-connection.js": "76cc2e66fd77c37aec008ab03b8382e467d59bcc"
   }
 }
