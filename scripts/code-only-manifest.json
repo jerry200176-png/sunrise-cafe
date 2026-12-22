@@ -1,7 +1,9 @@
 {
   "baseline": "7d29b522db96773a44c146bb2acd4e2dc9f2b328",
+  "review_base": "c31dac990883e06052cc6bb060c5c3050a0dceba",
   "approved_files": {
     "CHANGELOG.md": "07d5e4d842cf3e9f161fdf3bb3827c4db3a73159",
+    "docs/plans/2026-11-code-only-release.md": "eb91e83324d2d448a94189dede62f37c95e80d74",
     "package-lock.json": "3e0be34fab378d1747a9cd891ae9d1a28f8a81ad",
     "scripts/lib/gmail-ops.mjs": "69b4abab053b10c8e20e4d25adeac520ffed897e",
     "scripts/production-migration-plan.json": "6e8010223f41c8319156029ab0e73f4932c0aea3",
