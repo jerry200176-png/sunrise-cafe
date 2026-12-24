@@ -1,15 +1,6 @@
 {
-  "baseline": "c31dac990883e06052cc6bb060c5c3050a0dceba",
-  "review_base": "20b56cb2ef9a53bcf365c07feb73fb71a5da9699",
+  "baseline": "65ee83c16336bcb65e43617636c8494d28b71422",
   "approved_files": {
-    "CHANGELOG.md": "f6655af8dcc3cf97d37dc0ff3c9a6e11b21ad2d8",
-    "package-lock.json": "17101d5ec547430da61cc56b741461dcbb41a7e8",
-    "package.json": "882746384435de3fec8448921717c58239bb2338",
-    "scripts/production-migration-plan.json": "6e8010223f41c8319156029ab0e73f4932c0aea3",
-    "src/components/admin/RoomCheckoutPanel.tsx": "cca97c446b1e13cf9fb16fcd20114d5748e368e0",
-    "src/lib/room-checkout.test.ts": "a8ac169da16dec3a7530fd90fbc9660be4604cad",
-    "src/lib/room-checkout.ts": "0cfb9d5b34c9cf7479e712bc61262a1e33a3eec4",
-    "supabase/migration-extension-cumulative-rounding.sql": "a84ea677fa8bad69e35271e93fecfb33b44ef9e5",
-    "supabase/rollback-extension-cumulative-rounding.sql": "f1831096e7adfc9487ce4e7ef840159b1c29b959"
+    "scripts/agent-prepush.sh": "ecb940ef2158b06bc76ca07b99af269823d4d25b"
   }
 }
