@@ -108,6 +108,26 @@ describe("weekly backup restore proof", () => {
       expect(r.all).toContain("(restore proof: restored=no stage=runner)");
     });
 
+    it("stops a stalled proof in time to keep the encrypted backup", () => {
+      const dir = mkdtempSync(join(tmpdir(), "stall-"));
+      writeFileSync(join(dir, "stall"), "#!/bin/bash\nexec sleep 30\n");
+      chmodSync(join(dir, "stall"), 0o755);
+      const r = backup("good", { PROOF_RUNNER: join(dir, "stall"), PROOF_TIMEOUT: "1" });
+      expect(r.status).toBe(1);
+      expect(r.all).toContain("(restore proof: restored=no stage=runner)");
+      expect(readFileSync(r.output, "utf8")).toContain("artifact_path=");
+    });
+
+    it("fails when a restored table has a different number of rows", () => {
+      const dir = mkdtempSync(join(tmpdir(), "rows-"));
+      // Same proof, but the archive side counts one row more than was restored.
+      writeFileSync(join(dir, "off-by-one"), `#!/bin/bash\nexec ${asPg.join(" ")} bash -c "\${3/print t, n;/print t, n + 1;}"\n`);
+      chmodSync(join(dir, "off-by-one"), 0o755);
+      const r = backup("good", { PROOF_RUNNER: join(dir, "off-by-one") });
+      expect(r.status).toBe(1);
+      expect(r.all).toContain("(restore proof: restored=no stage=rows)");
+    }, 60_000);
+
     it("does not run for migrations", () => {
       const r = backup("truncated", { PROVE_RESTORE: "" });
       expect(r.status).toBe(0);

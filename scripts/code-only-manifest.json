@@ -4,7 +4,7 @@
     ".github/workflows/weekly-db-backup.yml": "b7e5c9daa90b235edea03f3016791bd37f4b7338",
     "docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md": "05d4190cbedc9aed268550eeb2bcb2336cee6874",
     "scripts/backup/prove-restore.sh": "028b7b3360d2e17d1276cb3fc2ee3d0e9ba020f8",
-    "scripts/pre-migration-backup.sh": "416c739a9d83c65bb33053b35a308439f59944e2",
-    "src/lib/restore-proof.test.ts": "1c6ce96920d2a92629fc182e62321ffc09df396b"
+    "scripts/pre-migration-backup.sh": "67a4a57a4a0ad427919a51d07c8c489dd2b2c97c",
+    "src/lib/restore-proof.test.ts": "8c98703fddb5a44ef8597e1981581275d70af92e"
   }
 }
