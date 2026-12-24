@@ -1,10 +1,10 @@
 {
   "baseline": "7d29b522db96773a44c146bb2acd4e2dc9f2b328",
-  "review_base": "c31dac990883e06052cc6bb060c5c3050a0dceba",
+  "review_base": "f4070d89cbd2bebccbb6c9e0f0b1325e06682f72",
   "approved_files": {
-    "CHANGELOG.md": "07d5e4d842cf3e9f161fdf3bb3827c4db3a73159",
+    "CHANGELOG.md": "cfc27b3cf6ef6fdb05641c181f6e0f4ca0a74870",
     "docs/plans/2026-11-code-only-release.md": "eb91e83324d2d448a94189dede62f37c95e80d74",
-    "package-lock.json": "3e0be34fab378d1747a9cd891ae9d1a28f8a81ad",
+    "package-lock.json": "572eb0bae52a1a0a9253e1aeef7b79f0b3ffe1dd",
     "scripts/lib/gmail-ops.mjs": "69b4abab053b10c8e20e4d25adeac520ffed897e",
     "scripts/production-migration-plan.json": "6e8010223f41c8319156029ab0e73f4932c0aea3",
     "src/components/admin/RoomCheckoutPanel.tsx": "cca97c446b1e13cf9fb16fcd20114d5748e368e0",
