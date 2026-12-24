@@ -53,13 +53,13 @@
     "line:usage-audit": "npx tsx scripts/line-usage-audit.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
-    "@sentry/nextjs": "^11.27.0",
+    "@sentry/nextjs": "^11.28.0",
     "@stripe/react-stripe-js": "^3.11.0",
     "@stripe/stripe-js": "^5.5.0",
-    "@supabase/supabase-js": "2.120.0",
+    "@supabase/supabase-js": "2.120.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@types/qrcode": "^1.5.6",
     "@upstash/ratelimit": "^2.2.4",
@@ -71,12 +71,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
-    "resend": "^6.44.0",
+    "resend": "^6.50.0",
     "stripe": "~22.3.2",
     "tesseract.js": "^7.0.0",
     "tesseract.js-core": "^7.0.0",
-    "three": "0.187.0",
-    "ws": "^8.23.2"
+    "three": "0.188.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
