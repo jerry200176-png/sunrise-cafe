@@ -23,7 +23,7 @@ python3 -B -I scripts/code-only-release.py check-pr "$(git rev-parse origin/main
 
 # The release after merge refuses any baseline that is not the live version (12/23-24: three releases were refused
 # because the baseline stayed one version behind). Catch it here. No answer from the site = skip, the release still checks.
-live="$(curl -fsS -m 10 https://sunrise-cafe-six.vercel.app/api/version 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null)"
+live="$(curl -fsS -m 10 https://sunrise-cafe-six.vercel.app/api/version 2>/dev/null | python3 -B -I -c 'import json,sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null)"
 want="$(sed -n 's/^APPROVED_BASELINE = "\([0-9a-f]\{40\}\)"$/\1/p' scripts/code-only-release.py)"
 if [ -n "$live" ] && [ "$live" != "$want" ]; then
   echo "live=$live baseline=$want" >"$log"
