@@ -21,5 +21,14 @@ node scripts/check-actions-pinned.mjs >"$log" 2>&1 || bad actions-pinned
 python3 -B -I scripts/code-only-release.py check-pr "$(git rev-parse origin/main)" >"$log" 2>&1 \
   || bad 'release approval list (update scripts/code-only-manifest.json, or merge main)'
 
+# The release after merge refuses any baseline that is not the live version (12/23-24: three releases were refused
+# because the baseline stayed one version behind). Catch it here. No answer from the site = skip, the release still checks.
+live="$(curl -fsS -m 10 https://sunrise-cafe-six.vercel.app/api/version 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null)"
+want="$(sed -n 's/^APPROVED_BASELINE = "\([0-9a-f]\{40\}\)"$/\1/p' scripts/code-only-release.py)"
+if [ -n "$live" ] && [ "$live" != "$want" ]; then
+  echo "live=$live baseline=$want" >"$log"
+  bad 'release baseline is not the live version (set APPROVED_BASELINE and the manifest baseline to the live commit, list every file changed since it)'
+fi
+
 [ "$fail" = 0 ] || { echo "agent-prepush: fix the FAIL lines above, commit, push again."; exit 1; }
 echo "agent-prepush: OK"
