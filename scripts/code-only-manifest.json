@@ -2,7 +2,7 @@
   "baseline": "7d29b522db96773a44c146bb2acd4e2dc9f2b328",
   "review_base": "51aa1c7cb7c6f6c99e1d19d8b3d20902d47e7439",
   "approved_files": {
-    "CHANGELOG.md": "4129ecc047280b4bc0028535cde92e36de765bdd",
+    "CHANGELOG.md": "f6655af8dcc3cf97d37dc0ff3c9a6e11b21ad2d8",
     "docs/plans/2026-11-code-only-release.md": "eb91e83324d2d448a94189dede62f37c95e80d74",
     "package-lock.json": "17101d5ec547430da61cc56b741461dcbb41a7e8",
     "package.json": "882746384435de3fec8448921717c58239bb2338",

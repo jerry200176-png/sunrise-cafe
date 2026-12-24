@@ -7,7 +7,7 @@
 ## [Unreleased]
 
 ### 套件例行更新（2026-12-24）
-- 更新 7 個直接使用的套件到小版本：@anthropic-ai/sdk 1.23.0、@sentry/nextjs 11.28.0、@supabase/supabase-js 2.120.1、resend 6.50.0、ws 8.23.4、@playwright/test 1.66.1、eslint-config-next 15.5.31；另含 3 個間接套件的修補版。功能與畫面不變。
+- 更新 7 個直接使用的套件到小版本：@anthropic-ai/sdk 1.23.0、@sentry/nextjs 11.28.0、@supabase/supabase-js 2.120.1、resend 6.50.0、ws 8.23.4、@playwright/test 1.66.1、eslint-config-next 15.5.31；另含幾個間接套件的修補版（postcss-selector-parser、@types/react、minimatch 等）。功能與畫面不變。
 - 3D 包廂現況用的 three 這次不更新（0.188.0 另行驗證畫面後再升）。
 
 ### 補上 es-toolkit 套件的高風險漏洞（2026-12-24）
