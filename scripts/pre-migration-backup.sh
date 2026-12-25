@@ -10,7 +10,11 @@
 #   BACKUP_AGE_RECIPIENT is mandatory: the workflow uploads only ciphertext.
 # - Restore is Founder-only (RULEBOOK F2); see docs/RUNBOOK.md "Pre-migration backup".
 #
-# Test seam: PG_RUNNER is the command prefix that runs `pg_dump` / `pg_restore`
+# PROVE_RESTORE=1 (weekly backup only): before encryption, scripts/backup/prove-restore.sh restores the dump into
+# a throwaway container (no network, no host directories, data in memory) and compares tables and rows. A failed
+# or stalled proof still leaves the ciphertext to upload, then exits non-zero: a backup to investigate beats none.
+#
+# Test seam: PROOF_RUNNER is the same for the proof. PG_RUNNER is the command prefix that runs `pg_dump` / `pg_restore`
 # (default: docker postgres:17, matching Supabase's major version; -i, no volumes).
 set -euo pipefail
 
@@ -55,6 +59,14 @@ grep -Eq 'TABLE DATA public reservations( |$)' "$LIST" || { rm -f "$DUMP" "$LIST
 TABLES="$(grep -c 'TABLE DATA public ' "$LIST" || true)"
 rm -f "$LIST"
 
+PROOF=""
+if [[ "${PROVE_RESTORE:-}" == 1 ]]; then
+  PROOF_RUNNER="${PROOF_RUNNER:-docker run --rm -i --init --network none --log-driver none --read-only --tmpfs /tmp:rw,nosuid,size=4g --user postgres $PG_IMAGE}"
+  # shellcheck disable=SC2086
+  PROOF="$(timeout -k 10 "${PROOF_TIMEOUT:-240}" $PROOF_RUNNER bash -c "$(<"$(dirname "${BASH_SOURCE[0]}")/backup/prove-restore.sh")" <"$DUMP" 2>/dev/null)" || true
+  PROOF="${PROOF:-restored=no stage=runner}"
+fi
+
 SHA="$(sha256sum "$DUMP" | cut -d' ' -f1)"
 command -v age >/dev/null 2>&1 || fail "age missing"
 # age diagnostics can echo a malformed recipient; log a fixed error instead.
@@ -79,4 +91,9 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
 fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   { echo "encrypted=$ENCRYPTED"; echo "artifact_path=$ARTIFACT"; echo "manifest_path=$MANIFEST"; } >>"$GITHUB_OUTPUT"
+fi
+if [[ -n "$PROOF" ]]; then
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "- restore proof: $PROOF" >>"$GITHUB_STEP_SUMMARY"; fi
+  [[ "$PROOF" == restored=yes* ]] || fail "restore proof: $PROOF"
+  echo "restore proof OK: $PROOF"
 fi

@@ -1,6 +1,7 @@
 # Weekly encrypted backup of the production database (#461, Founder GO 2026-12-12).
 # Read-only for production: pg_dump only. Reuses the script that guards migrations: it stops without an
 # encryption recipient, checks the dump lists reservations data, and leaves only age ciphertext.
+# PROVE_RESTORE: before encryption the dump is restored into a throwaway container on the runner and compared.
 # This repo is public, so anyone signed in to GitHub can download the artifact; without the private key,
 # which only the Founder holds, it cannot be read. Restore: docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md.
 name: Weekly DB backup
@@ -37,6 +38,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          PROVE_RESTORE: "1"
         run: |
           set -euo pipefail
           trap 'rm -f .env.vercel.prod' EXIT
@@ -50,6 +52,7 @@ jobs:
           bash scripts/pre-migration-backup.sh weekly
       - name: Upload encrypted backup
         id: upload
+        if: ${{ !cancelled() && steps.backup.outputs.artifact_path != '' }} # also after a failed restore proof
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           archive: true
@@ -60,6 +63,7 @@ jobs:
           retention-days: 35
           if-no-files-found: error
       - name: Verify backup upload completed
+        if: ${{ !cancelled() && steps.backup.outputs.artifact_path != '' }}
         env:
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
@@ -83,4 +87,4 @@ jobs:
           set -euo pipefail
           number=$(gh issue list --state open --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
           if [ -n "$number" ]; then gh issue comment "$number" --body "又失敗一次：$RUN_URL"
-          else gh issue create --title "$TITLE" --body "這週沒有新的備份：$RUN_URL"; fi
+          else gh issue create --title "$TITLE" --body "這週沒有新的備份，或備份還原不回來（看紀錄裡的 restore proof）：$RUN_URL"; fi

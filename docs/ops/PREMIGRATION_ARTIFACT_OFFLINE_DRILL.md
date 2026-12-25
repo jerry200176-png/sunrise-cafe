@@ -2,6 +2,12 @@
 
 **由使用者在自行控制的工作站操作。** 使用者於 2026-11-01 回報一次 public-only 備份的隔離解密及 PostgreSQL 還原完成；此為使用者回報，未由 agent 取得私鑰、備份內容或正式資料庫驗證。該次結果不證明來源身分、逐筆完整性、異地備援或完整 Supabase 恢復，也不代表所有備份均可還原；未通過必要備份與恢復驗證的 migration 仍受限制。
 
+## 每週自動證明（不需要金鑰）
+
+- **每週已證明**：`weekly-db-backup.yml` 在加密前，把剛匯出的檔還原到執行機上用完即丟、沒有網路的 PostgreSQL，核對資料表數與每張表的筆數都和檔案一致，且五張主要表都在；對不上或還原出錯，工作就失敗並開單（加密檔仍會上傳，供查原因）。
+- **仍需要負責人的私鑰**：讀取已存放的加密備份，也就是下面的離線演練。自動證明不包含「存放的那份解得開」，也不包含擁有者、授權、角色、Auth、Storage 與 Realtime 設定。
+- **手動執行**：GitHub Actions →「Weekly DB backup」→ Run workflow（選 `main`），看紀錄裡的 `restore proof OK` 那一行；失敗時 `stage=` 是停在哪一步。
+
 ## 支援與阻擋
 
 本工具僅支援 main 上 `scripts/pre-migration-backup.sh` 的現有 legacy 產物：GitHub ZIP 內根目錄恰有 `manifest.json` 和 `sunrise-cafe_predeploy_<UTC>.dump.age` 、`sunrise-cafe_postdeploy_<UTC>.dump.age` 或 `sunrise-cafe_weekly_<UTC>.dump.age`（每週備份 `weekly-db-backup.yml`，保留 35 天）；manifest 為 `encrypted: true`、`schema: public`、`format: pg_dump custom`，內含明文 dump 的原始 SHA-256 和 byte 數。它**不是**新建議的 v1 加密 tar 信封；#459 多檔 artifact、#466 加密 tar 或其他格式不可混用。

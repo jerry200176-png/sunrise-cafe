@@ -1,6 +1,10 @@
 {
-  "baseline": "65ee83c16336bcb65e43617636c8494d28b71422",
+  "baseline": "634f0b42a8ab1236ede2d48a2363651b837ddfbb",
   "approved_files": {
-    "scripts/agent-prepush.sh": "ecb940ef2158b06bc76ca07b99af269823d4d25b"
+    ".github/workflows/weekly-db-backup.yml": "b7e5c9daa90b235edea03f3016791bd37f4b7338",
+    "docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md": "05d4190cbedc9aed268550eeb2bcb2336cee6874",
+    "scripts/backup/prove-restore.sh": "028b7b3360d2e17d1276cb3fc2ee3d0e9ba020f8",
+    "scripts/pre-migration-backup.sh": "67a4a57a4a0ad427919a51d07c8c489dd2b2c97c",
+    "src/lib/restore-proof.test.ts": "8c98703fddb5a44ef8597e1981581275d70af92e"
   }
 }
