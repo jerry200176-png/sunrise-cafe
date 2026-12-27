@@ -111,6 +111,8 @@ def parse(text):
         errors.append("最外層順序必須是 version、rules、conflicts")
     if data.get("rules") == []:
         errors.append("rules 是空的")
+    if data.get("conflicts") == [] and "conflicts: []" not in text.split("\n"):
+        errors.append("沒有衝突時要寫 conflicts: []，只寫 conflicts: 在 YAML 裡是空值")
     return data, errors
 
 
@@ -267,6 +269,9 @@ def selfcheck():
         empty = run(GOOD[:GOOD.index("    conflict: CON-001")] + "\nconflicts: []\n")
         if empty != ([], 2, 0):
             failures.append(f"沒有衝突的索引沒通過：{empty}")
+        bare = run(GOOD[:GOOD.index("    conflict: CON-001")] + "\nconflicts:\n")[0]
+        if not any("conflicts: []" in error for error in bare):
+            failures.append(f"空的 conflicts 沒有擋下來：{bare}")
         for name, old, new, expected in FAILING:
             changed = GOOD.replace(old, new, 1)
             errors = run(changed)[0]
@@ -281,7 +286,7 @@ def selfcheck():
 def main(argv):
     if argv == ["--selfcheck"]:
         failures = selfcheck()
-        summary = f"自我測試通過：2 個該過、{len(FAILING) + 1} 個該擋"
+        summary = f"自我測試通過：2 個該過、{len(FAILING) + 2} 個該擋"
     elif not argv:
         failures, rules, conflicts = check(HERE / INDEX_NAME, HERE.parents[1])
         summary = f"規則索引通過：{rules} 條規則、{conflicts} 組衝突"
