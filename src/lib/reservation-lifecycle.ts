@@ -4,8 +4,8 @@
  *
  *   transitionReservation(id, intent, actor, effects?) -> Result
  *
- * It owns the allowed-transition table, preorder side effects, waitlist
- * release, which guest/group LINE message goes out (content lives in
+ * It owns the allowed-transition table, preorder side effects, and
+ * which guest/group LINE message goes out (content lives in
  * line-cards / line-notify, unchanged), the review invite and the audit log.
  * Routes keep only auth, parsing and HTTP mapping (`transitionHttp`).
  *
@@ -20,7 +20,6 @@ import { logOps } from "@/lib/ops-log";
 import { updateReservationAdmin } from "@/lib/supabase-admin";
 import { cancelReservationPreorder, lockReservationPreorder, requirePreorderReconfirmation } from "@/lib/reservation-preorder";
 import { resetLineReminderDeliveries } from "@/lib/line-delivery";
-import { notifyWaitlist } from "@/lib/waitlist";
 import { deliverLineGuestNotification } from "@/lib/line-guest-delivery";
 import { sendLineFlexMessage, buildReviewInviteFlex } from "@/lib/line";
 import { buildGuestBookingCancelledFlex, buildGuestBookingRescheduledFlex } from "@/lib/line-cards";
@@ -165,7 +164,6 @@ export type Effects = {
   lockPreorder(id: string): Promise<void>;
   requirePreorderReconfirmation(id: string, reason: string, actor: string): Promise<void>;
   resetReminders(id: string): Promise<void>;
-  notifyWaitlist(roomId: string, start: string, end: string): Promise<void>;
   guestCancelled(s: Snapshot): Promise<void>;
   guestRescheduled(s: Snapshot, next: { start: string; end: string }): Promise<void>;
   groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null }): Promise<void>;
@@ -283,9 +281,6 @@ export async function transitionReservation(
       if (intent.reason !== "deposit_deadline" && sideEffectSnapshot.line_user_id) {
         await safely("guest cancellation notify", () => effects.guestCancelled(sideEffectSnapshot));
       }
-      effects.notifyWaitlist(sideEffectSnapshot.room_id, sideEffectSnapshot.start_time, sideEffectSnapshot.end_time).catch((err) =>
-        console.error("[lifecycle] waitlist notify failed:", err)
-      );
       break;
     }
     case "confirm":
@@ -389,9 +384,6 @@ async function reschedule(
   const notifySnapshot = { ...sideEffectSnapshot, start_time: snap.start_time, end_time: snap.end_time };
   if (notifySnapshot.line_user_id) await safely("guest reschedule notify", () => effects.guestRescheduled(notifySnapshot, next));
   await safely("group reschedule notify", () => effects.groupRescheduled(notifySnapshot, { ...next, guestCount }));
-  effects.notifyWaitlist(snap.room_id, snap.start_time, snap.end_time).catch((err) =>
-    console.error("[lifecycle] waitlist notify failed:", err)
-  );
   return { ok: true, status: snap.status };
 }
 
@@ -498,9 +490,6 @@ export const supabaseEffects: Effects = {
   },
   async resetReminders(id) {
     await resetLineReminderDeliveries(id);
-  },
-  async notifyWaitlist(roomId, start, end) {
-    await notifyWaitlist(roomId, start, end);
   },
   async guestCancelled(s) {
     const result = await deliverLineGuestNotification({

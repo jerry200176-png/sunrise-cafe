@@ -22,11 +22,6 @@ export function preorderStatusLabel(status: string | null | undefined): string {
   return (status && PREORDER_STATUS[status.toLowerCase()]) || "其他";
 }
 
-export function waitlistStatusLabel(status: string | null | undefined): string {
-  if (status === "waiting") return "等候中";
-  if (status === "notified") return "已通知";
-  return "其他";
-}
 
 export function paymentSourceLabel(source: string | null | undefined): string {
   if (source === "bank_transfer") return "銀行轉帳回報";

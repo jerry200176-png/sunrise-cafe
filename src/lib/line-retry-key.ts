@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
  *
  * LINE keeps retry keys for a bounded provider window. Durable application
  * ledgers remain the long-term dedupe mechanism; this key closes the smaller
- * crash/concurrent-request gap for one-shot group and waitlist pushes.
+ * crash/concurrent-request gap for one-shot group pushes.
  */
 export function stableLineRetryKey(scope: string, ...parts: string[]): string {
   const digest = createHash("sha256")

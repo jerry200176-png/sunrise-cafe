@@ -38,7 +38,6 @@ function world(over: Partial<Snapshot> = {}, bookable: { ok: true } | { ok: fals
     lockPreorder: async () => { calls.push("lockPreorder"); },
     requirePreorderReconfirmation: async (_i, reason) => { calls.push(`reconfirm:${reason}`); },
     resetReminders: async () => { calls.push("resetReminders"); },
-    notifyWaitlist: async () => { calls.push("waitlist"); },
     guestCancelled: async () => { calls.push("guestCancelledCard"); },
     guestRescheduled: async () => { calls.push("guestRescheduledCard"); },
     groupRescheduled: async () => { calls.push("groupRescheduledCard"); },
@@ -196,10 +195,10 @@ describe("admin transition table", () => {
 });
 
 describe("side effects per intent", () => {
-  it("cancel: preorder, guest card, waitlist", async () => {
+  it("cancel: only preorder and guest card effects", async () => {
     const w = world({ status: "confirmed" });
     await run(w, { type: "cancel" }, admin);
-    expect(w.calls).toEqual(["update", "cancelPreorder:admin_cancel_or_reject", "guestCancelledCard", "waitlist"]);
+    expect(w.calls).toEqual(["update", "cancelPreorder:admin_cancel_or_reject", "guestCancelledCard"]);
   });
   it("cancel without LINE binding sends no card", async () => {
     const w = world({ line_user_id: null });
@@ -228,13 +227,13 @@ describe("side effects per intent", () => {
   it("deposit-deadline cancel leaves the release cards to the job", async () => {
     const w = world();
     await run(w, { type: "cancel", reason: "deposit_deadline" }, { kind: "system", job: "deposit_deadline" });
-    expect(w.calls).toEqual(["update", "cancelPreorder:deposit_deadline_auto_cancel", "waitlist"]);
+    expect(w.calls).toEqual(["update", "cancelPreorder:deposit_deadline_auto_cancel"]);
   });
   it("a failing card does not undo the cancellation", async () => {
     const w = world();
     w.fx.guestCancelled = async () => { throw new Error("line down"); };
     expect(await run(w, { type: "cancel" }, admin)).toMatchObject({ ok: true });
-    expect(w.calls).toContain("waitlist");
+    expect(w.row.status).toBe("cancelled");
   });
   it("confirm asks the guest for the deposit and reports the LINE result", async () => {
     const w = world();
@@ -408,7 +407,7 @@ describe("reschedule compare-and-set", () => {
     expect(rescheduleResult).toMatchObject({ ok: true, status: "pending" });
     expect(w.row).toMatchObject({ status: "pending", start_time: nextStart });
     expect(w.calls).not.toContain("cancelPreorder:admin_cancel_or_reject");
-    expect(w.calls.filter((call) => call === "waitlist")).toHaveLength(1);
+    expect(w.calls.filter((call) => call === "groupRescheduledCard")).toHaveLength(1);
     expect(w.calls).not.toContain("guestCancelledCard");
     expect(w.audits).toHaveLength(1);
     expect(w.audits[0]).toMatchObject({ intent: "reschedule", old_start: expect.not.stringContaining(nextStart), new_start: nextStart });
@@ -453,7 +452,7 @@ describe("reschedule", () => {
     const w = world();
     expect(await run(w, next(100), guest)).toMatchObject({ ok: true });
     expect(w.calls).toEqual([
-      "update", "reconfirm:guest_reschedule", "resetReminders", "guestRescheduledCard", "groupRescheduledCard", "waitlist",
+      "update", "reconfirm:guest_reschedule", "resetReminders", "guestRescheduledCard", "groupRescheduledCard",
     ]);
   });
   it("guest inside 24h of the current slot", async () => {
