@@ -9,17 +9,21 @@ description: 用假資料在本機打開 5 個主要畫面並截圖，親眼確�
 
 ## 1. 啟動（約 40 秒；第一次先 `npm ci`）
 
-在 repo 根目錄執行。若有 `.env.local` 之類的檔案就停下（Next 會自動讀進真的 LINE／付款設定）；不要打開它，改用乾淨的 clone。
+在 repo 根目錄執行。有 `.env.local` 之類的檔案時，下面這段會拒絕啟動，因為 Next 會自動讀進真的 LINE／付款設定；不要打開那個檔，改用乾淨的 clone，後面的步驟也不要做。
 
 ```bash
-git status --short --ignored | grep -E '^.. "?\.env' && echo "停：有本機設定檔，改用乾淨的 clone"
-export ADMIN_PASSWORD=e2e-admin-password SESSION_SECRET=e2e-admin-password
-export NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder_anon_key SUPABASE_SERVICE_ROLE_KEY=placeholder_service_role_key
-node node_modules/next/dist/bin/next dev -H 127.0.0.1 -p 3000 > /tmp/sunrise-dev.log 2>&1 & echo $! > /tmp/sunrise-dev.pid
-for p in /book /book/success /book/query /order/e2e-table/menu /admin/login; do curl -s -o /dev/null -w "%{http_code} $p\n" --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:3000$p"; done
+# 只看檔案在不在，不讀內容；有的話整段不啟動（貼在互動式終端機也不會關掉你的視窗）
+if [ -e .env ] || [ -e .env.local ] || [ -e .env.development ] || [ -e .env.development.local ]; then
+  echo "停：有本機設定檔，沒有啟動。改用乾淨的 clone"
+else
+  export ADMIN_PASSWORD=e2e-admin-password SESSION_SECRET=e2e-admin-password
+  export NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder_anon_key SUPABASE_SERVICE_ROLE_KEY=placeholder_service_role_key
+  node node_modules/next/dist/bin/next dev -H 127.0.0.1 -p 3000 > /tmp/sunrise-dev.log 2>&1 & echo $! > /tmp/sunrise-dev.pid
+  for p in /book /book/success /book/query /order/e2e-table/menu /admin/login; do curl -s -o /dev/null -w "%{http_code} $p\n" --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:3000$p"; done
+fi
 ```
 
-五行都要是 `200`。不要用 `npm run dev`（它會關掉 TLS 檢查）。
+沒有拒絕啟動的話，五行都要是 `200`。不要用 `npm run dev`（它會關掉 TLS 檢查）。
 
 ## 2. 打開 5 個畫面並截圖（約 15 秒）
 
