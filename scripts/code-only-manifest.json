@@ -1,6 +1,10 @@
 {
   "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
   "approved_files": {
+    ".claude/hooks/stop_gate.py": "e535c95922f0af12ad8aa23ab4949e81f665226b",
+    ".claude/hooks/test_prepush_guard.py": "204e317c4ec0a911cdda0853af7c2ec49262feb3",
+    ".claude/hooks/test_stop_gate.py": "9453be831e9c21384382ce54c640f159c7984120",
+    ".claude/settings.json": "f544e353e5eb3f16f047048e83e8a57d2d071a57",
     "docs/AI_DOMAIN_NOTES.md": "a745dd9b358f8e31ae6110f700dd54f368569700",
     "e2e/admin-remaining-loading.spec.ts": "7f04069a40cde8b9192855577c0412fb760ec916",
     "e2e/admin-today.spec.ts": "1f715c6d8ebb47f0ba5988d0b22e85656b43af74",
