@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 標成「沒來」的時段可以重新訂（2026-12-27）
+- 店員把訂位標成「沒來」後，客人的線上時段表和 LINE 選時段會把那段時間重新開放。以前只有後台寫入時放行，畫面仍顯示已被訂走。
+- 後台儀表板的「使用中包廂」和當日已訂包廂數不再把沒來的算進去。營收數字的算法沒有改（#476）。
+
 ### 套件例行更新（2026-12-24）
 - 更新 7 個直接使用的套件到小版本：@anthropic-ai/sdk 1.23.0、@sentry/nextjs 11.28.0、@supabase/supabase-js 2.120.1、resend 6.50.0、ws 8.23.4、@playwright/test 1.66.1、eslint-config-next 15.5.31；另含幾個間接套件的修補版（postcss-selector-parser、@types/react、minimatch 等）。功能與畫面不變。
 - 3D 包廂現況用的 three 這次不更新（0.188.0 另行驗證畫面後再升）。
