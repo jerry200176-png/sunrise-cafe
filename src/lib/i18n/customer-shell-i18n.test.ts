@@ -5,7 +5,8 @@ import { translations, type Locale } from "./translations";
 const REQUIRED_KEYS = [
   "book.stepProgress",
   "book.slot.empty",
-  "book.slot.waitlistCtaAlt",
+  "waitlist.closed",
+  "waitlist.closedBack",
   "query.hintTitle",
   "query.hintDesc",
   "query.emptyBookCta",

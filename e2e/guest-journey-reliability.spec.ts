@@ -74,18 +74,41 @@ test("a late availability response cannot overwrite the newly chosen date", asyn
   await expect(page.getByRole("button", { name: /舊包廂/ })).toHaveCount(0);
 });
 
-test("waitlist offer times remain Taipei time for overseas guests", async ({ browser }) => {
-  const context = await browser.newContext({ timezoneId: "America/Los_Angeles" });
-  const page = await context.newPage();
-  await page.route("**/api/waitlist/confirm?**", (route) => route.fulfill({ json: {
-    status: "notified", customer_name: "測試客人", branch_name: "大安店", room_name: "會議室",
-    start_time: "2026-10-31T16:30:00Z", end_time: "2026-10-31T18:30:00Z",
-  } }));
-  await page.goto("/book/waitlist/confirm?token=test-token");
-  await expect(page.getByText(/11\/1.*00:30–02:30/)).toBeVisible();
-  await context.close();
-});
-
+for (const [suffix, locale, back] of [
+  ["", "zh-TW", "回到訂位"],
+  ["/confirm", "en", "Back to booking"],
+  ["/success", "ja", "予約に戻る"],
+] as const) {
+  test("old waitlist link returns to booking only — " + locale, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const path = "/book/waitlist" + suffix;
+    let requests = 0;
+    await page.route("**/api/waitlist**", (route) => {
+      requests++;
+      return route.abort();
+    });
+    await page.addInitScript((language) => {
+      localStorage.setItem("sunrise_locale", language);
+      sessionStorage.setItem("sunrise.waitlist.pending.v1", "old");
+      sessionStorage.setItem("other", "keep");
+    }, locale);
+    await page.goto(path + "?token=obsolete#unused");
+    const link = page.getByRole("link", { name: back });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/book");
+    await expect(page).toHaveURL(path);
+    await expect(page.locator("form, input")).toHaveCount(0);
+    expect(await page.evaluate(() => [
+      sessionStorage.getItem("sunrise.waitlist.pending.v1"),
+      sessionStorage.getItem("other"),
+      document.documentElement.scrollWidth <= window.innerWidth,
+    ])).toEqual([null, "keep", true]);
+    await page.route("**/api/branches**", (route) => route.fulfill({ json: [] }));
+    await link.click();
+    await expect(page).toHaveURL("/book");
+    expect(requests).toBe(0);
+  });
+}
 
 test("a late room catalogue failure cannot erase current price and capacity", async ({ page }) => {
   const date = bookingDateOffset(2);
