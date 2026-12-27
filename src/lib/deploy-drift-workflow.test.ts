@@ -45,7 +45,7 @@ function classify(production: string, main: string) {
   return { status: result.status, value: result.stdout.trim() };
 }
 
-function runWorkflow(production: string, main: string, openIssue: string, currentMain = main) {
+function runWorkflow(production: string, main: string, openIssue: string, currentMain = main, finishedRelease = "") {
   const bin = path.join(directory, "fake-bin");
   mkdirSync(bin);
   const calls = path.join(directory, "calls");
@@ -75,7 +75,8 @@ printf '%s\\n' "$*" >> "$FAKE_CALLS"
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MAIN_SHA: main,
       GH_REPO: "test/repo", PRODUCTION_URL: "https://example.invalid", GITHUB_SERVER_URL: "https://github.com",
       GITHUB_RUN_ID: "1", FAKE_PRODUCTION: production, FAKE_OPEN: openIssue,
-      FAKE_CURRENT_MAIN: currentMain, FAKE_CALLS: calls },
+      FAKE_CURRENT_MAIN: currentMain, FAKE_CALLS: calls,
+      FINISHED_RELEASE_SHA: finishedRelease },
   });
   return { status: result.status, calls: readFileSync(calls, "utf8") };
 }
@@ -150,6 +151,27 @@ describe("deployment drift classification", () => {
     commit("docs/change.md", "old documentation\n", "2020-01-01T00:00:00Z");
     const main = commit("src/app.ts", "recent runtime change\n");
     expect(runWorkflow(production, main, "")).toEqual({ status: 0, calls: "" });
+  });
+
+  it("reports at once when the release of the current main has ended without going live", () => {
+    const production = fixture();
+    const main = commit("src/app.ts", "recent runtime change\n");
+    const result = runWorkflow(production, main, "", main, main);
+    expect(result.status).toBe(0);
+    expect(result.calls).toMatch(/issue create/);
+  });
+
+  it("stays quiet when an older release ended and the newer one may be in flight", () => {
+    const production = fixture();
+    const older = commit("src/app.ts", "older runtime change\n");
+    const main = commit("src/app.ts", "newer runtime change\n");
+    expect(runWorkflow(production, main, "", main, older)).toEqual({ status: 0, calls: "" });
+  });
+
+  it("listens to the release workflow by its real name", () => {
+    const read = (file: string) => readFileSync(path.join(root, ".github/workflows", file), "utf8");
+    const name = read("production-code-only.yml").match(/^name: (.+)$/m)?.[1];
+    expect(read("deploy-drift.yml")).toContain(`workflows: ["${name}"]`);
   });
 
   it("does not grant grace when production is not an ancestor of main", () => {
