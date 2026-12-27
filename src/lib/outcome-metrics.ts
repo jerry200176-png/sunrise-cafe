@@ -217,30 +217,6 @@ async function fetchBookingMetrics(now: Date) {
   };
 }
 
-async function fetchWaitlistMetrics(now: Date) {
-  const since30 = new Date(now.getTime() - THIRTY_DAYS_MS).toISOString();
-  const { data, error } = await db()
-    .from("waitlist")
-    .select("status, created_at")
-    .gte("created_at", since30);
-
-  if (error) {
-    const code = (error as { code?: string }).code;
-    if (code === "PGRST205" || /waitlist/i.test(error.message)) {
-      return { joined_30d: 0, converted_30d: 0, conversion_pct: null };
-    }
-    throw error;
-  }
-
-  const rows = data ?? [];
-  const converted = rows.filter((r) => r.status === "booked").length;
-  return {
-    joined_30d: rows.length,
-    converted_30d: converted,
-    conversion_pct: calcConversionRate(converted, rows.length),
-  };
-}
-
 async function fetchPaymentMetrics(
   depositEligible: { is_deposit_paid: boolean }[],
   depositPaid: { is_deposit_paid: boolean }[],
@@ -453,9 +429,8 @@ export async function collectOutcomeMetrics(
   }
 
   try {
-    const [booking, waitlist, migrations, cron, funnel] = await Promise.all([
+    const [booking, migrations, cron, funnel] = await Promise.all([
       fetchBookingMetrics(now),
-      fetchWaitlistMetrics(now),
       fetchMigrationStatus(),
       buildCronMetrics(now),
       fetchFunnelMetrics(now),
@@ -498,7 +473,8 @@ export async function collectOutcomeMetrics(
         note: "No refund ledger — use rejected payment events + cancelled unpaid as proxy",
         rejected_payments_7d: payment.rejected_events_7d,
       },
-      waitlist,
+      // Keep the historical export shape. A retired funnel has no conversion rate.
+      waitlist: { joined_30d: 0, converted_30d: 0, conversion_pct: null },
       cron,
       deployment,
       migrations,

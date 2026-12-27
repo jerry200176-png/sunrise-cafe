@@ -16,8 +16,6 @@ import {
   buildReminderFlex,
   buildRescheduleGroupFlex,
   buildReviewInviteFlex,
-  buildWaitlistBookedGroupFlex,
-  buildWaitlistFlex,
 } from "@/lib/line-cards";
 
 function assertValidBubble(flex: Record<string, unknown>, label: string) {
@@ -66,7 +64,6 @@ describe("line-cards LINE API shape", () => {
       ...times,
     }), "deposit-released");
     assertValidBubble(buildGuestBindErrorFlex("not_found"), "bind-error");
-    assertValidBubble(buildWaitlistFlex({ ...times, confirmToken: "tok123" }), "waitlist");
     assertValidBubble(buildReviewInviteFlex({
       customerName: "測試",
       branchName: "大安店",
@@ -158,13 +155,6 @@ describe("line-cards LINE API shape", () => {
       newStart: "2026-07-16T14:00:00+08:00",
       newEnd: "2026-07-16T16:00:00+08:00",
     }), "reschedule");
-    assertValidBubble(buildWaitlistBookedGroupFlex({
-      customerName: "測試",
-      phone: "0912345678",
-      bookingCode: "ABC123",
-      roomLabel: "大安 — A",
-      ...times,
-    }), "waitlist-booked");
   });
 
   it("reminder Flex includes confirm attendance CTA when URL provided", () => {
@@ -298,4 +288,9 @@ describe("line-cards LINE API shape", () => {
     );
     expect(bubbleCount).toBe(25);
   });
+});
+
+it("retires both guest and staff waitlist templates (#685)", async () => {
+  const cards = await import("@/lib/line-cards");
+  expect(Object.keys(cards).filter((name) => /waitlist/i.test(name))).toEqual([]);
 });

@@ -40,7 +40,7 @@ describe("customer push picks the store's own LINE account", () => {
     expect(authOf()).toMatchObject({ Authorization: "Bearer td-token", "X-Line-Retry-Key": "k1" });
   });
 
-  it("a waitlist notice resolves the store from the room", async () => {
+  it("a room notification resolves the store from the room", async () => {
     vi.stubEnv("LINE_BRANCH_CUSTOMER_BOTS", JSON.stringify([{ branch_id: TONGDE, name: "同德店", secret: "s", token: "td-token" }]));
     mocks.from.mockReturnValue(chain({ branch_id: TONGDE }));
     await sendLineFlexMessage("U1", "alt", { type: "bubble" } as never, { roomId: "room-1" });

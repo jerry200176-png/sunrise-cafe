@@ -37,10 +37,6 @@ vi.mock("@/lib/reservation-lifecycle", async (orig) => ({
   transitionReservation: vi.fn(async () => ({ ok: true, status: "confirmed", lineResult: "sent" })),
 }));
 
-vi.mock("@/lib/waitlist", () => ({
-  notifyWaitlist: vi.fn(),
-}));
-
 vi.mock("@/lib/supabase-fetch", () => ({
   fetchSettings: vi.fn(),
 }));

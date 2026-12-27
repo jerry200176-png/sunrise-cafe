@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
-  loadTodayWaitlist,
+  fetchTodayOpsBundle,
   filterPaymentReviewsForBranch,
   isWithinTaipeiDay,
   taipeiDateKey,
@@ -62,20 +62,25 @@ describe("taipeiDateKey", () => {
     expect(taipeiDateKey(new Date("2026-07-15T02:00:00.000Z"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
+vi.mock("@/lib/admin-dashboard-data", () => ({
+  fetchDashboardBundle: async () => ({ timeline: { rooms: [{ roomId: "r1", roomName: "Test" }] } }),
+}));
+vi.mock("@/lib/payment-events-admin", () => ({
+  isPaymentEventsTableReady: async () => { throw Error("payment unavailable"); },
+}));
 
-describe("loadTodayWaitlist (#685)", () => {
-  it("flag off: never queries waitlist and reports no failed part", async () => {
-    vi.mocked(createClient).mockClear();
-    await expect(loadTodayWaitlist(["r1"], false)).resolves.toEqual({ waitlist: [] });
-    expect(createClient).not.toHaveBeenCalled();
-  });
-
-  it("flag on: a failing query still becomes a waitlist partial error", async () => {
-    const query = { select: () => query, in: () => query, order: () => query,
-      limit: async () => ({ data: null, error: new Error("column waitlist.line_user_id does not exist") }) };
-    vi.mocked(createClient).mockReturnValue({ from: () => query } as never);
-    const result = await loadTodayWaitlist(["r1"], true);
-    expect(result.waitlist).toEqual([]);
-    expect(result.error?.source).toBe("waitlist");
-  });
+it("queries only active reservations and still reports both partial errors (#685)", async () => {
+  const query = {
+    select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(),
+    lt: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(),
+    order: async () => ({ data: null, error: Error("timeline unavailable") }),
+  };
+  const from = vi.fn(() => query);
+  vi.mocked(createClient).mockReturnValue({ from } as unknown as ReturnType<typeof createClient>);
+  const result = await fetchTodayOpsBundle("branch-test", "2026-12-27");
+  expect(from.mock.calls).toEqual([["reservations"]]);
+  expect(result.partial_errors.map((error) => error.source)).toEqual(["timeline", "payment_events"]);
+  expect(result).not.toHaveProperty("waitlist");
+  expect(result.summary).not.toHaveProperty("waitlist_open");
+  expect(result.task_hops).not.toHaveProperty("call_waitlist");
 });
