@@ -112,7 +112,7 @@ print-bridge/             # 本地列印服務（獨立部署，非 Vercel）
 - 適用對象：`status IN (pending, confirmed)` 且 `is_deposit_paid = false`（見 ADR-007）
 - 期限前 24 小時內且未提醒過 → 推播客人提醒一次（寫入 `deposit_reminder_sent_at`）
 - 期限 ≤6 小時且已發過首次提醒 → 再推迫近提醒一次（寫入 `deposit_urgent_reminder_sent_at`）
-- **超過期限不自動取消**（Founder 2026-11-01 再次確認）；舊 `DEPOSIT_DEADLINE_AUTO_CANCEL` 不再影響現行程式。回應的 `deadline_passed` 計數逾期筆數。歷史取消保留，舊失敗釋放通知不再由此工作補送；人工取消、候補通知與既有還原功能不變。舊部署／其他排程必須分別確認。
+- **超過期限不自動取消**（Founder 2026-11-01 再次確認）；舊 `DEPOSIT_DEADLINE_AUTO_CANCEL` 不再影響現行程式。回應的 `deadline_passed` 計數逾期筆數。歷史取消保留，舊失敗釋放通知不再由此工作補送；人工取消與既有還原功能不變。舊部署／其他排程必須分別確認。
 - 已取消／沒來的訂位可在後台「歷史紀錄」一鍵還原（時段須仍空閒；不傳 LINE；稽核在 `ops_events`）；「只看未付訂金自動取消」篩選以 `line_reminder_deliveries` 釋放認領或 `ops_events` reason=deposit_deadline 辨識
 
 > **注意：** Vercel Hobby 禁止 `0 * * * *`（每小時）。升級 Pro 後可改回每小時。
@@ -125,13 +125,13 @@ print-bridge/             # 本地列印服務（獨立部署，非 Vercel）
 src/
   lib/
     rate-limit.ts           # Upstash Rate Limiting（未設定時 fail-open）
-    waitlist.ts             # 等位清單通知邏輯
+    waitlist.ts             # 舊候補請求只回應服務已停止
   app/
     api/
       admin/reports/        # 營收報表 API
-      waitlist/             # 等位 CRUD API
+      waitlist/             # 舊網址相容，沒有增刪改查
     admin/reports/          # 報表頁面（Recharts）
-    book/waitlist/          # 等位表單頁面
+    book/waitlist/          # 說明並引導回訂位
 instrumentation.ts          # Sentry server/edge 初始化
 instrumentation-client.ts   # Sentry client 初始化
 sentry.*.config.ts          # Sentry 設定（三個 runtime）
@@ -142,11 +142,10 @@ sentry.*.config.ts          # Sentry 設定（三個 runtime）
 
 分店可在後台設定 `line_group_id`（branches 表）。Cron 會自動對所有有設定的分店各自推播。若無分店設定，fallback 到 `LINE_GROUP_ID` 環境變數（向下相容）。
 
-## 等位清單觸發點
+## 候補已停用（#685）
 
-取消訂位的兩個地方都會觸發等位通知：
-- `src/app/api/cancel-booking/route.ts`（客人自行取消）
-- `src/app/api/reservations/[id]/route.ts`（後台取消）
+客人選滿額時段可改選日期或包廂。舊表單、確認及成功連結只顯示說明和回訂位。店員舊書籤回到今日場控。取消、改期與釋放訂位均不再觸發候補通知。保留歷史資料表和既有報表欄位，停用期間的轉換率沒有數值。
+
 
 ## 常見地雷
 

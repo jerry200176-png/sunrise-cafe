@@ -11,8 +11,6 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { friendlyMessage } from "@/lib/friendly-error";
-import { waitlistStatusLabel } from "@/lib/status-labels";
-import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { useAdminBranches } from "@/lib/use-admin-branches";
 import { fetchWithTimeout, readJsonWithTimeout } from "@/lib/fetch-with-timeout";
@@ -27,7 +25,6 @@ type TodayBundle = {
   task_hops?: {
     review_payment: { before: number; after: number };
     call_unpaid: { before: number; after: number };
-    call_waitlist: { before: number; after: number };
   };
   summary: {
     today_count: number;
@@ -35,8 +32,6 @@ type TodayBundle = {
     pending_payment_reviews: number;
     arriving_soon: number;
     at_risk_deadline: number;
-    waitlist_open: number;
-    waitlist_needs_call: number;
   };
   upcoming: Array<{
     id: string;
@@ -61,15 +56,6 @@ type TodayBundle = {
     hours_to_deadline: number | null;
   }>;
   payment_reviews: Array<{ id: string; reservation_id?: string }>;
-  waitlist: Array<{
-    id: string;
-    customer_name: string;
-    phone: string;
-    start_time: string;
-    status: string;
-    line_user_id: string | null;
-    staff_called_at: string | null;
-  }>;
 };
 
 function telHref(phone: string) {
@@ -85,7 +71,6 @@ function reservationManagementHref(branchId: string, reservationId: string) {
 const PARTIAL_LABELS: Record<string, string> = {
   payment_events: "付款審核資料暫時讀不到",
   timeline: "今日行程暫時讀不到",
-  waitlist: "等位資料暫時讀不到",
 };
 
 function fmtDateLabel(ymd: string) {
@@ -158,6 +143,8 @@ export default function AdminTodayPage() {
   }, [load]);
 
   const s = data?.summary;
+  // A tab can still receive an older response while a deploy is rolling out.
+  const partialErrors = data?.partial_errors?.filter((error) => error.source !== "waitlist") ?? [];
   const subtitle = loading && !data
     ? "載入中…"
     : data?.date
@@ -215,11 +202,11 @@ export default function AdminTodayPage() {
           </div>
         )}
 
-        {!!data?.partial_errors?.length && (
+        {partialErrors.length > 0 && (
           <div className="rounded-xl border border-caramel/40 bg-paper-deep px-3 py-3 text-sm text-caramel-deeper" role="status">
             部分資料暫時無法載入（其餘區塊仍可用）：
             <ul className="mt-1 list-disc pl-5">
-              {data.partial_errors.map((e) => (
+              {partialErrors.map((e) => (
                 <li key={`${e.source}-${e.message}`}>{PARTIAL_LABELS[e.source] ?? "部分資料暫時讀不到"}</li>
               ))}
             </ul>
@@ -264,12 +251,6 @@ export default function AdminTodayPage() {
           >
             付款審核 {s ? `(${s.pending_payment_reviews})` : ""}
           </Link>
-          {WAITLIST_OFFERED && <Link
-            href="/admin/waitlist"
-            className="rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-[background-color] duration-200 hover:bg-ink/85"
-          >
-            等位 {s ? `(${s.waitlist_open})` : ""}
-          </Link>}
           <Link
             href="/admin#reservations"
             className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium transition-[border-color,background-color] duration-200 hover:border-caramel/50"
@@ -357,28 +338,6 @@ export default function AdminTodayPage() {
           </ul>
         </section>
 
-        {WAITLIST_OFFERED && <section aria-label="等位" className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/10">
-          <h2 className="mb-2 text-sm font-medium text-ink">等位待處理</h2>
-          {data && !data.waitlist?.length && !loading && (
-            <p className="text-sm text-ink-soft">目前沒有等位</p>
-          )}
-          <ul className="divide-y divide-ink/10">
-            {data?.waitlist.map((w) => (
-              <li key={w.id} className="flex items-start gap-2 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{w.customer_name}</p>
-                  <p className="text-xs text-ink-soft">
-                    {fmtTime(w.start_time)} · {waitlistStatusLabel(w.status)}
-                    {!w.line_user_id ? " · 需人工致電" : " · 有 LINE"}
-                  </p>
-                </div>
-                <a href={telHref(w.phone)} className="rounded-xl bg-paper-deep min-h-[44px] items-center px-3 py-2 text-xs transition-[background-color] duration-200 hover:bg-paper-deep">
-                  <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>}
         </div>
     </AdminShell>
   );

@@ -1,9 +1,7 @@
 {
-  "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
+  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
   "approved_files": {
     ".github/workflows/deploy-drift.yml": "83eb62eb7cf5e31158deaa29821b15b97280ab4b",
-    "docs/plans/2026-11-code-only-release.md": "2ace056d30a86c60db57afe3ae03cac557be76ed",
-    "scripts/code-only-release.py": "dea4607eb7fd1fa0a128ba75b379357b81fffc01",
     "src/lib/deploy-drift-workflow.test.ts": "079caf9db42b6e99acdfc4ed9c24de7944b77278"
   }
 }

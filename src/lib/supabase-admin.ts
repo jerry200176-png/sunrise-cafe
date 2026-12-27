@@ -136,16 +136,30 @@ export async function fetchRoomsWithDetails(branchId: string): Promise<
   return res.json();
 }
 
+/** Statuses that release the slot: the same set as the DB exclusion constraint. */
+const RELEASED_STATUSES = "(cancelled,no_show)";
+
+/**
+ * Occupied times of one Taipei calendar day. Queried here instead of through the
+ * get_blocked_slots RPC, which still counts no_show as occupied, so the grid and
+ * hasSlotConflict cannot disagree about what holds a slot.
+ */
 export async function getBlockedSlots(branchId: string, date: string) {
-  const { data, error } = await supabaseAdmin().rpc("get_blocked_slots", {
-    p_branch_id: branchId,
-    p_date: date,
-  });
+  const dayStart = new Date(`${date}T00:00:00+08:00`);
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const { data, error } = await supabaseAdmin()
+    .from("reservations")
+    .select("room_id,start_time,end_time,room:rooms!inner(branch_id)")
+    .eq("room.branch_id", branchId)
+    .not("status", "in", RELEASED_STATUSES)
+    .lt("start_time", dayEnd.toISOString())
+    .gt("end_time", dayStart.toISOString());
   if (error) {
     console.error("getBlockedSlots error:", error);
     throw error;
   }
-  return data as { room_id: string; start_time: string; end_time: string }[];
+  return (data ?? []).map(({ room_id, start_time, end_time }) => ({ room_id, start_time, end_time })) as
+    { room_id: string; start_time: string; end_time: string }[];
 }
 
 export async function insertReservationAdmin(payload: {
@@ -276,8 +290,7 @@ export async function hasSlotConflict(
     .from("reservations")
     .select("id")
     .eq("room_id", roomId)
-    // Same set as the DB exclusion constraint: cancelled and no_show do not hold the slot.
-    .not("status", "in", "(cancelled,no_show)")
+    .not("status", "in", RELEASED_STATUSES)
     .lt("start_time", endTime)
     .gt("end_time", startTime);
 

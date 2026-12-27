@@ -1,10 +1,8 @@
 import {
   buildPaymentFlex,
   buildReminderFlex,
-  buildWaitlistFlex,
   buildReviewInviteFlex,
   buildReviewInviteMessage,
-  WAITLIST_CONFIRM_WINDOW_MINUTES,
 } from "@/lib/line-cards";
 import type { LineFlexContainer } from "@/lib/line-flex";
 import { observeLineProviderRejection } from "@/lib/line-provider-observability";
@@ -15,10 +13,8 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 export {
   buildPaymentFlex,
   buildReminderFlex,
-  buildWaitlistFlex,
   buildReviewInviteFlex,
   buildReviewInviteMessage,
-  WAITLIST_CONFIRM_WINDOW_MINUTES,
 };
 export { buildPaymentMessage } from "@/lib/payment-message";
 export type { BranchPaymentConfig } from "@/lib/payment-message";
