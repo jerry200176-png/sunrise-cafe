@@ -1,10 +1,13 @@
 {
-  "baseline": "634f0b42a8ab1236ede2d48a2363651b837ddfbb",
+  "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
   "approved_files": {
-    ".github/workflows/weekly-db-backup.yml": "b7e5c9daa90b235edea03f3016791bd37f4b7338",
-    "docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md": "05d4190cbedc9aed268550eeb2bcb2336cee6874",
-    "scripts/backup/prove-restore.sh": "028b7b3360d2e17d1276cb3fc2ee3d0e9ba020f8",
-    "scripts/pre-migration-backup.sh": "67a4a57a4a0ad427919a51d07c8c489dd2b2c97c",
-    "src/lib/restore-proof.test.ts": "8c98703fddb5a44ef8597e1981581275d70af92e"
+    "CHANGELOG.md": "3c0f43967ea8d47f360dff7f67ea0f13c4d24a76",
+    "docs/LINE.md": "5eacf91333c499a857d890baecdaec4d5ff5f4af",
+    "docs/plans/2026-11-code-only-release.md": "25ef4865f81de751da272f62734256a27c8ab339",
+    "scripts/code-only-release.py": "dea4607eb7fd1fa0a128ba75b379357b81fffc01",
+    "src/app/api/webhooks/line/route.test.ts": "48404418d705419af61dc723b2a9b2dcb182a86f",
+    "src/app/api/webhooks/line/route.ts": "dda16385d960197ef9bdf7072fd643d3df0a8140",
+    "src/lib/line-ai-assistant.test.ts": "1a15c68569e1f0488905492db6a30a6698a8e9d5",
+    "src/lib/line-ai-assistant.ts": "950ace4e6f354130bc16d0ba0f69039dea5b207d"
   }
 }
