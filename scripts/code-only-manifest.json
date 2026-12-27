@@ -1,10 +1,13 @@
 {
   "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
   "approved_files": {
+    ".claude/skills/verify/SKILL.md": "caadab5a5ad5ae428ca7155f8cb63385e76e5e49",
     "docs/AI_DOMAIN_NOTES.md": "a745dd9b358f8e31ae6110f700dd54f368569700",
     "e2e/admin-remaining-loading.spec.ts": "7f04069a40cde8b9192855577c0412fb760ec916",
     "e2e/admin-today.spec.ts": "1f715c6d8ebb47f0ba5988d0b22e85656b43af74",
     "e2e/guest-journey-reliability.spec.ts": "42784f9555d6fc92edb3fe7108381c158a537ac3",
+    "e2e/guest-self-service.spec.ts": "fbc0a16890d8696c862a628601133e2715c148e8",
+    "playwright.local.config.ts": "28f09e3940d3ff35edfeee2c43fea100d8d1199c",
     "src/app/admin/page.tsx": "2db625691b6b8fb2cff0fe30bf2fce1c346705a7",
     "src/app/admin/system/page.tsx": "4e908decedaaf91ff35aefbf3fe0dadf74c31628",
     "src/app/admin/today/page.tsx": "12311f69a1bb275260854e690362cf50ea830b9f",
