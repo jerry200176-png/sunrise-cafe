@@ -1,6 +1,8 @@
 {
   "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
   "approved_files": {
+    ".claude/settings.json": "5206576be661419052ee9e626dc12786b764af93",
+    "AGENTS.md": "413e5555260e56829ecf443babc58bcba9c5f235",
     "docs/AI_DOMAIN_NOTES.md": "a745dd9b358f8e31ae6110f700dd54f368569700",
     "e2e/admin-remaining-loading.spec.ts": "7f04069a40cde8b9192855577c0412fb760ec916",
     "e2e/admin-today.spec.ts": "1f715c6d8ebb47f0ba5988d0b22e85656b43af74",

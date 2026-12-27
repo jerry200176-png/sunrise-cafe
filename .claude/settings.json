@@ -8,5 +8,40 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push --delete *)",
+      "Bash(git push * --delete *)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(git push origin main)",
+      "Bash(git push -u origin main)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git reset --hard*)",
+      "Bash(git reset * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git filter-branch *)",
+      "Bash(git filter-repo *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear)",
+      "Bash(git checkout -- .)",
+      "Bash(git restore .)",
+      "Bash(gh pr merge --admin*)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh workflow enable autonomous-loop*)",
+      "Bash(npm run migrate*)",
+      "Bash(npm run db:maturity-apply*)",
+      "Bash(node scripts/apply-m*)",
+      "Read(**/.env*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)"
+    ]
   }
 }
