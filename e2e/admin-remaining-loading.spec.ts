@@ -49,44 +49,20 @@ test("包廂場控讀到錯誤格式會顯示錯誤，不會當成空包廂", as
   await expect(page.getByText("此分店尚未建立包廂")).toHaveCount(0);
 });
 
-test("等位頁 HTTP 錯誤不會顯示成空清單", async ({ page, context }) => {
-  await seedAdminSession(context);
-  await page.route("**/api/admin/waitlist", (route) => route.fulfill({ status: 503, body: "upstream unavailable" }));
-
+test("舊等位書籤保留登入檢查，登入後回到今日場控", async ({ page, context }) => {
   await page.goto("/admin/waitlist");
-  await expect(page.getByText("系統暫時有問題，請稍後再試", { exact: true })).toBeVisible();
-  await expect(page.getByText("無法確認等位人數", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /全部 \(/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /等候中 \(/ })).toHaveCount(0);
-  await expect(page.getByText("目前無等位紀錄")).toHaveCount(0);
-});
-
-test("等位頁格式錯誤會顯示明確錯誤", async ({ page, context }) => {
+  await expect(page).toHaveURL(/\/admin\/login/);
   await seedAdminSession(context);
-  await page.route("**/api/admin/waitlist", (route) => route.fulfill({ json: { items: {}, needs_call_count: "bad" } }));
-
-  await page.goto("/admin/waitlist");
-  await expect(page.getByText("等位清單資料格式錯誤，請重新整理", { exact: true })).toBeVisible();
-  await expect(page.getByText("無法確認等位人數", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /全部 \(/ })).toHaveCount(0);
-  await expect(page.getByText("目前無等位紀錄")).toHaveCount(0);
-});
-
-test("等位更新失敗時保留資料會標示為舊資料", async ({ page, context }) => {
-  await seedAdminSession(context);
-  let calls = 0;
-  await page.route("**/api/admin/waitlist", (route) => {
-    calls++;
-    return calls === 1
-      ? route.fulfill({ json: { needs_call_count: 1, items: [{ id: "w1", customer_name: "等位客人", phone: "0912345678", start_time: "2026-10-31T10:00:00Z", end_time: "2026-10-31T11:00:00Z", status: "waiting", created_at: "2026-10-30T10:00:00Z", notified_at: null, staff_called_at: null, room_name: "A 包廂", branch_name: "測試店", has_line: false, needs_call: true }] } })
-      : route.fulfill({ status: 503, body: "upstream unavailable" });
+  let retiredRequests = 0;
+  await page.route("**/api/admin/waitlist**", (route) => {
+    retiredRequests++;
+    return route.abort();
   });
-
+  await page.route("**/api/branches**", (route) => route.fulfill({ json: [] }));
   await page.goto("/admin/waitlist");
-  await expect(page.getByText("等位客人")).toBeVisible();
-  await page.getByRole("button", { name: "重新整理" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "畫面是上一次的資料" })).toContainText("畫面是上一次的資料");
-  await expect(page.getByText("等位客人")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/today$/);
+  await expect(page.getByRole("heading", { name: "今日場控" })).toBeVisible();
+  expect(retiredRequests).toBe(0);
 });
 
 test("LINE 帳號頁 HTTP 與格式錯誤都會離開 loading 並顯示錯誤", async ({ page, context }) => {

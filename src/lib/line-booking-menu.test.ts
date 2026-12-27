@@ -131,7 +131,7 @@ describe("roomsMessage", () => {
 });
 
 describe("dayFullMessage", () => {
-  it("offers another day but no waitlist while it is hidden (#685)", () => {
+  it("offers another day but no waitlist for a full day (#685)", () => {
     const labels = quickItems(dayFullMessage(room, DATE, { min: DATE, max: "2026-12-25" }, false) as Record<string, unknown>).map((q) => q.action.label);
     expect(labels).toContain("換一天");
     expect(labels).not.toContain("排候補");

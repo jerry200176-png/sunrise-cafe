@@ -14,7 +14,6 @@ import {
   type FlexRow,
   type LineFlexContainer,
 } from "@/lib/line-flex";
-import { BOOKING_ORIGIN } from "@/lib/public-site";
 import { resolveStoreName, type BranchPaymentConfig } from "@/lib/payment-message";
 import {
   computeDepositDeadline,
@@ -25,8 +24,6 @@ import {
   GUEST_REPLY_PAYMENT_PENDING_REVIEW,
   GUEST_REPLY_PAYMENT_AUTO_RECORDED,
 } from "@/lib/payment-events";
-
-export const WAITLIST_CONFIRM_WINDOW_MINUTES = 30;
 
 function dateTimeRows(startTime: string, endTime: string, extra: FlexRow[] = []): FlexRow[] {
   const startDate = toTaipei(startTime);
@@ -186,25 +183,6 @@ export function buildGuestReminderDigestFlexChunks(
     });
   }
   return chunks;
-}
-
-export function buildWaitlistFlex(params: {
-  startTime: string;
-  endTime: string;
-  confirmToken: string;
-}): LineFlexContainer {
-  const confirmUrl = `${BOOKING_ORIGIN}/book/waitlist/confirm?token=${params.confirmToken}`;
-
-  return flexBubble({
-    icon: "🎉",
-    title: "候補時段空出",
-    subtitle: "請把握確認時間",
-    accentColor: LINE_BRAND.successBright,
-    paragraphs: ["您等位的包廂時段已釋出！"],
-    rows: dateTimeRows(params.startTime, params.endTime),
-    note: `請在 ${WAITLIST_CONFIRM_WINDOW_MINUTES} 分鐘內確認，逾時將釋出給下一位候補。`,
-    primaryAction: { label: "立即確認訂位", uri: confirmUrl, color: LINE_BRAND.successBright },
-  });
 }
 
 /** 「我的訂位」：客人在 LINE 選單查自己接下來的訂位。 */
@@ -638,56 +616,6 @@ export function buildRescheduleGroupFlex(params: {
       { label: "新時段", value: `${newRows[0].value} ${newRows[1].value}` },
     ],
     primaryAction: { label: "查看後台", uri: `${LINE_SITE_URL}/admin` },
-  });
-}
-
-export function buildWaitlistBookedGroupFlex(params: {
-  customerName: string;
-  phone: string;
-  bookingCode: string;
-  roomLabel: string;
-  startTime: string;
-  endTime: string;
-}): LineFlexContainer {
-  return flexBubble({
-    icon: "🎉",
-    title: "候補轉正式訂位",
-    subtitle: params.bookingCode,
-    accentColor: LINE_BRAND.successBright,
-    rows: reservationRows({
-      customerName: params.customerName,
-      phone: params.phone,
-      bookingCode: params.bookingCode,
-      startTime: params.startTime,
-      endTime: params.endTime,
-      roomLabel: params.roomLabel,
-    }),
-    primaryAction: { label: "開啟後台", uri: `${LINE_SITE_URL}/admin` },
-  });
-}
-
-/** Staff: waitlist slot freed but guest has no LINE — please call */
-export function buildWaitlistNeedsCallGroupFlex(params: {
-  customerName: string;
-  phone: string;
-  roomLabel: string;
-  startTime: string;
-  endTime: string;
-}): LineFlexContainer {
-  return flexBubble({
-    icon: "📞",
-    title: "等位需電話通知",
-    subtitle: params.customerName,
-    accentColor: LINE_BRAND.warning,
-    paragraphs: ["此時段空出，但客人未綁定 LINE，請盡快來電通知。"],
-    rows: reservationRows({
-      phone: params.phone,
-      startTime: params.startTime,
-      endTime: params.endTime,
-      roomLabel: params.roomLabel,
-    }),
-    note: "後台「等位清單」可標記已來電。",
-    primaryAction: { label: "打開等位清單", uri: `${LINE_SITE_URL}/admin/waitlist` },
   });
 }
 

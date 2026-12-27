@@ -1,10 +1,10 @@
 {
-  "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
+  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
   "approved_files": {
-    "CHANGELOG.md": "3c0f43967ea8d47f360dff7f67ea0f13c4d24a76",
+    "CHANGELOG.md": "21f846783848738dc2ab4c9cb835dd405fffaaf3",
     "docs/LINE.md": "5eacf91333c499a857d890baecdaec4d5ff5f4af",
-    "docs/plans/2026-11-code-only-release.md": "25ef4865f81de751da272f62734256a27c8ab339",
-    "scripts/code-only-release.py": "dea4607eb7fd1fa0a128ba75b379357b81fffc01",
+    "docs/plans/2026-11-code-only-release.md": "8362d8cd71f7c8c0e0718bcb73db1ed9a01843ac",
+    "scripts/code-only-release.py": "de3761c2bed88cef8fefb6161a013cc18aa9054a",
     "src/app/api/webhooks/line/route.test.ts": "48404418d705419af61dc723b2a9b2dcb182a86f",
     "src/app/api/webhooks/line/route.ts": "dda16385d960197ef9bdf7072fd643d3df0a8140",
     "src/lib/line-ai-assistant.test.ts": "1a15c68569e1f0488905492db6a30a6698a8e9d5",

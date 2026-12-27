@@ -104,7 +104,7 @@ test.describe("今日場控 /admin/today", () => {
     await expect(page).toHaveURL(/\/admin\/login/);
   });
 
-  test("手機一屏顯示未付／候補／即將到店", async ({ page, context }) => {
+  test("手機顯示未付與即將到店，忽略舊的候補資料", async ({ page, context }) => {
     await seedAdminSession(context);
     await mockBranches(page);
     await page.route("**/api/admin/today**", async (route) => {
@@ -112,7 +112,7 @@ test.describe("今日場控 /admin/today", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(todayBundle()),
+        body: JSON.stringify(todayBundle({ partial_errors: [{ source: "waitlist", message: "stale" }] })),
       });
     });
 
@@ -120,7 +120,8 @@ test.describe("今日場控 /admin/today", () => {
     await expect(page.getByRole("heading", { name: "今日場控" })).toBeVisible();
     await expect(page.getByText("王小明").first()).toBeVisible();
     await expect(page.getByText("未付訂金").first()).toBeVisible();
-    // #685：等位先藏起來（不查也不顯示）
+    await expect(page.getByText(/部分資料暫時無法載入/)).toHaveCount(0);
+    await expect(page.getByText("候補客")).toHaveCount(0);
     await expect(page.getByText("等位待處理")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^等位/ })).toHaveCount(0);
     await expect(page.getByText("7/15（週三）").first()).toBeVisible();
@@ -170,7 +171,7 @@ test.describe("今日場控 /admin/today", () => {
         contentType: "application/json",
         body: JSON.stringify(
           todayBundle({
-            partial_errors: [{ source: "waitlist", message: "timeout" }],
+            partial_errors: [{ source: "payment_events", message: "timeout" }],
           })
         ),
       });

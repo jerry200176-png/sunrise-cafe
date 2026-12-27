@@ -41,7 +41,6 @@ import {
   MIN_DURATION_HOURS,
 } from "@/lib/slot-grid";
 import { slotPanelMode } from "@/lib/booking-slot-ui";
-import { WAITLIST_OFFERED } from "@/lib/waitlist-offer";
 
 type Step = "branch" | "room" | "date" | "slot" | "form";
 
@@ -531,21 +530,6 @@ export default function BookPage() {
       : room.price_weekday;
     if (pricePerHour == null || String(pricePerHour).trim() === "" || !Number.isFinite(Number(pricePerHour)) || Number(pricePerHour) < 0) return null;
     return Math.round(Number(pricePerHour) * duration);
-  };
-
-  const buildWaitlistHref = (room: string, startTime?: string, endTime?: string) => {
-    const params = new URLSearchParams({
-      branchId,
-      roomId: room,
-      date,
-    });
-    if (startTime) {
-      params.set("start", formatTaipeiTime(startTime, { hour12: false }));
-    }
-    if (endTime) {
-      params.set("end", formatTaipeiTime(endTime, { hour12: false }));
-    }
-    return `/book/waitlist?${params.toString()}`;
   };
 
   // UX Helper: 計算選擇摘要
@@ -1179,16 +1163,7 @@ export default function BookPage() {
                             )}
                           </div>
                           <p className="mt-1.5 text-sm text-rose-600">{t(freeCount > 0 ? "book.room.noMinimum" : "book.room.full")}</p>
-                          {WAITLIST_OFFERED && <p className="mt-1 text-xs text-gray-500">{t("book.waitlistHint")}</p>}
                           {partyMismatch && <p className="mt-2 text-sm text-rose-700">{t("book.room.partyMismatch", { range: capacityRange })}</p>}
-                          {WAITLIST_OFFERED && !partyMismatch && !invalidGuestCount && (
-                          <Link
-                            href={buildWaitlistHref(r.roomId)}
-                            className="mt-3 flex w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-amber-700"
-                          >
-                            {t("book.waitlistCta")}
-                          </Link>
-                          )}
                         </div>
                       )}
                     </li>
@@ -1266,14 +1241,7 @@ export default function BookPage() {
                 icon={CalendarX2}
                 title={t("book.slot.empty")}
                 announceStatus
-                action={WAITLIST_OFFERED ? (
-                  <Link
-                    href={buildWaitlistHref(roomId)}
-                    className="inline-flex items-center justify-center rounded-lg bg-caramel px-4 py-2 text-sm font-medium text-white hover:bg-caramel-deep"
-                  >
-                    {t("book.slot.waitlistCtaAlt")}
-                  </Link>
-                ) : (
+                action={(
                   <button
                     type="button"
                     onClick={() => setStep("room")}
@@ -1339,21 +1307,6 @@ export default function BookPage() {
                     <p className="text-sm text-amber-800">
                       {t("book.slot.noContiguous", { duration })}
                     </p>
-                    {WAITLIST_OFFERED && <><p className="mt-1 text-xs text-amber-700">{t("book.slot.waitlistHint")}</p>
-                    <Link
-                      href={buildWaitlistHref(
-                        roomId,
-                        selectedStart || undefined,
-                        selectedStart
-                          ? new Date(
-                              new Date(selectedStart).getTime() + duration * 60 * 60 * 1000
-                            ).toISOString()
-                          : undefined
-                      )}
-                      className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 sm:w-auto"
-                    >
-                      {t("book.waitlistCta")}
-                    </Link></>}
                   </div>
                 )}
 
