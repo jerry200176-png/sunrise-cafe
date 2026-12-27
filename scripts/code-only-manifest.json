@@ -1,10 +1,13 @@
 {
-  "baseline": "634f0b42a8ab1236ede2d48a2363651b837ddfbb",
+  "baseline": "e515cebb64f82c310a69d8535f8df655a15d841d",
   "approved_files": {
-    ".github/workflows/weekly-db-backup.yml": "b7e5c9daa90b235edea03f3016791bd37f4b7338",
-    "docs/ops/PREMIGRATION_ARTIFACT_OFFLINE_DRILL.md": "05d4190cbedc9aed268550eeb2bcb2336cee6874",
-    "scripts/backup/prove-restore.sh": "028b7b3360d2e17d1276cb3fc2ee3d0e9ba020f8",
-    "scripts/pre-migration-backup.sh": "67a4a57a4a0ad427919a51d07c8c489dd2b2c97c",
-    "src/lib/restore-proof.test.ts": "8c98703fddb5a44ef8597e1981581275d70af92e"
+    "CHANGELOG.md": "0d9295f8ae52b87884182bc00161dee95d6a3eef",
+    "docs/plans/2026-11-code-only-release.md": "1434799a1898a6bb175a2f87247d2a938a631125",
+    "scripts/code-only-release.py": "dea4607eb7fd1fa0a128ba75b379357b81fffc01",
+    "src/app/api/booking-health/route.ts": "f40b73496da490ae9355dad648363cb2ce483910",
+    "src/lib/admin-dashboard-data.test.ts": "92a40816f0db2795f9ec7395225695ed134c9240",
+    "src/lib/admin-dashboard-data.ts": "a78ffc4ea1afb72b24c045e40cffbc58afae4b01",
+    "src/lib/supabase-admin.slot-conflict.test.ts": "db6a390d11d387b8076659aad3fdf31888a99980",
+    "src/lib/supabase-admin.ts": "b3ced630d6086c861b0d03f6f760d1bae4dd134e"
   }
 }

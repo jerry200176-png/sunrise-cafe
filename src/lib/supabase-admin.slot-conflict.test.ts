@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { calls, result } = vi.hoisted(() => ({
   calls: [] as unknown[][],
-  result: { data: [] as { id: string }[], error: null as unknown },
+  result: { data: [] as Record<string, unknown>[], error: null as unknown },
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -19,7 +19,7 @@ vi.mock("@supabase/supabase-js", () => ({
   },
 }));
 
-import { hasSlotConflict } from "./supabase-admin";
+import { getBlockedSlots, hasSlotConflict } from "./supabase-admin";
 
 describe("hasSlotConflict", () => {
   beforeEach(() => {
@@ -39,5 +39,29 @@ describe("hasSlotConflict", () => {
     expect(await hasSlotConflict("room", "a", "b")).toBe(true);
     result.data = [];
     expect(await hasSlotConflict("room", "a", "b")).toBe(false);
+  });
+});
+
+describe("getBlockedSlots", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    result.data = [];
+  });
+
+  it("releases the same statuses as hasSlotConflict, so a no-show slot is offered again", async () => {
+    await hasSlotConflict("room", "a", "b");
+    const released = calls.find(([m]) => m === "not");
+    calls.length = 0;
+    await getBlockedSlots("branch", "2026-10-22");
+    expect(calls.find(([m]) => m === "not")).toEqual(released);
+    expect(calls).toContainEqual(["eq", "room.branch_id", "branch"]);
+  });
+
+  it("covers the Taipei calendar day and returns only room and times", async () => {
+    const slot = { room_id: "r1", start_time: "2026-10-22T02:00:00Z", end_time: "2026-10-22T04:00:00Z" };
+    result.data = [{ ...slot, room: { branch_id: "branch" } }];
+    expect(await getBlockedSlots("branch", "2026-10-22")).toEqual([slot]);
+    expect(calls).toContainEqual(["lt", "start_time", "2026-10-22T16:00:00.000Z"]);
+    expect(calls).toContainEqual(["gt", "end_time", "2026-10-21T16:00:00.000Z"]);
   });
 });
