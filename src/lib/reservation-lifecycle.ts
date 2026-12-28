@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * Reservation lifecycle: the one module that owns "what may happen to a
  * reservation, and everything that follows".
@@ -550,7 +551,7 @@ export const supabaseEffects: Effects = {
         endTime: s.end_time,
       }),
       await branchLineGroupIdForReservation(db(), s.id),
-      { retryKey: stableLineRetryKey("booking-cancelled-group", s.id) }
+      { retryKey: stableLineRetryKey("booking-cancelled-group", s.id, randomUUID()) }
     );
   },
   async groupRescheduled(s, next) {

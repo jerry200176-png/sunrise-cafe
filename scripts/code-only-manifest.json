@@ -1,13 +1,13 @@
 {
   "baseline": "873434f2a98c5d79294907726f650328d4342c08",
   "approved_files": {
-    "docs/plans/2026-11-code-only-release.md": "b04d8d1dcc2b1a13e905f1f8c4d21b7eda348208",
+    "docs/plans/2026-11-code-only-release.md": "e1d4918b90429317f2e35b84834105753d513d5b",
     "scripts/code-only-release.py": "de3761c2bed88cef8fefb6161a013cc18aa9054a",
     "src/lib/line-cards.test.ts": "39668b3bdeb3f0792dc1d12bb001f34d3ffaf96f",
     "src/lib/line-cards.ts": "892358e73287bcc128db463b54cd2e76d8bbc541",
     "src/lib/line-notify.ts": "81a618f1b8ee8acba806a74f8cbfa10ff9002ad1",
     "src/lib/reservation-lifecycle.test.ts": "70532bc681855b8c9cebbbf54169d83440d3b95f",
-    "src/lib/reservation-lifecycle.ts": "c8de7f4c44b732fce987e07aea6df7101ad56b5c"
+    "src/lib/reservation-lifecycle.ts": "76bb384ec4bcae18cc827f051610f5f4580bfa6c"
   },
   "review_base": "873434f2a98c5d79294907726f650328d4342c08"
 }
