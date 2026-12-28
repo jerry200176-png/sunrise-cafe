@@ -1,7 +1,7 @@
 {
-  "baseline": "6f5e8130b6a17d393547f125008092dc1b6defc6",
+  "baseline": "23634bfb8cdc4cffde0a37f6b14a807418b6f1a8",
   "approved_files": {
-    "scripts/sunrise-rebase-manifest.py": "a96174e5409ddd14d9040a8f9760fe7b39387c7e",
-    "scripts/test_code_only_rebase_manifest.py": "c825e892e6ca62e581583ae50fb6fbc84dfe580c"
+    ".github/workflows/deploy-drift.yml": "83eb62eb7cf5e31158deaa29821b15b97280ab4b",
+    "src/lib/deploy-drift-workflow.test.ts": "079caf9db42b6e99acdfc4ed9c24de7944b77278"
   }
 }
