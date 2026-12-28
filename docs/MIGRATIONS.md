@@ -50,8 +50,8 @@ ON CONFLICT (version) DO NOTHING;
 
 ## Additive-only SQL gate (Gap #10, RULEBOOK F1)
 
-`production-deploy-migrate.yml` runs migration runners on every push to `main`, so a
-non-additive migration that merges would execute without a Founder step. Two controls:
+`production-deploy-migrate.yml` used to run migration runners on every push to `main`; its first job is now
+disabled, so **merging does not run any migration**. The two controls below stay for the day it is restored:
 
 1. **PR gate** (`Lint & Build`, step "Additive-only SQL gate"): `scripts/check-additive-sql.mjs`
    lints new/changed `supabase/**/*.sql` (and the SQL of any changed runner). It fails on

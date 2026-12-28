@@ -97,9 +97,9 @@ print-bridge/             # 本地列印服務（獨立部署，非 Vercel）
 ```
 客人傳訊息/截圖給客人 Bot
   → webhook 偵測付款關鍵字（可後台自訂）
-  → 更新 reservations.is_deposit_paid = true
-  → 推播「客人已付訂金」到群組（群組 Bot）
-  → 自動回覆客人確認
+  → 寫入 payment_events（pending_review），不改 is_deposit_paid
+  → 推播「待確認」到群組（群組 Bot）、回覆客人已收到
+  → 有權限的人在 /admin/payments 核准後，才標成已付訂金（ADR-008）
 ```
 
 付款關鍵字排除問句（含「嗎」「？」「如何」等），避免誤判。
