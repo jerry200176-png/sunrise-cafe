@@ -40,6 +40,7 @@ function world(over: Partial<Snapshot> = {}, bookable: { ok: true } | { ok: fals
     resetReminders: async () => { calls.push("resetReminders"); },
     guestCancelled: async () => { calls.push("guestCancelledCard"); },
     guestRescheduled: async () => { calls.push("guestRescheduledCard"); },
+    groupCancelled: async () => { calls.push("groupCancelledCard"); },
     groupRescheduled: async () => { calls.push("groupRescheduledCard"); },
     requestDeposit: async () => { calls.push("requestDeposit"); return "sent"; },
     sendReviewInvite: async () => { calls.push("reviewInvite"); },
@@ -199,6 +200,21 @@ describe("side effects per intent", () => {
     const w = world({ status: "confirmed" });
     await run(w, { type: "cancel" }, admin);
     expect(w.calls).toEqual(["update", "cancelPreorder:admin_cancel_or_reject", "guestCancelledCard"]);
+  });
+  it("guest cancel also notifies the staff group, even without LINE binding; admin cancel does not", async () => {
+    const g = world({ status: "confirmed", line_user_id: null });
+    await run(g, { type: "cancel" }, { kind: "guest" });
+    expect(g.calls).toContain("groupCancelledCard");
+    const a = world({ status: "confirmed" });
+    await run(a, { type: "cancel" }, admin);
+    expect(a.calls).not.toContain("groupCancelledCard");
+  });
+  it("group cancel notify failure does not fail the cancellation", async () => {
+    const w = world({ status: "confirmed" });
+    w.fx.groupCancelled = async () => { throw new Error("line down"); };
+    const r = await run(w, { type: "cancel" }, { kind: "guest" });
+    expect(r.ok).toBe(true);
+    expect(w.row.status).toBe("cancelled");
   });
   it("cancel without LINE binding sends no card", async () => {
     const w = world({ line_user_id: null });

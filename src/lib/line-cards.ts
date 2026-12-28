@@ -569,6 +569,23 @@ export function buildDepositReleasedGroupFlex(params: {
   });
 }
 
+export function buildGuestCancelledGroupFlex(params: {
+  customerName: string;
+  phone: string;
+  bookingCode: string;
+  startTime: string;
+  endTime: string;
+}): LineFlexContainer {
+  return flexBubble({
+    icon: "🚫",
+    title: "客人取消訂位",
+    subtitle: params.bookingCode,
+    accentColor: LINE_BRAND.danger,
+    rows: reservationRows(params),
+    primaryAction: { label: "查看後台", uri: `${LINE_SITE_URL}/admin` },
+  });
+}
+
 export function buildGuestAttendanceConfirmedGroupFlex(params: {
   customerName: string;
   phone: string;

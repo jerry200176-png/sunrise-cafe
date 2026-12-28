@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * Reservation lifecycle: the one module that owns "what may happen to a
  * reservation, and everything that follows".
@@ -23,7 +24,7 @@ import { resetLineReminderDeliveries } from "@/lib/line-delivery";
 import { deliverLineGuestNotification } from "@/lib/line-guest-delivery";
 import { sendLineFlexMessage, buildReviewInviteFlex } from "@/lib/line";
 import { buildGuestBookingCancelledFlex, buildGuestBookingRescheduledFlex } from "@/lib/line-cards";
-import { sendLineFlexToBranchGroup, buildRescheduleGroupFlex } from "@/lib/line-notify";
+import { sendLineFlexToBranchGroup, buildRescheduleGroupFlex, buildGuestCancelledGroupFlex } from "@/lib/line-notify";
 import { branchLineGroupIdForReservation } from "@/lib/branch-line-group";
 import { stableLineRetryKey } from "@/lib/line-retry-key";
 import { sendDepositPaymentRequest } from "@/lib/payment-request-line";
@@ -166,6 +167,7 @@ export type Effects = {
   resetReminders(id: string): Promise<void>;
   guestCancelled(s: Snapshot): Promise<void>;
   guestRescheduled(s: Snapshot, next: { start: string; end: string }): Promise<void>;
+  groupCancelled(s: Snapshot): Promise<void>;
   groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null }): Promise<void>;
   requestDeposit(id: string, actorUserId?: string | null): Promise<string | null>;
   sendReviewInvite(s: Snapshot): Promise<void>;
@@ -280,6 +282,9 @@ export async function transitionReservation(
       // The deposit-deadline job sends its own release cards (guest + staff group).
       if (intent.reason !== "deposit_deadline" && sideEffectSnapshot.line_user_id) {
         await safely("guest cancellation notify", () => effects.guestCancelled(sideEffectSnapshot));
+      }
+      if (actor.kind === "guest") {
+        await safely("group cancel notify", () => effects.groupCancelled(sideEffectSnapshot));
       }
       break;
     }
@@ -534,6 +539,20 @@ export const supabaseEffects: Effects = {
           { reservationId: s.id }
         ),
     });
+  },
+  async groupCancelled(s) {
+    await sendLineFlexToBranchGroup(
+      `客人取消：${s.customer_name}`,
+      buildGuestCancelledGroupFlex({
+        customerName: s.customer_name,
+        phone: s.phone,
+        bookingCode: s.booking_code,
+        startTime: s.start_time,
+        endTime: s.end_time,
+      }),
+      await branchLineGroupIdForReservation(db(), s.id),
+      { retryKey: stableLineRetryKey("booking-cancelled-group", s.id, randomUUID()) }
+    );
   },
   async groupRescheduled(s, next) {
     await sendLineFlexToBranchGroup(
