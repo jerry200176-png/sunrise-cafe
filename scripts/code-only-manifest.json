@@ -1,13 +1,13 @@
 {
-  "baseline": "dff15a4847e02ea669b9eb633748b6d95aa2918a",
+  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
   "approved_files": {
-    "CHANGELOG.md": "0d9295f8ae52b87884182bc00161dee95d6a3eef",
-    "docs/plans/2026-11-code-only-release.md": "c111d724470657586806caf9d5be12af286108c7",
-    "scripts/code-only-release.py": "e0d490854e864e4113b59f44348dae8c54a963b0",
-    "src/app/api/booking-health/route.ts": "f40b73496da490ae9355dad648363cb2ce483910",
-    "src/lib/admin-dashboard-data.test.ts": "92a40816f0db2795f9ec7395225695ed134c9240",
-    "src/lib/admin-dashboard-data.ts": "a78ffc4ea1afb72b24c045e40cffbc58afae4b01",
-    "src/lib/supabase-admin.slot-conflict.test.ts": "db6a390d11d387b8076659aad3fdf31888a99980",
-    "src/lib/supabase-admin.ts": "b3ced630d6086c861b0d03f6f760d1bae4dd134e"
-  }
+    "docs/plans/2026-11-code-only-release.md": "b04d8d1dcc2b1a13e905f1f8c4d21b7eda348208",
+    "scripts/code-only-release.py": "de3761c2bed88cef8fefb6161a013cc18aa9054a",
+    "src/lib/line-cards.test.ts": "39668b3bdeb3f0792dc1d12bb001f34d3ffaf96f",
+    "src/lib/line-cards.ts": "892358e73287bcc128db463b54cd2e76d8bbc541",
+    "src/lib/line-notify.ts": "81a618f1b8ee8acba806a74f8cbfa10ff9002ad1",
+    "src/lib/reservation-lifecycle.test.ts": "70532bc681855b8c9cebbbf54169d83440d3b95f",
+    "src/lib/reservation-lifecycle.ts": "c8de7f4c44b732fce987e07aea6df7101ad56b5c"
+  },
+  "review_base": "873434f2a98c5d79294907726f650328d4342c08"
 }
