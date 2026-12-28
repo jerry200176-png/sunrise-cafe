@@ -569,6 +569,23 @@ export function buildDepositReleasedGroupFlex(params: {
   });
 }
 
+export function buildGuestCancelledGroupFlex(params: {
+  customerName: string;
+  phone: string;
+  bookingCode: string;
+  startTime: string;
+  endTime: string;
+}): LineFlexContainer {
+  return flexBubble({
+    icon: "🚫",
+    title: "客人取消訂位",
+    subtitle: params.bookingCode,
+    accentColor: LINE_BRAND.danger,
+    rows: reservationRows(params),
+    primaryAction: { label: "查看後台", uri: `${LINE_SITE_URL}/admin` },
+  });
+}
+
 export function buildGuestAttendanceConfirmedGroupFlex(params: {
   customerName: string;
   phone: string;
@@ -601,12 +618,14 @@ export function buildRescheduleGroupFlex(params: {
   oldEnd: string;
   newStart: string;
   newEnd: string;
+  /** The change was made in the back office, not by the guest. */
+  byStaff?: boolean;
 }): LineFlexContainer {
   const oldRows = dateTimeRows(params.oldStart, params.oldEnd);
   const newRows = dateTimeRows(params.newStart, params.newEnd);
   return flexBubble({
     icon: "📅",
-    title: "客人自行改期",
+    title: params.byStaff ? "後台改期" : "客人自行改期",
     subtitle: params.bookingCode,
     accentColor: LINE_BRAND.caramel,
     rows: [

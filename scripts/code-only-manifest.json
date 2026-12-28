@@ -1,5 +1,5 @@
 {
-  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
+  "baseline": "a4cf007a532ea398360701022fe11f87d26661ec",
   "approved_files": {
     ".github/workflows/deploy-drift.yml": "83eb62eb7cf5e31158deaa29821b15b97280ab4b",
     "src/lib/deploy-drift-workflow.test.ts": "079caf9db42b6e99acdfc4ed9c24de7944b77278"
