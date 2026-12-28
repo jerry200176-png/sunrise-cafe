@@ -15,7 +15,7 @@ afterEach(() => {
 describe("supabase-fetch admin mutations", () => {
   it("requires a server credential to read the full branch configuration", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJanon.key";
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -26,8 +26,8 @@ describe("supabase-fetch admin mutations", () => {
 
   it("uses the server credential for full branch reads and the anon key for public fields", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJanon.key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJservice.role.key";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
     vi.stubGlobal("fetch", fetchMock);
     const { fetchBranches, fetchPublicBranches } = await import("./supabase-fetch");
@@ -35,10 +35,10 @@ describe("supabase-fetch admin mutations", () => {
     await fetchPublicBranches();
     const [adminUrl, adminInit] = fetchMock.mock.calls[0] as [string, RequestInit];
     const [publicUrl, publicInit] = fetchMock.mock.calls[1] as [string, RequestInit];
-    expect((adminInit.headers as Record<string, string>).apikey).toBe("service-role-key");
-    expect((adminInit.headers as Record<string, string>).Authorization).toBe("Bearer service-role-key");
+    expect((adminInit.headers as Record<string, string>).apikey).toBe("eyJservice.role.key");
+    expect((adminInit.headers as Record<string, string>).Authorization).toBe("Bearer eyJservice.role.key");
     expect(adminUrl).toContain("select=*");
-    expect((publicInit.headers as Record<string, string>).apikey).toBe("anon-key");
+    expect((publicInit.headers as Record<string, string>).apikey).toBe("eyJanon.key");
     expect(publicUrl).toContain("archived_at=is.null");
     expect(publicUrl).not.toContain("line_group_id");
     expect(publicUrl).not.toContain("payment_info");
@@ -47,7 +47,7 @@ describe("supabase-fetch admin mutations", () => {
 
   it("refuses catalog writes without service role key", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJanon.key";
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     const { insertBranch } = await import("./supabase-fetch");
@@ -58,8 +58,8 @@ describe("supabase-fetch admin mutations", () => {
 
   it("sends service role on branch insert", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJanon.key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJservice.role.key";
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -74,14 +74,14 @@ describe("supabase-fetch admin mutations", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer service-role-key");
-    expect(headers.apikey).toBe("service-role-key");
+    expect(headers.Authorization).toBe("Bearer eyJservice.role.key");
+    expect(headers.apikey).toBe("eyJservice.role.key");
   });
 
   it("preserves the current branch when an unrelated setting is updated, but permits explicit clearing", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJanon.key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJservice.role.key";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
     const { updateSettings } = await import("./supabase-fetch");
