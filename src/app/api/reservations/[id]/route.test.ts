@@ -9,7 +9,7 @@ import {
   deleteReservationAdmin,
   fetchReservationBranchId,
 } from "@/lib/supabase-admin";
-import { transitionReservation } from "@/lib/reservation-lifecycle";
+import { loadReservation, transitionReservation } from "@/lib/reservation-lifecycle";
 import { PATCH, DELETE } from "./route";
 
 vi.mock("@/lib/supabase-admin", () => ({
@@ -155,6 +155,49 @@ describe("PATCH /api/reservations/[id]", () => {
     const res = await PATCH(patchRequest({ notes: "updated" }, token), { params });
     expect(res.status).toBe(200);
     expect(updateReservationAdmin).toHaveBeenCalledWith("res-1", { notes: "updated" });
+  });
+
+  describe("time change (#731)", () => {
+    const booked = { status: "confirmed", start_time: "2026-12-28T02:00:00Z", end_time: "2026-12-28T08:00:00Z" };
+    const moved = { start_time: "2026-12-28T01:30:00Z", end_time: "2026-12-28T07:30:00Z" };
+
+    it("an upcoming booking is rescheduled through the lifecycle, not written directly", async () => {
+      vi.mocked(loadReservation).mockResolvedValueOnce(booked as never);
+      const res = await PATCH(patchRequest({ ...moved, notes: "早半小時" }, await managerSession()), { params });
+      expect(res.status).toBe(200);
+      expect(transitionReservation).toHaveBeenCalledWith(
+        "res-1",
+        { type: "reschedule", start: moved.start_time, end: moved.end_time },
+        expect.objectContaining({ kind: "admin" })
+      );
+      expect(updateReservationAdmin).toHaveBeenCalledWith("res-1", { notes: "早半小時" });
+    });
+
+    it("a refused slot is reported and the times are never written", async () => {
+      vi.mocked(loadReservation).mockResolvedValueOnce(booked as never);
+      vi.mocked(transitionReservation).mockResolvedValueOnce(
+        { ok: false, code: "conflict", message: "該時段已被預訂", httpStatus: 409 } as never
+      );
+      const res = await PATCH(patchRequest(moved, await managerSession()), { params });
+      expect(res.status).toBe(409);
+      expect(updateReservationAdmin).not.toHaveBeenCalled();
+    });
+
+    it("re-saving the same times sends no reschedule", async () => {
+      vi.mocked(loadReservation).mockResolvedValueOnce(booked as never);
+      const same = { start_time: "2026-12-28T10:00:00+08:00", end_time: booked.end_time };
+      const res = await PATCH(patchRequest(same, await managerSession()), { params });
+      expect(res.status).toBe(200);
+      expect(transitionReservation).not.toHaveBeenCalled();
+    });
+
+    it("a seated booking keeps the plain write", async () => {
+      vi.mocked(loadReservation).mockResolvedValueOnce({ ...booked, status: "checked_in" } as never);
+      const res = await PATCH(patchRequest(moved, await managerSession()), { params });
+      expect(res.status).toBe(200);
+      expect(transitionReservation).not.toHaveBeenCalled();
+      expect(updateReservationAdmin).toHaveBeenCalledWith("res-1", moved);
+    });
   });
 
   it("deposit_approved_* tracking columns are ignored by PATCH", async () => {

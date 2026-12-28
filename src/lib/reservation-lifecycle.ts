@@ -42,7 +42,7 @@ export type Intent =
   | { type: "no_show" }
   | { type: "cancel"; reason?: CancelReason }
   | { type: "restore" }
-  | { type: "reschedule"; start: string; end: string; guestCount?: number | null };
+  | { type: "reschedule"; start: string; end: string; guestCount?: number | null; roomId?: string };
 
 export type Actor =
   | { kind: "admin"; userId?: string | null; label?: string | null }
@@ -168,7 +168,7 @@ export type Effects = {
   guestCancelled(s: Snapshot): Promise<void>;
   guestRescheduled(s: Snapshot, next: { start: string; end: string }): Promise<void>;
   groupCancelled(s: Snapshot): Promise<void>;
-  groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null }): Promise<void>;
+  groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null; byStaff?: boolean }): Promise<void>;
   requestDeposit(id: string, actorUserId?: string | null): Promise<string | null>;
   sendReviewInvite(s: Snapshot): Promise<void>;
   checkBookable: typeof checkBookable;
@@ -340,7 +340,8 @@ async function reschedule(
       return fail("too_soon", "新時段須在 24 小時後，請選擇更晚的時間", 400);
     }
   }
-  const bookable = await effects.checkBookable(snap.room_id, intent.start, intent.end, {
+  const roomId = intent.roomId ?? snap.room_id;
+  const bookable = await effects.checkBookable(roomId, intent.start, intent.end, {
     actor: guest ? "guest" : "admin",
     excludeId: snap.id,
   });
@@ -350,7 +351,8 @@ async function reschedule(
   const same =
     new Date(intent.start).getTime() === new Date(snap.start_time).getTime() &&
     new Date(intent.end).getTime() === new Date(snap.end_time).getTime() &&
-    guestCount === snap.guest_count;
+    guestCount === snap.guest_count &&
+    roomId === snap.room_id;
   if (same) {
     const latest = await effects.load(snap.id);
     if (latest && sameSnapshotVersion(latest, snap)) return { ok: true, status: snap.status, already: true };
@@ -361,6 +363,7 @@ async function reschedule(
     start_time: intent.start,
     end_time: intent.end,
     guest_count: guestCount,
+    ...(roomId !== snap.room_id ? { room_id: roomId } : {}),
     is_notified: false,
     d1_guest_reminder_sent_at: null,
   };
@@ -384,11 +387,14 @@ async function reschedule(
     actor_id: actorLabel(actor),
     old_start: snap.start_time,
     new_start: sideEffectSnapshot.start_time,
+    old_end: snap.end_time,
+    new_end: sideEffectSnapshot.end_time,
+    ...(roomId !== snap.room_id ? { old_room_id: snap.room_id, new_room_id: roomId } : {}),
   });
   const next = { start: sideEffectSnapshot.start_time, end: sideEffectSnapshot.end_time };
   const notifySnapshot = { ...sideEffectSnapshot, start_time: snap.start_time, end_time: snap.end_time };
   if (notifySnapshot.line_user_id) await safely("guest reschedule notify", () => effects.guestRescheduled(notifySnapshot, next));
-  await safely("group reschedule notify", () => effects.groupRescheduled(notifySnapshot, { ...next, guestCount }));
+  await safely("group reschedule notify", () => effects.groupRescheduled(notifySnapshot, { ...next, guestCount, byStaff: !guest }));
   return { ok: true, status: snap.status };
 }
 
@@ -556,7 +562,7 @@ export const supabaseEffects: Effects = {
   },
   async groupRescheduled(s, next) {
     await sendLineFlexToBranchGroup(
-      `客人改期：${s.customer_name}`,
+      `${next.byStaff ? "後台改期" : "客人改期"}：${s.customer_name}`,
       buildRescheduleGroupFlex({
         customerName: s.customer_name,
         phone: s.phone,
@@ -565,6 +571,7 @@ export const supabaseEffects: Effects = {
         oldEnd: s.end_time,
         newStart: next.start,
         newEnd: next.end,
+        byStaff: next.byStaff,
       }),
       await branchLineGroupIdForReservation(db(), s.id),
       {

@@ -471,6 +471,13 @@ describe("reschedule", () => {
       "update", "reconfirm:guest_reschedule", "resetReminders", "guestRescheduledCard", "groupRescheduledCard",
     ]);
   });
+  it("an admin move records both ends and the new room (#731)", async () => {
+    const w = world();
+    const n = next(100);
+    expect(await run(w, { ...n, roomId: "room-2" }, admin)).toMatchObject({ ok: true });
+    expect(w.audits[0]).toMatchObject({ old_end: expect.any(String), new_end: n.end, new_room_id: "room-2" });
+    expect(w.calls).toContain("guestRescheduledCard");
+  });
   it("guest inside 24h of the current slot", async () => {
     const w = world({ start_time: new Date(Date.now() + 5 * H).toISOString() });
     expect(await run(w, next(100), guest)).toMatchObject({ ok: false, code: "too_soon" });
