@@ -422,8 +422,9 @@ export async function POST(request: NextRequest) {
         const ctx = { userId, branchId: account.branchId };
         const answer = await askAssistant({ accountKey: account.branchId ?? "default", userId, question: rawText, facts: () => assistantFacts(ctx) });
         const elapsed = Math.round(performance.now() - started);
-        let delivery = "not_configured";
-        if (account.token || process.env.LINE_CUSTOMER_ACCESS_TOKEN) {
+        let delivery = answer.text === null ? "not_sent" : "not_configured";
+        // AI 答不了就不回：不送固定句，訊息留在聊天室給店員（#601）。
+        if (answer.text !== null && (account.token || process.env.LINE_CUSTOMER_ACCESS_TOKEN)) {
           try {
             await replyLineMessages(replyToken, [menuMessage(answer.text)], account.token);
             delivery = "accepted";
@@ -432,7 +433,7 @@ export async function POST(request: NextRequest) {
             delivery = "unknown";
           }
         }
-        logOps("webhook", delivery === "accepted" ? "webhook.event_handled" : "webhook.event_error", {
+        logOps("webhook", delivery === "accepted" || delivery === "not_sent" ? "webhook.event_handled" : "webhook.event_error", {
           route: "line", msg_type: "text", event_type: "message", handler: "ai_assistant",
           attempt_id: crypto.randomUUID(), outcome: answer.outcome, assistant_ms: elapsed,
           delivery, duration_ms: Math.round(performance.now() - started), ...answer.usage,
