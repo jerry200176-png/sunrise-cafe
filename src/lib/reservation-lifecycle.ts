@@ -53,6 +53,8 @@ export type Intent =
       roomId?: string;
       /** Other columns the back office saves in the same edit; written in the same statement or not at all. */
       extra?: Record<string, unknown>;
+      /** The same edit records the deposit as paid against the current total: do not re-price. */
+      keepTotal?: boolean;
     };
 
 export type Actor =
@@ -402,7 +404,7 @@ async function reschedule(
   // A total the back office typed in this same edit is also a hand-edited total: it stays as typed.
   const typedTotal =
     intent.extra != null && "total_price" in intent.extra && Number(intent.extra.total_price) !== Number(snap.total_price);
-  if (!typedTotal && effects.roomPricing && snap.total_price != null && !snap.is_deposit_paid) {
+  if (!typedTotal && !intent.keepTotal && effects.roomPricing && snap.total_price != null && !snap.is_deposit_paid) {
     const pricing = await effects.roomPricing(snap.room_id).catch(() => null); // best-effort: never block the reschedule
     if (pricing) {
       const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);

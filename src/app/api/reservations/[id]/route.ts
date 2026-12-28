@@ -146,6 +146,7 @@ export async function PATCH(
           ...(guest_count != null ? { guestCount: guest_count } : {}),
           ...(room_id !== undefined ? { roomId: room_id } : {}),
           extra: guest_count === null ? { ...extra, guest_count: null } : extra,
+          ...(dep.paid === true ? { keepTotal: true } : {}),
         };
       } else if (!timeChanged) {
         // The edit form always sends both times. Unchanged ones are not written back, so a notes-only

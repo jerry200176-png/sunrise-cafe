@@ -3,11 +3,11 @@
   "approved_files": {
     "docs/plans/2026-11-code-only-release.md": "184e7a0c184ed4bc851832a26e88082d371a7973",
     "scripts/code-only-release.py": "b5cac97149edd0e8ff82582390a2bc19dde9ad39",
-    "src/app/api/reservations/[id]/route.test.ts": "4a59a3a8c6ee157dce6a699538ea721b7e37f2f0",
-    "src/app/api/reservations/[id]/route.ts": "b7e2ce7d921ecbfebc49d8588b7e1806053e522e",
+    "src/app/api/reservations/[id]/route.test.ts": "6528260b610e2b737a334bbe031d194d92b85417",
+    "src/app/api/reservations/[id]/route.ts": "4f525687d6da64459256967c6e1843bfd0ec5139",
     "src/lib/line-cards.ts": "31619a05f959c5faa1387607feba4372b1173e69",
-    "src/lib/reservation-lifecycle.test.ts": "c202052b38655b71c87fb3be4750387c65653664",
-    "src/lib/reservation-lifecycle.ts": "c7710891bf18931ac3a151d66ee4b324ddf3f66f"
+    "src/lib/reservation-lifecycle.test.ts": "87ffb31d622fa434f5e00e222c495aefddea1d11",
+    "src/lib/reservation-lifecycle.ts": "bef17bb9950762af96fb6292edc00d0065b4a1fc"
   },
   "review_base": "65bab391fc6d1e65679e4b80a3953616662af8c4"
 }

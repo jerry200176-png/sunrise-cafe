@@ -372,6 +372,13 @@ describe("reschedule re-pricing", () => {
     expect(resent.row.total_price).toBe(1000);
   });
 
+  it("leaves the total alone when the same edit records the deposit as paid (#731)", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd, keepTotal: true }, admin);
+    expect(w.row.total_price).toBe(600);
+  });
+
   it("leaves the total alone once the deposit is paid", async () => {
     const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600, is_deposit_paid: true });
     w.fx.roomPricing = pricing;

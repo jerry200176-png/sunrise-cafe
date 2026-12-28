@@ -173,6 +173,12 @@ describe("PATCH /api/reservations/[id]", () => {
       expect(updateReservationAdmin).not.toHaveBeenCalled();
     });
 
+    it("approving the deposit in the same edit tells the move to keep the total", async () => {
+      vi.mocked(loadReservation).mockResolvedValueOnce(booked as never);
+      await PATCH(patchRequest({ ...moved, is_deposit_paid: true }, await managerSession()), { params });
+      expect(transitionReservation).toHaveBeenCalledWith("res-1", expect.objectContaining({ type: "reschedule", keepTotal: true }), expect.anything());
+    });
+
     it("a refused slot is reported and the times are never written", async () => {
       vi.mocked(loadReservation).mockResolvedValueOnce(booked as never);
       vi.mocked(transitionReservation).mockResolvedValueOnce(
