@@ -20,6 +20,7 @@ export type BookingDraft = {
   phone: string;
   email: string;
   guestCount: number | "";
+  notes?: string;
 };
 
 export type BookingSuccessMeta = {

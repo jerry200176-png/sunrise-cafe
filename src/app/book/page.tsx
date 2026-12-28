@@ -242,6 +242,7 @@ export default function BookPage() {
       if (draft.phone) setPhone(draft.phone);
       if (draft.email) setEmail(draft.email);
       if (draft.guestCount !== undefined) setGuestCount(draft.guestCount);
+      if (draft.notes) setBookingNotes(draft.notes);
       if (draft.step && BOOKING_STEP_ORDER.includes(draft.step as Step)) {
         setStep(draft.step as Step);
       }
@@ -277,6 +278,7 @@ export default function BookPage() {
       phone,
       email,
       guestCount,
+      notes: bookingNotes,
     });
   }, [
     draftHydrated,
@@ -292,6 +294,7 @@ export default function BookPage() {
     phone,
     email,
     guestCount,
+    bookingNotes,
   ]);
 
   // 這裡確保介面包含 image_url
@@ -501,6 +504,7 @@ export default function BookPage() {
       if (saved.phone) setPhone(saved.phone);
       if (saved.email !== undefined) setEmail(saved.email);
       if (saved.guestCount !== undefined) setGuestCount(saved.guestCount);
+      if (saved.notes) setBookingNotes(saved.notes);
       if (saved.step && BOOKING_STEP_ORDER.includes(saved.step as Step)) setStep(saved.step as Step);
     }
     window.history.replaceState({}, "", "/book");
@@ -802,7 +806,7 @@ export default function BookPage() {
   };
 
   const handleLineLogin = () => {
-    saveBookingDraft({ step, branchId, branchName, roomId, roomName, date, selectedStart, duration, name, phone, email, guestCount });
+    saveBookingDraft({ step, branchId, branchName, roomId, roomName, date, selectedStart, duration, name, phone, email, guestCount, notes: bookingNotes });
     const qs = new URLSearchParams({
       response_type: "code",
       client_id: "2009884734",
