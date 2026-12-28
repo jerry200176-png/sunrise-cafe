@@ -14,6 +14,8 @@
 - 這個密碼等於能讀全部客人資料，保管等級同資料庫密碼。
 
 ## Founder 步驟（核准後；密碼不經過 AI）
+0. 先查（唯讀，不會改東西）：`SELECT current_setting('server_version'), rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = 'postgres';`
+   預期版本 16 以上、兩欄都是 `t`。PostgreSQL 15 以前只有超級使用者能給 `BYPASSRLS`，第 1 步可能被拒絕；被拒絕時整份不生效，先停下，不要改 SQL 硬試。
 1. SQL Editor 整份執行 `backup-ro-role.sql`。
 2. 設密碼：`ALTER ROLE backup_ro PASSWORD '<自己產生的長密碼>';`（不要存成 SQL Editor 片段）。
 3. 查它能呼叫哪些函式，預期只有上面三支；多出來的先停下：
@@ -31,5 +33,5 @@
 備份工作改回原連線（revert 那張 PR），再執行 [`backup-ro-role.rollback.sql`](../../scripts/backup/backup-ro-role.rollback.sql)。
 
 ## 驗證了什麼、沒驗證什麼
-`src/lib/backup-ro-role.test.ts` 在丟棄式 PostgreSQL（假資料，模擬 Supabase 的非超級使用者 `postgres`）驗證：完整匯出且可還原、不能寫、漏列或讀不到時明確失敗、新表自動納入、回退。
+`src/lib/backup-ro-role.test.ts` 在丟棄式 PostgreSQL 16（假資料，模擬 Supabase 的非超級使用者 `postgres`）驗證：完整匯出且可還原、不能寫、漏列或讀不到時明確失敗、新表自動納入、回退。
 沒驗證：Supabase 正式環境本身（`postgres` 能否授予 `BYPASSRLS`、pooler 登入、`public` 裡是否有別人擁有的表）。這些在套用當下或第一次備份就會明確失敗，不會默默少資料。
