@@ -151,7 +151,7 @@ await (await fetch("/api/admin/line-richmenu", { method: "POST", headers: { "Con
 
 ## AI 客服（客人打字問問題）
 
-只採用完整的模型回答。模型拒答或中斷時回到店員與原選單。`webhook.event_handled` 和 `webhook.event_error` 的 `ai_assistant` 紀錄包含隨機編號、客服耗時與總耗時（毫秒）、產生結果、LINE 是否接受送出，以及模型回報的輸入、輸出、快取寫入與讀取 token 數。缺少的計費資料保留未知。紀錄不含對話、客人或店家識別碼。LINE 接受仍須與顧客完成訂位分開計算。
+只採用完整的模型回答。模型拒答、中斷或連線失敗時不回客人（紀錄為 `delivery: not_sent`），訊息留在聊天室由店員回覆。`webhook.event_handled` 和 `webhook.event_error` 的 `ai_assistant` 紀錄包含隨機編號、客服耗時與總耗時（毫秒）、產生結果、LINE 是否接受送出，以及模型回報的輸入、輸出、快取寫入與讀取 token 數。缺少的計費資料保留未知。紀錄不含對話、客人或店家識別碼。LINE 接受仍須與顧客完成訂位分開計算。
 
 預設**關閉**。打開後，客人在聊天室打字（不是訂位代號、也不是付款回報），由 Claude 依店裡的真實資料回答，回覆下方附「我要訂位／我的訂位／看菜單／店家資訊」按鈕。程式：`src/lib/line-ai-assistant.ts`。
 
