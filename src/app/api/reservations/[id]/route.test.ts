@@ -189,6 +189,7 @@ describe("PATCH /api/reservations/[id]", () => {
       const res = await PATCH(patchRequest(same, await managerSession()), { params });
       expect(res.status).toBe(200);
       expect(transitionReservation).not.toHaveBeenCalled();
+      expect(updateReservationAdmin).not.toHaveBeenCalled();
     });
 
     it("cancelling in the same edit sends no reschedule notice", async () => {

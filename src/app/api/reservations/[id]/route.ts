@@ -147,6 +147,11 @@ export async function PATCH(
           ...(room_id !== undefined ? { roomId: room_id } : {}),
           extra: guest_count === null ? { ...extra, guest_count: null } : extra,
         };
+      } else if (!timeChanged) {
+        // The edit form always sends both times. Unchanged ones are not written back, so a notes-only
+        // save cannot undo a move someone else made in between.
+        delete patch.start_time;
+        delete patch.end_time;
       }
     }
 

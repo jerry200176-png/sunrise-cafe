@@ -487,6 +487,20 @@ describe("reschedule", () => {
     expect(busy.row).not.toHaveProperty("notes");
     expect(busy.calls).toEqual([]);
   });
+  it("a move that is already in place still saves the rest of the edit, with no notice (#731)", async () => {
+    const w = world();
+    const r = await run(w, { type: "reschedule", start: w.row.start_time, end: w.row.end_time, extra: { notes: "靠窗" } }, admin);
+    expect(r).toMatchObject({ ok: true, already: true });
+    expect(w.row).toMatchObject({ notes: "靠窗" });
+    expect(w.calls).toEqual(["update"]);
+  });
+  it("a failed reminder reset does not swallow the record or the notices (#731)", async () => {
+    const w = world();
+    w.fx.resetReminders = async () => { throw new Error("db down"); };
+    expect(await run(w, next(100), admin)).toMatchObject({ ok: true });
+    expect(w.audits).toHaveLength(1);
+    expect(w.calls).toEqual(expect.arrayContaining(["guestRescheduledCard", "groupRescheduledCard"]));
+  });
   it("an omitted start keeps the one in the checked snapshot (#731)", async () => {
     const w = world();
     const start = w.row.start_time;

@@ -366,6 +366,16 @@ async function reschedule(
     guestCount === snap.guest_count &&
     roomId === snap.room_id;
   if (same) {
+    // Someone else already made this move: nothing to announce, but the rest of the edit still has to land.
+    if (intent.extra && Object.keys(intent.extra).length > 0) {
+      if (effects.updateIfSnapshot) {
+        const saved = await effects.updateIfSnapshot(snap.id, snapshotVersion(snap), intent.extra);
+        if (!saved) return fail("invalid_transition", "訂位資料剛被變更，請重新整理後再試", 409);
+      } else {
+        await effects.update(snap.id, intent.extra);
+      }
+      return { ok: true, status: snap.status, already: true };
+    }
     const latest = await effects.load(snap.id);
     if (latest && sameSnapshotVersion(latest, snap)) return { ok: true, status: snap.status, already: true };
     return fail("invalid_transition", "訂位資料剛被變更，請重新整理後再試", 409);
@@ -391,8 +401,10 @@ async function reschedule(
   } else {
     await effects.update(snap.id, patch);
   }
-  await effects.requirePreorderReconfirmation(snap.id, guest ? "guest_reschedule" : "admin_reservation_change", actorLabel(actor));
-  await effects.resetReminders(snap.id);
+  // The move is committed: a failure below must not swallow the record or the notices.
+  await safely("preorder reconfirmation", () =>
+    effects.requirePreorderReconfirmation(snap.id, guest ? "guest_reschedule" : "admin_reservation_change", actorLabel(actor)));
+  await safely("reset reminders", () => effects.resetReminders(snap.id));
   effects.audit({
     reservation_id: snap.id,
     booking_code: sideEffectSnapshot.booking_code,
