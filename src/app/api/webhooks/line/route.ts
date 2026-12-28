@@ -36,6 +36,7 @@ import { branchLineGroupIdForReservation } from "@/lib/branch-line-group";
 import { menuMessage, parseBookingPostback } from "@/lib/line-booking-menu";
 import { assistantFacts, bookingReply } from "@/lib/line-booking-chat";
 import { aiAssistantEnabled, askAssistant, worthAnswering } from "@/lib/line-ai-assistant";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 /** AI 客服最多等 12 秒；給足時間，避免回覆被平台中斷。 */
 export const maxDuration = 30;
@@ -49,8 +50,7 @@ async function fetchPaymentKeywords(): Promise<string[]> {
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/settings?id=eq.app&select=payment_keywords`,
       {
         headers: {
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
+          ...supabaseKeyHeaders(process.env.SUPABASE_SERVICE_ROLE_KEY!),
         },
         cache: "no-store",
       }

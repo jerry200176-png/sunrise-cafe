@@ -1,3 +1,4 @@
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 /**
  * 用原生 fetch 呼叫 Supabase REST API（PostgREST），
  * 避免 @supabase/supabase-js 在 Node 環境的連線問題。
@@ -16,8 +17,7 @@ function base() {
 function headers(extra: HeadersInit = {}) {
   const { key: k } = base();
   return {
-    apikey: k,
-    Authorization: `Bearer ${k}`,
+    ...supabaseKeyHeaders(k),
     "Content-Type": "application/json",
     ...extra,
   };
@@ -32,8 +32,7 @@ function adminHeaders(extra: HeadersInit = {}) {
     throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY for admin mutation");
   }
   return {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
+    ...supabaseKeyHeaders(serviceRoleKey),
     "Content-Type": "application/json",
     ...extra,
   };
