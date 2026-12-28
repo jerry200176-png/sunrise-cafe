@@ -1,8 +1,9 @@
 {
-  "baseline": "4d998b499bdd1e76c5808d3e7558f88afece0614",
+  "baseline": "54de8fde17b1dddba8271d2faa3fa748f78437c7",
   "approved_files": {
-    ".claude/skills/verify/SKILL.md": "8ce2b841872d6e7c84e3d6baa28f10829d7d6300",
-    "e2e/guest-self-service.spec.ts": "fbc0a16890d8696c862a628601133e2715c148e8",
-    "playwright.local.config.ts": "28f09e3940d3ff35edfeee2c43fea100d8d1199c"
+    ".claude/hooks/stop_gate.py": "e535c95922f0af12ad8aa23ab4949e81f665226b",
+    ".claude/hooks/test_prepush_guard.py": "204e317c4ec0a911cdda0853af7c2ec49262feb3",
+    ".claude/hooks/test_stop_gate.py": "9453be831e9c21384382ce54c640f159c7984120",
+    ".claude/settings.json": "f544e353e5eb3f16f047048e83e8a57d2d071a57"
   }
 }
