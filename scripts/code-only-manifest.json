@@ -1,6 +1,17 @@
 {
-  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
+  "baseline": "178ce75303050e6fa2a4f199c62c78e327118863",
   "approved_files": {
-    "README.md": "116c09e2abda78bb08c0d06387fbe0d1d9349dc6"
+    "src/app/api/admin/migrations/apply-market-parity/route.ts": "6d74238759a6b961d68ab1b806d1cef987905b0b",
+    "src/app/api/booking-health/route.ts": "b3e54bbc1b81100fe849f9e5ffc3bca3f399a123",
+    "src/app/api/diagnose/route.ts": "a07b288daeb1694b97348f625b91384485e5774d",
+    "src/app/api/webhooks/line/route.ts": "b1e4cffcc4f3cd179ef53f43189b6fb71759038a",
+    "src/lib/expected-main-head.test.ts": "0b49fa242f4eddcae38b79bbb3ddcf9bb0e836c5",
+    "src/lib/expected-main-head.ts": "cbcb465ba0bdcdf2044087d9eefa9b2017a1eb60",
+    "src/lib/migration-verify.ts": "634f5e83aace251c1833bc5d74cd2d42596de1b7",
+    "src/lib/supabase-admin.ts": "57bee1d6ccfe8507a81c588cf25582d9fe28b954",
+    "src/lib/supabase-fetch.test.ts": "21512009cc6e1162805b0956e2198f056bd2818a",
+    "src/lib/supabase-fetch.ts": "c009b49ee08e696233dd39f3040539714786f41f",
+    "src/lib/supabase-key-headers.test.ts": "61971c2371ebe9bb906538a597709cd8928f93d5",
+    "src/lib/supabase-key-headers.ts": "9956b19438641a4f458b2f69ab4a90c303752fb5"
   }
 }

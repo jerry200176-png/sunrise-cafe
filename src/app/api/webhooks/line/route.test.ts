@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   from: vi.fn(), replyText: vi.fn(), replyFlex: vi.fn(), replyMessages: vi.fn(), logOps: vi.fn(),
   groupSend: vi.fn(async () => {}), countPending: vi.fn(async () => 0), firstPending: vi.fn(async (): Promise<string | null> => "ev-1"),
-  aiOn: false, ask: vi.fn(async () => ({ text: "平日每小時 NT$300。", outcome: "answer" })),
+  aiOn: false, ask: vi.fn(async (): Promise<{ text: string | null; outcome: string }> => ({ text: "平日每小時 NT$300。", outcome: "answer" })),
 }));
 vi.mock("@/lib/line-ai-assistant", () => ({ aiAssistantEnabled: () => mocks.aiOn, askAssistant: mocks.ask, buildStoreFacts: () => "", worthAnswering: (t: string) => (t.match(/\p{L}/gu) ?? []).length >= 2 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: mocks.from }) }));
@@ -217,6 +217,22 @@ describe("LINE webhook chat booking", () => {
       expect(mocks.logOps).toHaveBeenCalledWith("webhook", "webhook.event_handled",
         expect.objectContaining({ handler: "ai_assistant", delivery: "accepted" }));
       expect(JSON.stringify(mocks.logOps.mock.calls)).not.toMatch(/private|U-guest|rt-q|幾點開|平日每小時/);
+    } finally {
+      mocks.aiOn = false;
+    }
+  });
+
+  it("sends nothing when the AI has no answer, but still records the outcome", async () => {
+    mocks.aiOn = true;
+    try {
+      for (const outcome of ["refusal", "incomplete", "error"]) {
+        mocks.ask.mockResolvedValueOnce({ text: null, outcome });
+        await POST(typed("可以帶寵物嗎"));
+        expect(mocks.logOps).toHaveBeenCalledWith("webhook", "webhook.event_handled",
+          expect.objectContaining({ handler: "ai_assistant", outcome, delivery: "not_sent" }));
+      }
+      expect(mocks.replyMessages).not.toHaveBeenCalled();
+      expect(mocks.replyText).not.toHaveBeenCalled();
     } finally {
       mocks.aiOn = false;
     }
