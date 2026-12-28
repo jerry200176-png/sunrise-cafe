@@ -1,9 +1,9 @@
 {
-  "baseline": "54de8fde17b1dddba8271d2faa3fa748f78437c7",
+  "baseline": "c45cb88751f251c7f1232d08a1c6cbef617f8973",
   "approved_files": {
-    ".claude/hooks/stop_gate.py": "e535c95922f0af12ad8aa23ab4949e81f665226b",
-    ".claude/hooks/test_prepush_guard.py": "204e317c4ec0a911cdda0853af7c2ec49262feb3",
-    ".claude/hooks/test_stop_gate.py": "9453be831e9c21384382ce54c640f159c7984120",
-    ".claude/settings.json": "f544e353e5eb3f16f047048e83e8a57d2d071a57"
+    ".claude/skills/verify/SKILL.md": "e2bcaaa60f21c6f812d20762332b99c17c74dc50",
+    "e2e/guest-self-service.spec.ts": "295d33f62d154f8b27e1bf0152eface5e97420ed",
+    "src/app/book/query/page.tsx": "680ea045b5b02da441a695270a1a4e2c7675adee",
+    "src/lib/i18n/translations.ts": "9e289650883361ba48ff05e36a50a20a7049d89b"
   }
 }
