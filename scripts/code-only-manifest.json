@@ -1,23 +1,7 @@
 {
-  "baseline": "a4cf007a532ea398360701022fe11f87d26661ec",
+  "baseline": "6f5e8130b6a17d393547f125008092dc1b6defc6",
   "approved_files": {
-    "CHANGELOG.md": "21f846783848738dc2ab4c9cb835dd405fffaaf3",
-    "docs/LINE.md": "5eacf91333c499a857d890baecdaec4d5ff5f4af",
-    "src/app/api/admin/migrations/apply-market-parity/route.ts": "6d74238759a6b961d68ab1b806d1cef987905b0b",
-    "src/app/api/booking-health/route.ts": "b3e54bbc1b81100fe849f9e5ffc3bca3f399a123",
-    "src/app/api/diagnose/route.ts": "a07b288daeb1694b97348f625b91384485e5774d",
-    "src/app/api/webhooks/line/route.test.ts": "48404418d705419af61dc723b2a9b2dcb182a86f",
-    "src/app/api/webhooks/line/route.ts": "b1e4cffcc4f3cd179ef53f43189b6fb71759038a",
-    "src/lib/expected-main-head.test.ts": "0b49fa242f4eddcae38b79bbb3ddcf9bb0e836c5",
-    "src/lib/expected-main-head.ts": "cbcb465ba0bdcdf2044087d9eefa9b2017a1eb60",
-    "src/lib/line-ai-assistant.test.ts": "1a15c68569e1f0488905492db6a30a6698a8e9d5",
-    "src/lib/line-ai-assistant.ts": "950ace4e6f354130bc16d0ba0f69039dea5b207d",
-    "src/lib/migration-verify.ts": "634f5e83aace251c1833bc5d74cd2d42596de1b7",
-    "src/lib/supabase-admin.ts": "57bee1d6ccfe8507a81c588cf25582d9fe28b954",
-    "src/lib/supabase-fetch.test.ts": "21512009cc6e1162805b0956e2198f056bd2818a",
-    "src/lib/supabase-fetch.ts": "c009b49ee08e696233dd39f3040539714786f41f",
-    "src/lib/supabase-key-headers.test.ts": "61971c2371ebe9bb906538a597709cd8928f93d5",
-    "src/lib/supabase-key-headers.ts": "9956b19438641a4f458b2f69ab4a90c303752fb5"
-  },
-  "review_base": "6f5e8130b6a17d393547f125008092dc1b6defc6"
+    "scripts/sunrise-rebase-manifest.py": "a96174e5409ddd14d9040a8f9760fe7b39387c7e",
+    "scripts/test_code_only_rebase_manifest.py": "c825e892e6ca62e581583ae50fb6fbc84dfe580c"
+  }
 }
