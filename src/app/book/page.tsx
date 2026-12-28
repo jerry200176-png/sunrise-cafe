@@ -92,6 +92,7 @@ export default function BookPage() {
   const [mealFeatureEnabled, setMealFeatureEnabled] = useState(false);
   const [mealItems, setMealItems] = useState<DraftItemInput[]>([]);
   const [mealNotes, setMealNotes] = useState("");
+  const [bookingNotes, setBookingNotes] = useState("");
   const bookingRequestKey = useRef<{ selection: string; key: string } | null>(null);
   const [roomId, setRoomId] = useState("");
   const [previewRoomId, setPreviewRoomId] = useState<string | null>(null);
@@ -638,7 +639,7 @@ export default function BookPage() {
         end_time: end.toISOString(),
         total_price: getTotalPrice(),
         guest_count: guestCount === "" ? null : Number(guestCount),
-        notes: null,
+        notes: bookingNotes.trim() || null,
         line_user_id: lineUserId || null,
         meal_items: mealItems,
         meal_notes: mealNotes.trim() || null,
@@ -1522,6 +1523,18 @@ export default function BookPage() {
                     {fieldErrors["booking-guest-count"]}
                   </p>
                 )}
+              </div>
+              <div>
+                <label htmlFor="booking-notes" className="mb-1 block text-sm font-medium text-gray-700">{t("book.form.notes")}</label>
+                <textarea
+                  id="booking-notes"
+                  rows={2}
+                  maxLength={200}
+                  value={bookingNotes}
+                  onChange={(e) => setBookingNotes(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  placeholder={t("book.form.notesPlaceholder")}
+                />
               </div>
 
               <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-4">

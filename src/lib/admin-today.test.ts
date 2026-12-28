@@ -84,3 +84,23 @@ it("queries only active reservations and still reports both partial errors (#685
   expect(result.summary).not.toHaveProperty("waitlist_open");
   expect(result.task_hops).not.toHaveProperty("call_waitlist");
 });
+
+it("returns party size and trimmed notes for today's reservations (#723)", async () => {
+  const rows = [
+    { id: "a", booking_code: null, customer_name: "x", phone: "0", room_id: "r1", start_time: "2026-12-27T06:00:00Z",
+      end_time: "2026-12-27T08:00:00Z", status: "confirmed", is_deposit_paid: true, guest_confirmed_at: null,
+      guest_count: 6, notes: "  慶生  ", created_at: "2026-12-20T00:00:00Z" },
+    { id: "b", booking_code: null, customer_name: "y", phone: "0", room_id: "r1", start_time: "2026-12-27T09:00:00Z",
+      end_time: "2026-12-27T10:00:00Z", status: "confirmed", is_deposit_paid: true, guest_confirmed_at: null,
+      guest_count: null, notes: "   ", created_at: "2026-12-20T00:00:00Z" },
+  ];
+  const query = {
+    select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(),
+    lt: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(),
+    order: async () => ({ data: rows, error: null }),
+  };
+  vi.mocked(createClient).mockReturnValue({ from: vi.fn(() => query) } as unknown as ReturnType<typeof createClient>);
+  const result = await fetchTodayOpsBundle("branch-test", "2026-12-27");
+  expect(String(query.select.mock.calls[0][0])).toContain("notes");
+  expect(result.upcoming.map((u) => [u.guest_count, u.notes])).toEqual([[6, "慶生"], [null, null]]);
+});

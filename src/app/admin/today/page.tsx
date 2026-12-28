@@ -44,6 +44,8 @@ type TodayBundle = {
     status: string;
     is_deposit_paid: boolean;
     guest_confirmed_at: string | null;
+    guest_count: number | null;
+    notes: string | null;
     hours_until_start: number;
   }>;
   unpaid: Array<{
@@ -276,7 +278,11 @@ export default function AdminTodayPage() {
                     {r.booking_code ? ` · ${r.booking_code}` : ""}
                     {r.is_deposit_paid ? " · 訂金已付" : " · 訂金未付"}
                     {r.guest_confirmed_at ? " · 已確認出席" : ""}
+                    {r.guest_count ? ` · ${r.guest_count} 人` : ""}
                   </p>
+                  {r.notes && (
+                    <p className="break-words text-xs text-ink">備註：{r.notes}</p>
+                  )}
                   <p className="text-xs tabular-nums text-ink-soft">
                     {r.hours_until_start >= 0
                       ? `${r.hours_until_start} 小時後`

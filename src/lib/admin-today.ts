@@ -47,6 +47,8 @@ export type TodayOpsBundle = {
     status: string;
     is_deposit_paid: boolean;
     guest_confirmed_at: string | null;
+    guest_count: number | null;
+    notes: string | null;
     hours_until_start: number;
   }>;
   unpaid: Array<{
@@ -160,6 +162,8 @@ export async function fetchTodayOpsBundle(
     status: string;
     is_deposit_paid: boolean | null;
     guest_confirmed_at: string | null;
+    guest_count: number | null;
+    notes: string | null;
     created_at: string;
   };
 
@@ -168,7 +172,7 @@ export async function fetchTodayOpsBundle(
     const { data, error } = await db()
       .from("reservations")
       .select(
-        "id,booking_code,customer_name,phone,room_id,start_time,end_time,status,is_deposit_paid,guest_confirmed_at,created_at"
+        "id,booking_code,customer_name,phone,room_id,start_time,end_time,status,is_deposit_paid,guest_confirmed_at,guest_count,notes,created_at"
       )
       .in("room_id", roomIds)
       .gte("start_time", window.startIso)
@@ -195,6 +199,8 @@ export async function fetchTodayOpsBundle(
     status: r.status,
     is_deposit_paid: Boolean(r.is_deposit_paid),
     guest_confirmed_at: r.guest_confirmed_at,
+    guest_count: r.guest_count ?? null,
+    notes: r.notes?.trim() || null,
     hours_until_start: Math.round(((new Date(r.start_time).getTime() - now) / 3600_000) * 10) / 10,
   }));
 
