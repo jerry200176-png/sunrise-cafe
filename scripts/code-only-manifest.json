@@ -1,7 +1,7 @@
 {
-  "baseline": "6f5e8130b6a17d393547f125008092dc1b6defc6",
+  "baseline": "23634bfb8cdc4cffde0a37f6b14a807418b6f1a8",
   "approved_files": {
-    "scripts/sunrise-rebase-manifest.py": "a96174e5409ddd14d9040a8f9760fe7b39387c7e",
-    "scripts/test_code_only_rebase_manifest.py": "c825e892e6ca62e581583ae50fb6fbc84dfe580c"
+    "docs/agents/RULES_INDEX.yml": "0001478b7af249b547d4037fc2c5a73b487f3db2",
+    "docs/agents/check_rules_index.py": "1d543d84b54a014cd93358f95d80070b6391bf71"
   }
 }
