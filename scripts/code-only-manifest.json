@@ -1,14 +1,9 @@
 {
-  "baseline": "c45cb88751f251c7f1232d08a1c6cbef617f8973",
+  "baseline": "e020e94686510c3775ad11971221e43f9da3a73f",
   "approved_files": {
-    "src/app/admin/today/page.tsx": "d371bc96050ffcae96a9cfe929b5450d0f833638",
-    "src/app/api/reservations/route.test.ts": "c20558cbe2ca3e0530600110d3fddaabcf19527a",
-    "src/app/api/reservations/route.ts": "c22148563c1c8b208b996ecd725351497c0411e4",
-    "src/app/book/page.tsx": "1e7e5cb4c0fecfd007eb19596d48189a5739dae9",
-    "src/lib/admin-today.test.ts": "e6e6c31c15fa3e55062e972d7ac018640445ec12",
-    "src/lib/admin-today.ts": "d16c124a4b24b22f56744d9ff4ad6cdc5734d933",
-    "src/lib/booking-draft.test.ts": "3a8198fa353bf1958af5ffcad9c083886376ea76",
-    "src/lib/booking-draft.ts": "7bf6bad72c4f1adeac9ab3d363e0b504ae4f9824",
-    "src/lib/i18n/translations.ts": "2ba1ff0c82694c06a96fdfc1c69f07bf8a698a1d"
+    "docs/ops/BACKUP_READONLY_ROLE.md": "a81ac20e07a791564ef5535a06c54571728291b1",
+    "scripts/backup/backup-ro-role.rollback.sql": "af2600a94b181a62d5b0e3a185df7fd6e5b370a0",
+    "scripts/backup/backup-ro-role.sql": "b30095d556cbf206c610de285f0c70c6d08a98fd",
+    "src/lib/backup-ro-role.test.ts": "62440ef6a4f9c6395a287b8ae9576c97662bf1c2"
   }
 }
