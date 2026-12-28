@@ -1,6 +1,8 @@
 {
-  "baseline": "bdcb03e8ee7eb035111706e8d6c92cb73a31aa67",
+  "baseline": "4d998b499bdd1e76c5808d3e7558f88afece0614",
   "approved_files": {
-    "README.md": "116c09e2abda78bb08c0d06387fbe0d1d9349dc6"
+    ".claude/skills/verify/SKILL.md": "8ce2b841872d6e7c84e3d6baa28f10829d7d6300",
+    "e2e/guest-self-service.spec.ts": "fbc0a16890d8696c862a628601133e2715c148e8",
+    "playwright.local.config.ts": "28f09e3940d3ff35edfeee2c43fea100d8d1199c"
   }
 }
