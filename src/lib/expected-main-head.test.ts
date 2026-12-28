@@ -45,7 +45,7 @@ describe("parseExpectedMainHead", () => {
 describe("fetchExpectedMainHead", () => {
   it("reads ops_events with the service-role key and never needs GitHub auth", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co/";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJservice.role.key";
     const fetchMock = vi.fn().mockResolvedValue(
       response(200, [{ ts: "2026-09-02T07:30:00.000Z", detail: { sha: MAIN_SHA, source: "github-actions", runtime_changed: true } }])
     );
@@ -58,12 +58,12 @@ describe("fetchExpectedMainHead", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toContain("/rest/v1/ops_events?");
     expect(url).toContain("action=eq.main_head");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer service-role-key");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer eyJservice.role.key");
   });
 
   it("retries transient Supabase failures and remains fail-safe", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "eyJservice.role.key";
     const fetchMock = vi.fn().mockResolvedValueOnce(response(503)).mockResolvedValueOnce(response(200, []));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
 

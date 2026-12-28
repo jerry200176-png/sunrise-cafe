@@ -8,9 +8,10 @@ import { hasValidAdminSession } from "@/lib/admin-api-auth";
 import { getRateLimitMode } from "@/lib/rate-limit";
 import { isStripeEnabled } from "@/lib/stripe";
 import { isLookupSigningConfigured } from "@/lib/lookup-token";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 /**
- * 訂位後端健康檢查：確認 Vercel 上 SUPABASE_SERVICE_ROLE_KEY 與 get_blocked_slots 是否正常。
+ * 訂位後端健康檢查：確認 Vercel 上 SUPABASE_SERVICE_ROLE_KEY 與已訂時段查詢是否正常。
  * 公開請求僅回傳 ok 狀態；詳細診斷需後台登入。
  */
 export async function GET(request: NextRequest) {
@@ -38,8 +39,7 @@ export async function GET(request: NextRequest) {
       {
         method: "GET",
         headers: {
-          apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-          Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+          ...supabaseKeyHeaders(process.env.SUPABASE_SERVICE_ROLE_KEY!),
           "Content-Type": "application/json",
         },
         cache: "no-store",
@@ -78,13 +78,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        message: "後端連線或 RPC 錯誤",
+        message: "後端連線或查詢錯誤",
         serviceRoleConfigured: true,
         error: message,
-        hint:
-          message.includes("get_blocked_slots") || message.includes("rpc")
-            ? "請在 Supabase SQL Editor 執行 supabase/migration-get-blocked-slots.sql 建立 get_blocked_slots 函式"
-            : "請檢查 Vercel 環境變數與 Supabase 專案是否正常",
+        hint: "請檢查 Vercel 環境變數與 Supabase 專案是否正常",
       },
       { status: 503 }
     );
@@ -112,7 +109,7 @@ export async function GET(request: NextRequest) {
     {
       ok: signingOk,
       message: signingOk
-        ? "訂位後端正常（Service Role 與 get_blocked_slots 可用）"
+        ? "訂位後端正常（Service Role 與已訂時段查詢可用）"
         : "未設定 GUEST_LOOKUP_SECRET 或 SESSION_SECRET：客人查詢／確認連結無法簽章",
       serviceRoleConfigured: true,
       ...defenses,
