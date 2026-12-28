@@ -18,7 +18,8 @@ import type { ReservationStatus } from "@/types";
 import { evaluateGuestCancel } from "@/lib/cancel-refund-policy";
 import { BOOKABLE_HTTP, checkBookable, type BookableReason } from "@/lib/bookable";
 import { logOps } from "@/lib/ops-log";
-import { updateReservationAdmin } from "@/lib/supabase-admin";
+import { fetchRoom, updateReservationAdmin } from "@/lib/supabase-admin";
+import { computeReservationTotalPrice } from "@/lib/booking-utils";
 import { cancelReservationPreorder, lockReservationPreorder, requirePreorderReconfirmation } from "@/lib/reservation-preorder";
 import { resetLineReminderDeliveries } from "@/lib/line-delivery";
 import { deliverLineGuestNotification } from "@/lib/line-guest-delivery";
@@ -58,6 +59,7 @@ export type Snapshot = {
   end_time: string;
   guest_count: number | null;
   is_deposit_paid: boolean | null;
+  total_price?: number | null;
   booking_code: string;
   customer_name: string;
   phone: string;
@@ -171,6 +173,8 @@ export type Effects = {
   groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null }): Promise<void>;
   requestDeposit(id: string, actorUserId?: string | null): Promise<string | null>;
   sendReviewInvite(s: Snapshot): Promise<void>;
+  /** Room prices for re-pricing on reschedule; absent = leave total_price alone. */
+  roomPricing?(roomId: string): Promise<{ price_weekday: number; price_weekend: number } | null>;
   checkBookable: typeof checkBookable;
   audit(entry: Record<string, unknown>): void;
 };
@@ -363,7 +367,18 @@ async function reschedule(
     guest_count: guestCount,
     is_notified: false,
     d1_guest_reminder_sent_at: null,
-  };
+  } as Record<string, unknown>;
+  // Re-price only when the stored total still equals the old slot's list price;
+  // a hand-edited total (discount etc.) is kept. Deposit differences are not auto-settled.
+  if (effects.roomPricing && snap.total_price != null) {
+    const pricing = await effects.roomPricing(snap.room_id);
+    if (pricing) {
+      const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);
+      if (oldList === Number(snap.total_price)) {
+        patch.total_price = computeReservationTotalPrice(pricing, intent.start, intent.end);
+      }
+    }
+  }
   let sideEffectSnapshot = snap;
   if (effects.updateIfSnapshot) {
     const committed = await effects.updateIfSnapshot(snap.id, snapshotVersion(snap), patch);
@@ -448,7 +463,7 @@ export const supabaseEffects: Effects = {
     const { data } = await db()
       .from("reservations")
       .select(
-        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
+        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, total_price, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
       )
       .eq("id", id)
       .maybeSingle();
@@ -460,6 +475,10 @@ export const supabaseEffects: Effects = {
       is_deposit_paid: rest.is_deposit_paid == null ? null : Boolean(rest.is_deposit_paid),
       branch_name: first(first(room)?.branch)?.name ?? null,
     };
+  },
+  async roomPricing(roomId) {
+    const room = await fetchRoom(roomId);
+    return room ? { price_weekday: room.price_weekday, price_weekend: room.price_weekend } : null;
   },
   async update(id, patch) {
     await updateReservationAdmin(id, patch);

@@ -1,13 +1,10 @@
 {
-  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
+  "baseline": "0cd38421e0292a37b486a3eda2d6de10a8e86cdf",
   "approved_files": {
-    "docs/plans/2026-11-code-only-release.md": "e1d4918b90429317f2e35b84834105753d513d5b",
-    "scripts/code-only-release.py": "de3761c2bed88cef8fefb6161a013cc18aa9054a",
-    "src/lib/line-cards.test.ts": "39668b3bdeb3f0792dc1d12bb001f34d3ffaf96f",
-    "src/lib/line-cards.ts": "892358e73287bcc128db463b54cd2e76d8bbc541",
-    "src/lib/line-notify.ts": "81a618f1b8ee8acba806a74f8cbfa10ff9002ad1",
-    "src/lib/reservation-lifecycle.test.ts": "70532bc681855b8c9cebbbf54169d83440d3b95f",
-    "src/lib/reservation-lifecycle.ts": "76bb384ec4bcae18cc827f051610f5f4580bfa6c"
+    "docs/plans/2026-11-code-only-release.md": "041829c1720df2a1ad85b8b5bfd5893df49d919c",
+    "scripts/code-only-release.py": "3a22376ff5c9dfacbdfdbe461eea4dd09d5d0f06",
+    "src/lib/reservation-lifecycle.test.ts": "b038fabc77a200eb92adbe622799b406ad6e92cf",
+    "src/lib/reservation-lifecycle.ts": "71b3f9aa2bdfeb6f57efde753a2042bfa232a882"
   },
-  "review_base": "873434f2a98c5d79294907726f650328d4342c08"
+  "review_base": "0cd38421e0292a37b486a3eda2d6de10a8e86cdf"
 }
