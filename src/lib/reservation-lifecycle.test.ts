@@ -40,6 +40,7 @@ function world(over: Partial<Snapshot> = {}, bookable: { ok: true } | { ok: fals
     resetReminders: async () => { calls.push("resetReminders"); },
     guestCancelled: async () => { calls.push("guestCancelledCard"); },
     guestRescheduled: async () => { calls.push("guestRescheduledCard"); },
+    groupCancelled: async () => { calls.push("groupCancelledCard"); },
     groupRescheduled: async () => { calls.push("groupRescheduledCard"); },
     requestDeposit: async () => { calls.push("requestDeposit"); return "sent"; },
     sendReviewInvite: async () => { calls.push("reviewInvite"); },
@@ -200,6 +201,21 @@ describe("side effects per intent", () => {
     await run(w, { type: "cancel" }, admin);
     expect(w.calls).toEqual(["update", "cancelPreorder:admin_cancel_or_reject", "guestCancelledCard"]);
   });
+  it("guest cancel also notifies the staff group, even without LINE binding; admin cancel does not", async () => {
+    const g = world({ status: "confirmed", line_user_id: null });
+    await run(g, { type: "cancel" }, { kind: "guest" });
+    expect(g.calls).toContain("groupCancelledCard");
+    const a = world({ status: "confirmed" });
+    await run(a, { type: "cancel" }, admin);
+    expect(a.calls).not.toContain("groupCancelledCard");
+  });
+  it("group cancel notify failure does not fail the cancellation", async () => {
+    const w = world({ status: "confirmed" });
+    w.fx.groupCancelled = async () => { throw new Error("line down"); };
+    const r = await run(w, { type: "cancel" }, { kind: "guest" });
+    expect(r.ok).toBe(true);
+    expect(w.row.status).toBe("cancelled");
+  });
   it("cancel without LINE binding sends no card", async () => {
     const w = world({ line_user_id: null });
     await run(w, { type: "cancel" }, admin);
@@ -332,6 +348,52 @@ describe("restore (還原)", () => {
   });
 });
 
+describe("reschedule re-pricing", () => {
+  // Taipei Mon 2030-01-07 10:00 (weekday) -> Sat 2030-01-12 10:00 (weekend), 2h.
+  const wkStart = "2030-01-07T02:00:00.000Z", wkEnd = "2030-01-07T04:00:00.000Z";
+  const weStart = "2030-01-12T02:00:00.000Z", weEnd = "2030-01-12T04:00:00.000Z";
+  const pricing = async () => ({ price_weekday: 300, price_weekend: 500 });
+
+  it("re-prices a weekday booking moved to the weekend", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    w.fx.roomPricing = pricing;
+    expect(await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin)).toMatchObject({ ok: true });
+    expect(w.row.total_price).toBe(1000);
+  });
+
+  it("keeps a total typed in the same back-office edit; a re-sent unchanged total is still re-priced (#731)", async () => {
+    const typed = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    typed.fx.roomPricing = pricing;
+    await run(typed, { type: "reschedule", start: weStart, end: weEnd, extra: { total_price: 800 } }, admin);
+    expect(typed.row.total_price).toBe(800);
+    const resent = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    resent.fx.roomPricing = pricing;
+    await run(resent, { type: "reschedule", start: weStart, end: weEnd, extra: { total_price: 600 } }, admin);
+    expect(resent.row.total_price).toBe(1000);
+  });
+
+  it("leaves the total alone when the same edit records the deposit as paid (#731)", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd, keepTotal: true }, admin);
+    expect(w.row.total_price).toBe(600);
+  });
+
+  it("leaves the total alone once the deposit is paid", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600, is_deposit_paid: true });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin);
+    expect(w.row.total_price).toBe(600);
+  });
+
+  it("keeps a hand-edited total", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 450 });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin);
+    expect(w.row.total_price).toBe(450);
+  });
+});
+
 describe("reschedule compare-and-set", () => {
   it("does not report an unchanged request as already successful from a stale snapshot", async () => {
     const w = world();
@@ -454,6 +516,50 @@ describe("reschedule", () => {
     expect(w.calls).toEqual([
       "update", "reconfirm:guest_reschedule", "resetReminders", "guestRescheduledCard", "groupRescheduledCard",
     ]);
+  });
+  it("an admin move records both ends and the new room (#731)", async () => {
+    const w = world();
+    const n = next(100);
+    expect(await run(w, { ...n, roomId: "room-2" }, admin)).toMatchObject({ ok: true });
+    expect(w.audits[0]).toMatchObject({ old_end: expect.any(String), new_end: n.end, new_room_id: "room-2" });
+    expect(w.calls).toContain("guestRescheduledCard");
+  });
+  it("the rest of a back-office edit is written with the move, or not at all (#731)", async () => {
+    const ok = world();
+    await run(ok, { ...next(100), extra: { notes: "靠窗" } }, admin);
+    expect(ok.row).toMatchObject({ notes: "靠窗" });
+    const busy = world({}, { ok: false, reason: "conflict" });
+    expect(await run(busy, { ...next(100), extra: { notes: "靠窗" } }, admin)).toMatchObject({ ok: false });
+    expect(busy.row).not.toHaveProperty("notes");
+    expect(busy.calls).toEqual([]);
+  });
+  it("a move that is already in place still saves the rest of the edit, with no notice (#731)", async () => {
+    const w = world();
+    const r = await run(w, { type: "reschedule", start: w.row.start_time, end: w.row.end_time, extra: { notes: "靠窗" } }, admin);
+    expect(r).toMatchObject({ ok: true, already: true });
+    expect(w.row).toMatchObject({ notes: "靠窗" });
+    expect(w.calls).toEqual(["update"]);
+  });
+  it("a failed reminder reset does not swallow the record or the notices (#731)", async () => {
+    const w = world();
+    w.fx.resetReminders = async () => { throw new Error("db down"); };
+    expect(await run(w, next(100), admin)).toMatchObject({ ok: true });
+    expect(w.audits).toHaveLength(1);
+    expect(w.calls).toEqual(expect.arrayContaining(["guestRescheduledCard", "groupRescheduledCard"]));
+  });
+  it("an omitted start keeps the one in the checked snapshot (#731)", async () => {
+    const w = world();
+    const start = w.row.start_time;
+    expect(await run(w, { type: "reschedule", end: new Date(Date.parse(start) + 3 * H).toISOString() }, admin)).toMatchObject({ ok: true });
+    expect(w.row.start_time).toBe(start);
+  });
+  it("a move to another day lets the day-based reminders go out again; the same day does not (#731)", async () => {
+    const otherDay = world();
+    await run(otherDay, next(100 + 24 * 30), admin);
+    expect(otherDay.row).toMatchObject({ is_reminded_7d: false, deposit_reminder_sent_at: null, deposit_urgent_reminder_sent_at: null });
+    const sameDay = world({ start_time: "2030-01-05T02:00:00.000Z", end_time: "2030-01-05T04:00:00.000Z" });
+    await run(sameDay, { type: "reschedule", start: "2030-01-05T01:30:00.000Z", end: "2030-01-05T03:30:00.000Z" }, admin);
+    expect(sameDay.row).not.toHaveProperty("is_reminded_7d");
   });
   it("guest inside 24h of the current slot", async () => {
     const w = world({ start_time: new Date(Date.now() + 5 * H).toISOString() });

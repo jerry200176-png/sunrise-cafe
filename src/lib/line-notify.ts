@@ -10,6 +10,7 @@ import {
   buildDepositReleasedGroupFlex,
   buildGuestAttendanceConfirmedGroupFlex,
   buildRescheduleGroupFlex,
+  buildGuestCancelledGroupFlex,
 } from "@/lib/line-cards";
 import type { LineFlexContainer } from "@/lib/line-flex";
 import {
@@ -30,6 +31,7 @@ export {
   buildDepositReleasedGroupFlex,
   buildGuestAttendanceConfirmedGroupFlex,
   buildRescheduleGroupFlex,
+  buildGuestCancelledGroupFlex,
 };
 
 const LINE_API_URL = "https://api.line.me/v2/bot/message/push";
