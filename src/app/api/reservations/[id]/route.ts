@@ -127,32 +127,28 @@ export async function PATCH(
 
     // A time change on an upcoming booking goes through the lifecycle, like a guest's own reschedule: it
     // checks the slot, records the old and new times, tells the guest and the staff group, and resets the
-    // reminders (#731). Seated or finished bookings keep the plain write: nobody needs a notice for those.
+    // reminders (#731). The rest of the edit rides in the same write, so a refused slot saves nothing.
+    // Seated or finished bookings, and edits that also move the booking out of the upcoming states
+    // (cancel, no-show…), keep the plain write: a "moved" notice there would only contradict the next one.
     let reschedule: Extract<Intent, { type: "reschedule" }> | null = null;
-    if (patch.start_time !== undefined || patch.end_time !== undefined) {
+    if ((patch.start_time !== undefined || patch.end_time !== undefined) && (!intent || intent.type === "confirm")) {
       const current = await loadReservation(id);
       if (!current) return NextResponse.json({ error: "找不到訂位" }, { status: 404 });
-      const start = String(patch.start_time ?? current.start_time);
-      const end = String(patch.end_time ?? current.end_time);
       const timeChanged =
-        new Date(start).getTime() !== new Date(current.start_time).getTime() ||
-        new Date(end).getTime() !== new Date(current.end_time).getTime();
+        (patch.start_time !== undefined && new Date(String(patch.start_time)).getTime() !== new Date(current.start_time).getTime()) ||
+        (patch.end_time !== undefined && new Date(String(patch.end_time)).getTime() !== new Date(current.end_time).getTime());
       if (timeChanged && (current.status === "pending" || current.status === "confirmed")) {
+        const { start_time, end_time, room_id, guest_count, ...extra } = patch;
         reschedule = {
           type: "reschedule",
-          start,
-          end,
-          ...(patch.guest_count != null ? { guestCount: patch.guest_count } : {}),
-          ...(patch.room_id !== undefined ? { roomId: patch.room_id } : {}),
+          ...(start_time !== undefined ? { start: String(start_time) } : {}),
+          ...(end_time !== undefined ? { end: String(end_time) } : {}),
+          ...(guest_count != null ? { guestCount: guest_count } : {}),
+          ...(room_id !== undefined ? { roomId: room_id } : {}),
+          extra: guest_count === null ? { ...extra, guest_count: null } : extra,
         };
-        delete patch.start_time;
-        delete patch.end_time;
-        delete patch.room_id;
-        if (patch.guest_count != null) delete patch.guest_count;
       }
     }
-
-    if (Object.keys(patch).length > 0) await updateReservationAdmin(id, patch);
 
     let paymentNotification: NotifyPaymentApprovedResult | null = null;
 
@@ -162,11 +158,14 @@ export async function PATCH(
         const { status, body } = transitionHttp(moved);
         return NextResponse.json(body, { status });
       }
-    } else if (
-      patch.start_time !== undefined || patch.end_time !== undefined ||
-      patch.guest_count !== undefined || patch.room_id !== undefined
-    ) {
-      await requirePreorderReconfirmation(id, "admin_reservation_change", ctx.user_id ?? ctx.role);
+    } else {
+      if (Object.keys(patch).length > 0) await updateReservationAdmin(id, patch);
+      if (
+        patch.start_time !== undefined || patch.end_time !== undefined ||
+        patch.guest_count !== undefined || patch.room_id !== undefined
+      ) {
+        await requirePreorderReconfirmation(id, "admin_reservation_change", ctx.user_id ?? ctx.role);
+      }
     }
 
     let lineResult: string | null = null;

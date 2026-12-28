@@ -478,6 +478,29 @@ describe("reschedule", () => {
     expect(w.audits[0]).toMatchObject({ old_end: expect.any(String), new_end: n.end, new_room_id: "room-2" });
     expect(w.calls).toContain("guestRescheduledCard");
   });
+  it("the rest of a back-office edit is written with the move, or not at all (#731)", async () => {
+    const ok = world();
+    await run(ok, { ...next(100), extra: { notes: "靠窗" } }, admin);
+    expect(ok.row).toMatchObject({ notes: "靠窗" });
+    const busy = world({}, { ok: false, reason: "conflict" });
+    expect(await run(busy, { ...next(100), extra: { notes: "靠窗" } }, admin)).toMatchObject({ ok: false });
+    expect(busy.row).not.toHaveProperty("notes");
+    expect(busy.calls).toEqual([]);
+  });
+  it("an omitted start keeps the one in the checked snapshot (#731)", async () => {
+    const w = world();
+    const start = w.row.start_time;
+    expect(await run(w, { type: "reschedule", end: new Date(Date.parse(start) + 3 * H).toISOString() }, admin)).toMatchObject({ ok: true });
+    expect(w.row.start_time).toBe(start);
+  });
+  it("a move to another day lets the day-based reminders go out again; the same day does not (#731)", async () => {
+    const otherDay = world();
+    await run(otherDay, next(100 + 24 * 30), admin);
+    expect(otherDay.row).toMatchObject({ is_reminded_7d: false, deposit_reminder_sent_at: null, deposit_urgent_reminder_sent_at: null });
+    const sameDay = world({ start_time: "2030-01-05T02:00:00.000Z", end_time: "2030-01-05T04:00:00.000Z" });
+    await run(sameDay, { type: "reschedule", start: "2030-01-05T01:30:00.000Z", end: "2030-01-05T03:30:00.000Z" }, admin);
+    expect(sameDay.row).not.toHaveProperty("is_reminded_7d");
+  });
   it("guest inside 24h of the current slot", async () => {
     const w = world({ start_time: new Date(Date.now() + 5 * H).toISOString() });
     expect(await run(w, next(100), guest)).toMatchObject({ ok: false, code: "too_soon" });

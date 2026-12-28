@@ -167,10 +167,10 @@ describe("PATCH /api/reservations/[id]", () => {
       expect(res.status).toBe(200);
       expect(transitionReservation).toHaveBeenCalledWith(
         "res-1",
-        { type: "reschedule", start: moved.start_time, end: moved.end_time },
+        { type: "reschedule", start: moved.start_time, end: moved.end_time, extra: { notes: "早半小時" } },
         expect.objectContaining({ kind: "admin" })
       );
-      expect(updateReservationAdmin).toHaveBeenCalledWith("res-1", { notes: "早半小時" });
+      expect(updateReservationAdmin).not.toHaveBeenCalled();
     });
 
     it("a refused slot is reported and the times are never written", async () => {
@@ -189,6 +189,15 @@ describe("PATCH /api/reservations/[id]", () => {
       const res = await PATCH(patchRequest(same, await managerSession()), { params });
       expect(res.status).toBe(200);
       expect(transitionReservation).not.toHaveBeenCalled();
+    });
+
+    it("cancelling in the same edit sends no reschedule notice", async () => {
+      vi.mocked(loadReservation).mockResolvedValue(booked as never);
+      const res = await PATCH(patchRequest({ ...moved, status: "cancelled" }, await managerSession()), { params });
+      expect(res.status).toBe(200);
+      expect(transitionReservation).toHaveBeenCalledTimes(1);
+      expect(transitionReservation).toHaveBeenCalledWith("res-1", expect.objectContaining({ type: "cancel" }), expect.anything());
+      expect(updateReservationAdmin).toHaveBeenCalledWith("res-1", moved);
     });
 
     it("a seated booking keeps the plain write", async () => {

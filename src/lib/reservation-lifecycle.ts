@@ -18,6 +18,7 @@ import type { ReservationStatus } from "@/types";
 import { evaluateGuestCancel } from "@/lib/cancel-refund-policy";
 import { BOOKABLE_HTTP, checkBookable, type BookableReason } from "@/lib/bookable";
 import { logOps } from "@/lib/ops-log";
+import { taipeiDateString } from "@/lib/datetime";
 import { updateReservationAdmin } from "@/lib/supabase-admin";
 import { cancelReservationPreorder, lockReservationPreorder, requirePreorderReconfirmation } from "@/lib/reservation-preorder";
 import { resetLineReminderDeliveries } from "@/lib/line-delivery";
@@ -42,7 +43,16 @@ export type Intent =
   | { type: "no_show" }
   | { type: "cancel"; reason?: CancelReason }
   | { type: "restore" }
-  | { type: "reschedule"; start: string; end: string; guestCount?: number | null; roomId?: string };
+  | {
+      type: "reschedule";
+      /** Omitted = keep the current value, read from the same snapshot the write is checked against. */
+      start?: string;
+      end?: string;
+      guestCount?: number | null;
+      roomId?: string;
+      /** Other columns the back office saves in the same edit; written in the same statement or not at all. */
+      extra?: Record<string, unknown>;
+    };
 
 export type Actor =
   | { kind: "admin"; userId?: string | null; label?: string | null }
@@ -332,16 +342,18 @@ async function reschedule(
     return fail("invalid_transition", `目前狀態無法改期（${snap.status}）`, 409);
   }
   const guest = actor.kind === "guest";
+  const start = intent.start ?? snap.start_time;
+  const end = intent.end ?? snap.end_time;
   if (guest) {
     if (new Date(snap.start_time).getTime() - now < TWENTY_FOUR_HOURS_MS) {
       return fail("too_soon", "預約時間 24 小時內不可自行改期，請來電店家", 400);
     }
-    if (new Date(intent.start).getTime() - now < TWENTY_FOUR_HOURS_MS) {
+    if (new Date(start).getTime() - now < TWENTY_FOUR_HOURS_MS) {
       return fail("too_soon", "新時段須在 24 小時後，請選擇更晚的時間", 400);
     }
   }
   const roomId = intent.roomId ?? snap.room_id;
-  const bookable = await effects.checkBookable(roomId, intent.start, intent.end, {
+  const bookable = await effects.checkBookable(roomId, start, end, {
     actor: guest ? "guest" : "admin",
     excludeId: snap.id,
   });
@@ -349,8 +361,8 @@ async function reschedule(
 
   const guestCount = intent.guestCount ?? snap.guest_count;
   const same =
-    new Date(intent.start).getTime() === new Date(snap.start_time).getTime() &&
-    new Date(intent.end).getTime() === new Date(snap.end_time).getTime() &&
+    new Date(start).getTime() === new Date(snap.start_time).getTime() &&
+    new Date(end).getTime() === new Date(snap.end_time).getTime() &&
     guestCount === snap.guest_count &&
     roomId === snap.room_id;
   if (same) {
@@ -359,10 +371,14 @@ async function reschedule(
     return fail("invalid_transition", "訂位資料剛被變更，請重新整理後再試", 409);
   }
 
+  // A new day means the day-based reminders already sent were for the old date: let them go out again.
+  const newDay = taipeiDateString(new Date(start)) !== taipeiDateString(new Date(snap.start_time));
   const patch = {
-    start_time: intent.start,
-    end_time: intent.end,
     guest_count: guestCount,
+    ...intent.extra,
+    start_time: start,
+    end_time: end,
+    ...(newDay ? { is_reminded_7d: false, deposit_reminder_sent_at: null, deposit_urgent_reminder_sent_at: null } : {}),
     ...(roomId !== snap.room_id ? { room_id: roomId } : {}),
     is_notified: false,
     d1_guest_reminder_sent_at: null,
@@ -528,7 +544,8 @@ export const supabaseEffects: Effects = {
       notificationType: "booking_rescheduled",
       reservationId: s.id,
       recipientId: String(s.line_user_id),
-      eventKey: `${next.start}|${next.end}`,
+      // One key per change, not per destination: moving A → B → A → B must notify each time.
+      eventKey: `${next.start}|${next.end}|${randomUUID()}`,
       send: () =>
         sendLineFlexMessage(
           String(s.line_user_id),
@@ -575,7 +592,7 @@ export const supabaseEffects: Effects = {
       }),
       await branchLineGroupIdForReservation(db(), s.id),
       {
-        retryKey: stableLineRetryKey("booking-rescheduled-group", s.id, next.start, next.end, String(next.guestCount ?? "")),
+        retryKey: stableLineRetryKey("booking-rescheduled-group", s.id, next.start, next.end, String(next.guestCount ?? ""), randomUUID()),
       }
     );
   },
