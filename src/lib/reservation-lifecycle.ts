@@ -19,7 +19,8 @@ import { evaluateGuestCancel } from "@/lib/cancel-refund-policy";
 import { BOOKABLE_HTTP, checkBookable, type BookableReason } from "@/lib/bookable";
 import { logOps } from "@/lib/ops-log";
 import { taipeiDateString } from "@/lib/datetime";
-import { updateReservationAdmin } from "@/lib/supabase-admin";
+import { fetchRoom, updateReservationAdmin } from "@/lib/supabase-admin";
+import { computeReservationTotalPrice } from "@/lib/booking-utils";
 import { cancelReservationPreorder, lockReservationPreorder, requirePreorderReconfirmation } from "@/lib/reservation-preorder";
 import { resetLineReminderDeliveries } from "@/lib/line-delivery";
 import { deliverLineGuestNotification } from "@/lib/line-guest-delivery";
@@ -68,6 +69,7 @@ export type Snapshot = {
   end_time: string;
   guest_count: number | null;
   is_deposit_paid: boolean | null;
+  total_price?: number | null;
   booking_code: string;
   customer_name: string;
   phone: string;
@@ -181,6 +183,8 @@ export type Effects = {
   groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null; byStaff?: boolean }): Promise<void>;
   requestDeposit(id: string, actorUserId?: string | null): Promise<string | null>;
   sendReviewInvite(s: Snapshot): Promise<void>;
+  /** Room prices for re-pricing on reschedule; absent = leave total_price alone. */
+  roomPricing?(roomId: string): Promise<{ price_weekday: number; price_weekend: number } | null>;
   checkBookable: typeof checkBookable;
   audit(entry: Record<string, unknown>): void;
 };
@@ -392,7 +396,22 @@ async function reschedule(
     ...(roomId !== snap.room_id ? { room_id: roomId } : {}),
     is_notified: false,
     d1_guest_reminder_sent_at: null,
-  };
+  } as Record<string, unknown>;
+  // Re-price only when the stored total still equals the old slot's list price;
+  // a hand-edited total (discount etc.) is kept. Skipped once the deposit is paid: checkout credits half of total_price as the paid deposit, so changing it would misstate what was paid.
+  // A total the back office typed in this same edit is also a hand-edited total: it stays as typed.
+  const typedTotal =
+    intent.extra != null && "total_price" in intent.extra && Number(intent.extra.total_price) !== Number(snap.total_price);
+  if (!typedTotal && effects.roomPricing && snap.total_price != null && !snap.is_deposit_paid) {
+    const pricing = await effects.roomPricing(snap.room_id).catch(() => null); // best-effort: never block the reschedule
+    if (pricing) {
+      const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);
+      const newPricing = roomId === snap.room_id ? pricing : await effects.roomPricing(roomId).catch(() => null);
+      if (oldList === Number(snap.total_price) && newPricing) {
+        patch.total_price = computeReservationTotalPrice(newPricing, start, end);
+      }
+    }
+  }
   let sideEffectSnapshot = snap;
   if (effects.updateIfSnapshot) {
     const committed = await effects.updateIfSnapshot(snap.id, snapshotVersion(snap), patch);
@@ -482,7 +501,7 @@ export const supabaseEffects: Effects = {
     const { data } = await db()
       .from("reservations")
       .select(
-        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
+        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, total_price, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
       )
       .eq("id", id)
       .maybeSingle();
@@ -494,6 +513,10 @@ export const supabaseEffects: Effects = {
       is_deposit_paid: rest.is_deposit_paid == null ? null : Boolean(rest.is_deposit_paid),
       branch_name: first(first(room)?.branch)?.name ?? null,
     };
+  },
+  async roomPricing(roomId) {
+    const room = await fetchRoom(roomId);
+    return room ? { price_weekday: room.price_weekday, price_weekend: room.price_weekend } : null;
   },
   async update(id, patch) {
     await updateReservationAdmin(id, patch);
