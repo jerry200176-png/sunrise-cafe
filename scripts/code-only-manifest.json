@@ -1,8 +1,6 @@
 {
-  "baseline": "23634bfb8cdc4cffde0a37f6b14a807418b6f1a8",
+  "baseline": "178ce75303050e6fa2a4f199c62c78e327118863",
   "approved_files": {
-    "docs/agents/RULES_INDEX.yml": "0001478b7af249b547d4037fc2c5a73b487f3db2",
-    "docs/agents/check_rules_index.py": "1d543d84b54a014cd93358f95d80070b6391bf71",
     "src/app/api/admin/migrations/apply-market-parity/route.ts": "6d74238759a6b961d68ab1b806d1cef987905b0b",
     "src/app/api/booking-health/route.ts": "b3e54bbc1b81100fe849f9e5ffc3bca3f399a123",
     "src/app/api/diagnose/route.ts": "a07b288daeb1694b97348f625b91384485e5774d",
@@ -15,6 +13,5 @@
     "src/lib/supabase-fetch.ts": "c009b49ee08e696233dd39f3040539714786f41f",
     "src/lib/supabase-key-headers.test.ts": "61971c2371ebe9bb906538a597709cd8928f93d5",
     "src/lib/supabase-key-headers.ts": "9956b19438641a4f458b2f69ab4a90c303752fb5"
-  },
-  "review_base": "178ce75303050e6fa2a4f199c62c78e327118863"
+  }
 }
