@@ -369,8 +369,8 @@ async function reschedule(
     d1_guest_reminder_sent_at: null,
   } as Record<string, unknown>;
   // Re-price only when the stored total still equals the old slot's list price;
-  // a hand-edited total (discount etc.) is kept. Deposit differences are not auto-settled.
-  if (effects.roomPricing && snap.total_price != null) {
+  // a hand-edited total (discount etc.) is kept. Skipped once the deposit is paid: checkout credits half of total_price as the paid deposit, so changing it would misstate what was paid.
+  if (effects.roomPricing && snap.total_price != null && !snap.is_deposit_paid) {
     const pricing = await effects.roomPricing(snap.room_id).catch(() => null); // best-effort: never block the reschedule
     if (pricing) {
       const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);
