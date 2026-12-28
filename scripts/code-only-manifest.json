@@ -3,11 +3,23 @@
   "approved_files": {
     "docs/plans/2026-11-code-only-release.md": "184e7a0c184ed4bc851832a26e88082d371a7973",
     "scripts/code-only-release.py": "b5cac97149edd0e8ff82582390a2bc19dde9ad39",
+    "src/app/api/admin/migrations/apply-market-parity/route.ts": "6d74238759a6b961d68ab1b806d1cef987905b0b",
+    "src/app/api/booking-health/route.ts": "b3e54bbc1b81100fe849f9e5ffc3bca3f399a123",
+    "src/app/api/diagnose/route.ts": "a07b288daeb1694b97348f625b91384485e5774d",
     "src/app/api/reservations/[id]/route.test.ts": "6528260b610e2b737a334bbe031d194d92b85417",
     "src/app/api/reservations/[id]/route.ts": "4f525687d6da64459256967c6e1843bfd0ec5139",
+    "src/app/api/webhooks/line/route.ts": "100ca0527166ae4f4b06bd3a00bd48ab760d5a71",
+    "src/lib/expected-main-head.test.ts": "0b49fa242f4eddcae38b79bbb3ddcf9bb0e836c5",
+    "src/lib/expected-main-head.ts": "cbcb465ba0bdcdf2044087d9eefa9b2017a1eb60",
     "src/lib/line-cards.ts": "31619a05f959c5faa1387607feba4372b1173e69",
+    "src/lib/migration-verify.ts": "634f5e83aace251c1833bc5d74cd2d42596de1b7",
     "src/lib/reservation-lifecycle.test.ts": "87ffb31d622fa434f5e00e222c495aefddea1d11",
-    "src/lib/reservation-lifecycle.ts": "bef17bb9950762af96fb6292edc00d0065b4a1fc"
+    "src/lib/reservation-lifecycle.ts": "bef17bb9950762af96fb6292edc00d0065b4a1fc",
+    "src/lib/supabase-admin.ts": "57bee1d6ccfe8507a81c588cf25582d9fe28b954",
+    "src/lib/supabase-fetch.test.ts": "21512009cc6e1162805b0956e2198f056bd2818a",
+    "src/lib/supabase-fetch.ts": "c009b49ee08e696233dd39f3040539714786f41f",
+    "src/lib/supabase-key-headers.test.ts": "61971c2371ebe9bb906538a597709cd8928f93d5",
+    "src/lib/supabase-key-headers.ts": "9956b19438641a4f458b2f69ab4a90c303752fb5"
   },
-  "review_base": "65bab391fc6d1e65679e4b80a3953616662af8c4"
+  "review_base": "a4cf007a532ea398360701022fe11f87d26661ec"
 }
