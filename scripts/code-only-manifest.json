@@ -1,13 +1,13 @@
 {
-  "baseline": "873434f2a98c5d79294907726f650328d4342c08",
+  "baseline": "65bab391fc6d1e65679e4b80a3953616662af8c4",
   "approved_files": {
-    "CHANGELOG.md": "21f846783848738dc2ab4c9cb835dd405fffaaf3",
-    "docs/LINE.md": "5eacf91333c499a857d890baecdaec4d5ff5f4af",
-    "docs/plans/2026-11-code-only-release.md": "8362d8cd71f7c8c0e0718bcb73db1ed9a01843ac",
-    "scripts/code-only-release.py": "de3761c2bed88cef8fefb6161a013cc18aa9054a",
-    "src/app/api/webhooks/line/route.test.ts": "48404418d705419af61dc723b2a9b2dcb182a86f",
-    "src/app/api/webhooks/line/route.ts": "dda16385d960197ef9bdf7072fd643d3df0a8140",
-    "src/lib/line-ai-assistant.test.ts": "1a15c68569e1f0488905492db6a30a6698a8e9d5",
-    "src/lib/line-ai-assistant.ts": "950ace4e6f354130bc16d0ba0f69039dea5b207d"
-  }
+    "docs/plans/2026-11-code-only-release.md": "184e7a0c184ed4bc851832a26e88082d371a7973",
+    "scripts/code-only-release.py": "b5cac97149edd0e8ff82582390a2bc19dde9ad39",
+    "src/app/api/reservations/[id]/route.test.ts": "6528260b610e2b737a334bbe031d194d92b85417",
+    "src/app/api/reservations/[id]/route.ts": "4f525687d6da64459256967c6e1843bfd0ec5139",
+    "src/lib/line-cards.ts": "31619a05f959c5faa1387607feba4372b1173e69",
+    "src/lib/reservation-lifecycle.test.ts": "87ffb31d622fa434f5e00e222c495aefddea1d11",
+    "src/lib/reservation-lifecycle.ts": "bef17bb9950762af96fb6292edc00d0065b4a1fc"
+  },
+  "review_base": "65bab391fc6d1e65679e4b80a3953616662af8c4"
 }

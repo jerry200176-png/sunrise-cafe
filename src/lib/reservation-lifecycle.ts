@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * Reservation lifecycle: the one module that owns "what may happen to a
  * reservation, and everything that follows".
@@ -17,13 +18,15 @@ import type { ReservationStatus } from "@/types";
 import { evaluateGuestCancel } from "@/lib/cancel-refund-policy";
 import { BOOKABLE_HTTP, checkBookable, type BookableReason } from "@/lib/bookable";
 import { logOps } from "@/lib/ops-log";
-import { updateReservationAdmin } from "@/lib/supabase-admin";
+import { taipeiDateString } from "@/lib/datetime";
+import { fetchRoom, updateReservationAdmin } from "@/lib/supabase-admin";
+import { computeReservationTotalPrice } from "@/lib/booking-utils";
 import { cancelReservationPreorder, lockReservationPreorder, requirePreorderReconfirmation } from "@/lib/reservation-preorder";
 import { resetLineReminderDeliveries } from "@/lib/line-delivery";
 import { deliverLineGuestNotification } from "@/lib/line-guest-delivery";
 import { sendLineFlexMessage, buildReviewInviteFlex } from "@/lib/line";
 import { buildGuestBookingCancelledFlex, buildGuestBookingRescheduledFlex } from "@/lib/line-cards";
-import { sendLineFlexToBranchGroup, buildRescheduleGroupFlex } from "@/lib/line-notify";
+import { sendLineFlexToBranchGroup, buildRescheduleGroupFlex, buildGuestCancelledGroupFlex } from "@/lib/line-notify";
 import { branchLineGroupIdForReservation } from "@/lib/branch-line-group";
 import { stableLineRetryKey } from "@/lib/line-retry-key";
 import { sendDepositPaymentRequest } from "@/lib/payment-request-line";
@@ -41,7 +44,18 @@ export type Intent =
   | { type: "no_show" }
   | { type: "cancel"; reason?: CancelReason }
   | { type: "restore" }
-  | { type: "reschedule"; start: string; end: string; guestCount?: number | null };
+  | {
+      type: "reschedule";
+      /** Omitted = keep the current value, read from the same snapshot the write is checked against. */
+      start?: string;
+      end?: string;
+      guestCount?: number | null;
+      roomId?: string;
+      /** Other columns the back office saves in the same edit; written in the same statement or not at all. */
+      extra?: Record<string, unknown>;
+      /** The same edit records the deposit as paid against the current total: do not re-price. */
+      keepTotal?: boolean;
+    };
 
 export type Actor =
   | { kind: "admin"; userId?: string | null; label?: string | null }
@@ -57,6 +71,7 @@ export type Snapshot = {
   end_time: string;
   guest_count: number | null;
   is_deposit_paid: boolean | null;
+  total_price?: number | null;
   booking_code: string;
   customer_name: string;
   phone: string;
@@ -166,9 +181,12 @@ export type Effects = {
   resetReminders(id: string): Promise<void>;
   guestCancelled(s: Snapshot): Promise<void>;
   guestRescheduled(s: Snapshot, next: { start: string; end: string }): Promise<void>;
-  groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null }): Promise<void>;
+  groupCancelled(s: Snapshot): Promise<void>;
+  groupRescheduled(s: Snapshot, next: { start: string; end: string; guestCount: number | null; byStaff?: boolean }): Promise<void>;
   requestDeposit(id: string, actorUserId?: string | null): Promise<string | null>;
   sendReviewInvite(s: Snapshot): Promise<void>;
+  /** Room prices for re-pricing on reschedule; absent = leave total_price alone. */
+  roomPricing?(roomId: string): Promise<{ price_weekday: number; price_weekend: number } | null>;
   checkBookable: typeof checkBookable;
   audit(entry: Record<string, unknown>): void;
 };
@@ -281,6 +299,9 @@ export async function transitionReservation(
       if (intent.reason !== "deposit_deadline" && sideEffectSnapshot.line_user_id) {
         await safely("guest cancellation notify", () => effects.guestCancelled(sideEffectSnapshot));
       }
+      if (actor.kind === "guest") {
+        await safely("group cancel notify", () => effects.groupCancelled(sideEffectSnapshot));
+      }
       break;
     }
     case "confirm":
@@ -327,15 +348,18 @@ async function reschedule(
     return fail("invalid_transition", `目前狀態無法改期（${snap.status}）`, 409);
   }
   const guest = actor.kind === "guest";
+  const start = intent.start ?? snap.start_time;
+  const end = intent.end ?? snap.end_time;
   if (guest) {
     if (new Date(snap.start_time).getTime() - now < TWENTY_FOUR_HOURS_MS) {
       return fail("too_soon", "預約時間 24 小時內不可自行改期，請來電店家", 400);
     }
-    if (new Date(intent.start).getTime() - now < TWENTY_FOUR_HOURS_MS) {
+    if (new Date(start).getTime() - now < TWENTY_FOUR_HOURS_MS) {
       return fail("too_soon", "新時段須在 24 小時後，請選擇更晚的時間", 400);
     }
   }
-  const bookable = await effects.checkBookable(snap.room_id, intent.start, intent.end, {
+  const roomId = intent.roomId ?? snap.room_id;
+  const bookable = await effects.checkBookable(roomId, start, end, {
     actor: guest ? "guest" : "admin",
     excludeId: snap.id,
   });
@@ -343,22 +367,53 @@ async function reschedule(
 
   const guestCount = intent.guestCount ?? snap.guest_count;
   const same =
-    new Date(intent.start).getTime() === new Date(snap.start_time).getTime() &&
-    new Date(intent.end).getTime() === new Date(snap.end_time).getTime() &&
-    guestCount === snap.guest_count;
+    new Date(start).getTime() === new Date(snap.start_time).getTime() &&
+    new Date(end).getTime() === new Date(snap.end_time).getTime() &&
+    guestCount === snap.guest_count &&
+    roomId === snap.room_id;
   if (same) {
+    // Someone else already made this move: nothing to announce, but the rest of the edit still has to land.
+    if (intent.extra && Object.keys(intent.extra).length > 0) {
+      if (effects.updateIfSnapshot) {
+        const saved = await effects.updateIfSnapshot(snap.id, snapshotVersion(snap), intent.extra);
+        if (!saved) return fail("invalid_transition", "訂位資料剛被變更，請重新整理後再試", 409);
+      } else {
+        await effects.update(snap.id, intent.extra);
+      }
+      return { ok: true, status: snap.status, already: true };
+    }
     const latest = await effects.load(snap.id);
     if (latest && sameSnapshotVersion(latest, snap)) return { ok: true, status: snap.status, already: true };
     return fail("invalid_transition", "訂位資料剛被變更，請重新整理後再試", 409);
   }
 
+  // A new day means the day-based reminders already sent were for the old date: let them go out again.
+  const newDay = taipeiDateString(new Date(start)) !== taipeiDateString(new Date(snap.start_time));
   const patch = {
-    start_time: intent.start,
-    end_time: intent.end,
     guest_count: guestCount,
+    ...intent.extra,
+    start_time: start,
+    end_time: end,
+    ...(newDay ? { is_reminded_7d: false, deposit_reminder_sent_at: null, deposit_urgent_reminder_sent_at: null } : {}),
+    ...(roomId !== snap.room_id ? { room_id: roomId } : {}),
     is_notified: false,
     d1_guest_reminder_sent_at: null,
-  };
+  } as Record<string, unknown>;
+  // Re-price only when the stored total still equals the old slot's list price;
+  // a hand-edited total (discount etc.) is kept. Skipped once the deposit is paid: checkout credits half of total_price as the paid deposit, so changing it would misstate what was paid.
+  // A total the back office typed in this same edit is also a hand-edited total: it stays as typed.
+  const typedTotal =
+    intent.extra != null && "total_price" in intent.extra && Number(intent.extra.total_price) !== Number(snap.total_price);
+  if (!typedTotal && !intent.keepTotal && effects.roomPricing && snap.total_price != null && !snap.is_deposit_paid) {
+    const pricing = await effects.roomPricing(snap.room_id).catch(() => null); // best-effort: never block the reschedule
+    if (pricing) {
+      const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);
+      const newPricing = roomId === snap.room_id ? pricing : await effects.roomPricing(roomId).catch(() => null);
+      if (oldList === Number(snap.total_price) && newPricing) {
+        patch.total_price = computeReservationTotalPrice(newPricing, start, end);
+      }
+    }
+  }
   let sideEffectSnapshot = snap;
   if (effects.updateIfSnapshot) {
     const committed = await effects.updateIfSnapshot(snap.id, snapshotVersion(snap), patch);
@@ -367,8 +422,10 @@ async function reschedule(
   } else {
     await effects.update(snap.id, patch);
   }
-  await effects.requirePreorderReconfirmation(snap.id, guest ? "guest_reschedule" : "admin_reservation_change", actorLabel(actor));
-  await effects.resetReminders(snap.id);
+  // The move is committed: a failure below must not swallow the record or the notices.
+  await safely("preorder reconfirmation", () =>
+    effects.requirePreorderReconfirmation(snap.id, guest ? "guest_reschedule" : "admin_reservation_change", actorLabel(actor)));
+  await safely("reset reminders", () => effects.resetReminders(snap.id));
   effects.audit({
     reservation_id: snap.id,
     booking_code: sideEffectSnapshot.booking_code,
@@ -379,11 +436,14 @@ async function reschedule(
     actor_id: actorLabel(actor),
     old_start: snap.start_time,
     new_start: sideEffectSnapshot.start_time,
+    old_end: snap.end_time,
+    new_end: sideEffectSnapshot.end_time,
+    ...(roomId !== snap.room_id ? { old_room_id: snap.room_id, new_room_id: roomId } : {}),
   });
   const next = { start: sideEffectSnapshot.start_time, end: sideEffectSnapshot.end_time };
   const notifySnapshot = { ...sideEffectSnapshot, start_time: snap.start_time, end_time: snap.end_time };
   if (notifySnapshot.line_user_id) await safely("guest reschedule notify", () => effects.guestRescheduled(notifySnapshot, next));
-  await safely("group reschedule notify", () => effects.groupRescheduled(notifySnapshot, { ...next, guestCount }));
+  await safely("group reschedule notify", () => effects.groupRescheduled(notifySnapshot, { ...next, guestCount, byStaff: !guest }));
   return { ok: true, status: snap.status };
 }
 
@@ -443,7 +503,7 @@ export const supabaseEffects: Effects = {
     const { data } = await db()
       .from("reservations")
       .select(
-        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
+        "id, status, room_id, start_time, end_time, guest_count, is_deposit_paid, total_price, booking_code, customer_name, phone, line_user_id, review_invited_at, room:rooms(branch:branches(name))"
       )
       .eq("id", id)
       .maybeSingle();
@@ -455,6 +515,10 @@ export const supabaseEffects: Effects = {
       is_deposit_paid: rest.is_deposit_paid == null ? null : Boolean(rest.is_deposit_paid),
       branch_name: first(first(room)?.branch)?.name ?? null,
     };
+  },
+  async roomPricing(roomId) {
+    const room = await fetchRoom(roomId);
+    return room ? { price_weekday: room.price_weekday, price_weekend: room.price_weekend } : null;
   },
   async update(id, patch) {
     await updateReservationAdmin(id, patch);
@@ -517,7 +581,8 @@ export const supabaseEffects: Effects = {
       notificationType: "booking_rescheduled",
       reservationId: s.id,
       recipientId: String(s.line_user_id),
-      eventKey: `${next.start}|${next.end}`,
+      // One key per change, not per destination: moving A → B → A → B must notify each time.
+      eventKey: `${next.start}|${next.end}|${randomUUID()}`,
       send: () =>
         sendLineFlexMessage(
           String(s.line_user_id),
@@ -535,9 +600,23 @@ export const supabaseEffects: Effects = {
         ),
     });
   },
+  async groupCancelled(s) {
+    await sendLineFlexToBranchGroup(
+      `客人取消：${s.customer_name}`,
+      buildGuestCancelledGroupFlex({
+        customerName: s.customer_name,
+        phone: s.phone,
+        bookingCode: s.booking_code,
+        startTime: s.start_time,
+        endTime: s.end_time,
+      }),
+      await branchLineGroupIdForReservation(db(), s.id),
+      { retryKey: stableLineRetryKey("booking-cancelled-group", s.id, randomUUID()) }
+    );
+  },
   async groupRescheduled(s, next) {
     await sendLineFlexToBranchGroup(
-      `客人改期：${s.customer_name}`,
+      `${next.byStaff ? "後台改期" : "客人改期"}：${s.customer_name}`,
       buildRescheduleGroupFlex({
         customerName: s.customer_name,
         phone: s.phone,
@@ -546,10 +625,11 @@ export const supabaseEffects: Effects = {
         oldEnd: s.end_time,
         newStart: next.start,
         newEnd: next.end,
+        byStaff: next.byStaff,
       }),
       await branchLineGroupIdForReservation(db(), s.id),
       {
-        retryKey: stableLineRetryKey("booking-rescheduled-group", s.id, next.start, next.end, String(next.guestCount ?? "")),
+        retryKey: stableLineRetryKey("booking-rescheduled-group", s.id, next.start, next.end, String(next.guestCount ?? ""), randomUUID()),
       }
     );
   },
