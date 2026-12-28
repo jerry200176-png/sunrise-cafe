@@ -348,6 +348,34 @@ describe("restore (還原)", () => {
   });
 });
 
+describe("reschedule re-pricing", () => {
+  // Taipei Mon 2030-01-07 10:00 (weekday) -> Sat 2030-01-12 10:00 (weekend), 2h.
+  const wkStart = "2030-01-07T02:00:00.000Z", wkEnd = "2030-01-07T04:00:00.000Z";
+  const weStart = "2030-01-12T02:00:00.000Z", weEnd = "2030-01-12T04:00:00.000Z";
+  const pricing = async () => ({ price_weekday: 300, price_weekend: 500 });
+
+  it("re-prices a weekday booking moved to the weekend", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600 });
+    w.fx.roomPricing = pricing;
+    expect(await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin)).toMatchObject({ ok: true });
+    expect(w.row.total_price).toBe(1000);
+  });
+
+  it("leaves the total alone once the deposit is paid", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 600, is_deposit_paid: true });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin);
+    expect(w.row.total_price).toBe(600);
+  });
+
+  it("keeps a hand-edited total", async () => {
+    const w = world({ start_time: wkStart, end_time: wkEnd, total_price: 450 });
+    w.fx.roomPricing = pricing;
+    await run(w, { type: "reschedule", start: weStart, end: weEnd }, admin);
+    expect(w.row.total_price).toBe(450);
+  });
+});
+
 describe("reschedule compare-and-set", () => {
   it("does not report an unchanged request as already successful from a stale snapshot", async () => {
     const w = world();
