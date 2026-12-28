@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApiAuth } from "@/lib/admin-api-auth";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 /**
  * 診斷：從伺服器連到 Supabase 是否成功，並回傳詳細錯誤。
@@ -27,8 +28,7 @@ export async function GET(request: NextRequest) {
     const res = await fetch(target, {
       method: "GET",
       headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
+        ...supabaseKeyHeaders(key),
         "Content-Type": "application/json",
       },
       cache: "no-store",

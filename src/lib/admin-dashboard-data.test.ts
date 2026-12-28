@@ -56,6 +56,13 @@ describe("admin-dashboard-data", () => {
     expect(stats.roomsBookedCount).toBe(1);
   });
 
+  it("a no-show does not occupy the room, before or after the slot is booked again", () => {
+    const at = new Date("2026-07-10T03:00:00.000Z");
+    const noShow = { ...reservations[0], status: "no_show" };
+    expect(buildDashboardStats("2026-07-10", [noShow], rooms, at)).toMatchObject({ roomsInUseCount: 0, roomsBookedCount: 0 });
+    expect(buildDashboardStats("2026-07-10", [noShow, reservations[0]], rooms, at)).toMatchObject({ roomsInUseCount: 1, roomsBookedCount: 1 });
+  });
+
   it("uses Taipei calendar boundaries for stats and trend", () => {
     const boundaryReservations: DashboardReservation[] = [
       { ...reservations[0], start_time: "2026-07-09T16:00:00.000Z", end_time: "2026-07-09T18:00:00.000Z" },

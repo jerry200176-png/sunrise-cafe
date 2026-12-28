@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/admin-api-auth";
 import { migrationPaused } from "@/lib/migration-pause";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 const COLUMNS = [
   { table: "reservations", column: "guest_confirmed_at" },
@@ -31,7 +32,7 @@ async function probeColumn(
   try {
     const res = await fetch(
       `${url.replace(/\/$/, "")}/rest/v1/${table}?select=${column}&limit=1`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` } }
+      { headers: supabaseKeyHeaders(key) }
     );
     if (res.status === 200) return { exists: true };
   } catch { /* Expose only a fixed status, not upstream connection details. */ }

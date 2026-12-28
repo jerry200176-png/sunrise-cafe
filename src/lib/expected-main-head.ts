@@ -1,3 +1,4 @@
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 /**
  * Trusted main-head metadata recorded by the repository's production workflow.
  *
@@ -74,8 +75,7 @@ export async function fetchExpectedMainHead(
     try {
       const response = await fetchImpl(`${baseUrl}/rest/v1/ops_events?${query.toString()}`, {
         headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`,
+          ...supabaseKeyHeaders(serviceKey),
         },
         cache: "no-store",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

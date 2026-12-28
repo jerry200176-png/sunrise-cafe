@@ -153,12 +153,14 @@ export function buildDashboardStats(
     (r) =>
       r.status !== "cancelled" &&
       r.status !== "completed" &&
+      r.status !== "no_show" &&
       r.start_time <= nowIso &&
       r.end_time > nowIso
   );
   const bookedOnDate = reservations.filter(
     (r) =>
       r.status !== "cancelled" &&
+      r.status !== "no_show" &&
       r.start_time < dayEnd &&
       r.end_time > dayStart
   );
