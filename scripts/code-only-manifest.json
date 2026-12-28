@@ -2,6 +2,7 @@
   "baseline": "c45cb88751f251c7f1232d08a1c6cbef617f8973",
   "approved_files": {
     ".claude/skills/verify/SKILL.md": "e2bcaaa60f21c6f812d20762332b99c17c74dc50",
+    "CHANGELOG.md": "4be761ce4ab6de27491449a2c769dfd69952786f",
     "e2e/guest-self-service.spec.ts": "295d33f62d154f8b27e1bf0152eface5e97420ed",
     "src/app/book/query/page.tsx": "680ea045b5b02da441a695270a1a4e2c7675adee",
     "src/lib/i18n/translations.ts": "9e289650883361ba48ff05e36a50a20a7049d89b"
