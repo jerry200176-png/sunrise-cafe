@@ -29,7 +29,6 @@ const REPEAT_TTL_S = 60;
 const COUNTER_TTL_S = 2 * 24 * 60 * 60;
 const FACTS_TIMEOUT_MS = 5_000;
 
-export const AI_FALLBACK_TEXT = "這個問題我不確定，店員會盡快回覆您。";
 export const AI_LIMIT_TEXT = "今天的自動回覆已達上限，店員會盡快回覆您。也可以直接使用下方按鈕：";
 export const AI_TOO_LONG_TEXT = "訊息有點長，請用一兩句話問我，或使用下方按鈕：";
 
@@ -135,7 +134,8 @@ type Usage = {
   cache_read_input_tokens: number | null;
 };
 export type AssistantResult = {
-  text: string;
+  /** null = 不回客人，留給店員。 */
+  text: string | null;
   outcome: "answer" | "repeat" | "limit" | "too_long" | "refusal" | "incomplete" | "error";
   usage?: Usage;
 };
@@ -160,7 +160,8 @@ async function bump(redis: Redis, key: string): Promise<number> {
 
 /**
  * Answer one guest message. `accountKey` identifies the LINE account that got it (one daily cap per account).
- * Never throws: any failure becomes a safe fallback text.
+ * Never throws. When the AI has no usable answer (refusal, cut off, failure) `text` is null: send nothing
+ * and leave the message in the chat for staff.
  */
 export async function askAssistant(p: {
   accountKey: string;
@@ -208,8 +209,8 @@ export async function askAssistant(p: {
 
     measured = counters(response.usage);
     const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
-    if (response.stop_reason === "refusal" || !text) return { text: AI_FALLBACK_TEXT, outcome: "refusal", ...measured };
-    if (response.stop_reason !== "end_turn") return { text: AI_FALLBACK_TEXT, outcome: "incomplete", ...measured };
+    if (response.stop_reason === "refusal" || !text) return { text: null, outcome: "refusal", ...measured };
+    if (response.stop_reason !== "end_turn") return { text: null, outcome: "incomplete", ...measured };
 
     await Promise.all([
       redis.set(historyKey, [...history, asked, { role: "assistant", content: text }].slice(-HISTORY_MESSAGES), { ex: HISTORY_TTL_S }),
@@ -223,6 +224,6 @@ export async function askAssistant(p: {
       : err instanceof Anthropic.APIError ? `api_${err.status}`
       : "internal";
     console.error(`[ai-assistant] ${kind}`);
-    return { text: AI_FALLBACK_TEXT, outcome: "error", ...measured };
+    return { text: null, outcome: "error", ...measured };
   }
 }

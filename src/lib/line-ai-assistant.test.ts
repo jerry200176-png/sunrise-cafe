@@ -24,7 +24,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Object.assign(Anthropic, { APIError, RateLimitError: class extends APIError {}, AuthenticationError: class extends APIError {}, APIConnectionError: class extends APIError {} }) };
 });
 
-import { AI_FALLBACK_TEXT, AI_LIMIT_TEXT, AI_TOO_LONG_TEXT, GUEST_DAILY_LIMIT, aiAssistantEnabled, askAssistant, buildStoreFacts, worthAnswering } from "./line-ai-assistant";
+import { AI_LIMIT_TEXT, AI_TOO_LONG_TEXT, GUEST_DAILY_LIMIT, aiAssistantEnabled, askAssistant, buildStoreFacts, worthAnswering } from "./line-ai-assistant";
 
 const ask = (question: string, userId = "U1") => askAssistant({ accountKey: "default", userId, question, facts: async () => "FACTS" });
 const says = (text: string, stop_reason = "end_turn") => ({ content: [{ type: "text", text }], stop_reason });
@@ -110,7 +110,7 @@ describe("askAssistant", () => {
     h.create.mockResolvedValueOnce({ ...says("未完整", "max_tokens"), usage });
     const incomplete = await ask("讀到一半");
     expect(incomplete).toEqual({
-      text: AI_FALLBACK_TEXT, outcome: "incomplete",
+      text: null, outcome: "incomplete",
       usage: { input_tokens: 21, output_tokens: 12, cache_creation_input_tokens: 3, cache_read_input_tokens: 100 },
     });
     expect((await ask("讀到一半")).outcome).toBe("answer");
@@ -137,9 +137,9 @@ describe("askAssistant", () => {
     expect(h.ttl.size).toBe(2); // both daily counters expire
   });
 
-  it("falls back when the store data cannot be read", async () => {
+  it("has no answer when the store data cannot be read", async () => {
     const result = await askAssistant({ accountKey: "default", userId: "U9", question: "幾點開", facts: async () => { throw new Error("db down"); } });
-    expect(result).toEqual({ text: AI_FALLBACK_TEXT, outcome: "error" });
+    expect(result).toEqual({ text: null, outcome: "error" });
     expect(h.create).not.toHaveBeenCalled();
   });
 
@@ -148,10 +148,10 @@ describe("askAssistant", () => {
     expect(h.create).not.toHaveBeenCalled();
   });
 
-  it("falls back to a safe sentence on a refusal or an API failure", async () => {
+  it("has no answer on a refusal or an API failure", async () => {
     h.create.mockResolvedValueOnce(says("", "refusal"));
-    expect(await ask("a")).toEqual({ text: AI_FALLBACK_TEXT, outcome: "refusal" });
+    expect(await ask("a")).toEqual({ text: null, outcome: "refusal" });
     h.create.mockRejectedValueOnce(new Error("boom"));
-    expect(await ask("b")).toEqual({ text: AI_FALLBACK_TEXT, outcome: "error" });
+    expect(await ask("b")).toEqual({ text: null, outcome: "error" });
   });
 });

@@ -38,10 +38,9 @@
 
 - 客人問「還有包廂嗎？」店員要翻聊天紀錄、對照滿房表
 - 訂金截圖散落在群組，誰付過、誰沒付，要靠人工記憶
-- 逾期未付的訂位不敢釋放，怕得罪客人；放了又怕雙重訂位
-- 候補客人要靠店員手動通知，常常錯過黃金時間
+- 逾期未付的訂位要靠人記得追；不敢放，怕得罪客人，放了又怕雙重訂位
 
-**昇昇系統把這些變成可預測的流程**——客人自助訂位、系統追訂金、逾期自動釋放、候補自動通知；店員在後台審核、確認、看 KPI，而不是在 LINE 裡當人肉資料庫。
+**昇昇系統把這些變成可預測的流程**——客人自助訂位、系統提醒訂金（逾期不自動取消，由店家決定）；店員在後台審核、確認、看 KPI，而不是在 LINE 裡當人肉資料庫。
 
 ---
 
@@ -51,12 +50,10 @@
 
 1. 客人在網站選分店、包廂、時段，送出訂位
 2. 後台確認後，**客人 Bot** 推送訂金請求；**群組 Bot** 通知店內有新單
-3. 客人回傳付款截圖或關鍵字 → 進入審核佇列（或符合規則時自動標記）
-4. 訂金逾期 → Cron 自動釋放名額 → 觸發候補通知
+3. 客人回傳付款截圖或關鍵字 → 進入審核佇列，店員確認後才算收到
+4. 訂金快到期或逾期 → Cron 發提醒；訂位**不會自動取消**，由店家決定
 5. 每日 20:00（台灣）→ 群組收到明日訂位清單
 6. Executive Dashboard 彙整訂金率、審核 SLA、部署健康——**用數據決策，不靠感覺**
-
-工程面還有一層 **AI Engineering Orchestrator**：任務牆排序下一項工作、自主迴圈在 GitHub 上持續合併改進、失敗時寫入學習紀錄而非原地打轉。（見 [工程自主運轉](#4-工程自主運轉)）
 
 ---
 
@@ -75,35 +72,19 @@
 - 儀表板：今日統計、可用包廂、時間軸視圖
 - 付款審核：截圖審核、SLA 追蹤（[`/admin/payments`](https://sunrise-cafe-six.vercel.app/admin/payments)）
 - 多分店、包廂、菜單、點餐訂單管理
-- **Executive Dashboard** [`/admin/executive`](https://sunrise-cafe-six.vercel.app/admin/executive)：North Star KPI、營運風險、工程任務牆
+- **Executive Dashboard** [`/admin/executive`](https://sunrise-cafe-six.vercel.app/admin/executive)：North Star KPI、營運風險
 
 ### 3. 營運自動化
 
 - 每日 **20:00 台灣時間** 推播明日訂位至 LINE 群組（多分店各自推播）
-- 訂金逾期自動釋放 + 候補通知（期限 = min(建立後 24h, 訂位開始時間)）
+- 訂金提醒（期限 = max(建立後 48 小時, 開始前 6 小時)，最晚到訂位開始；逾期不自動取消）
 - 付款截圖 → `payment_events` 審核工作流 → 群組/客人通知
+- 候補功能已停用（#685）：滿額時請客人改選日期或包廂
 - Cron 健康、部署 SHA parity、migration 狀態——Executive API 即時可查
-
-### 4. 工程自主運轉
-
-借鑑 [AI-company](https://github.com/CronusL-1141/AI-company) 任務牆 / 失敗煉金 / 停滯偵測概念，以 **bash + GitHub Actions** 落地（無額外 Python 後端）：
-
-| 機制 | 說明 | 入口 |
-|------|------|------|
-| **Task Wall** | 評分排序下一項可執行工程任務 | `npm run cto:task-wall` · `GET /api/admin/orchestrator` |
-| **Autonomous Loop** | 每日無人值守迭代：選任務 → 實作 → PR → 合併 | `.github/workflows/autonomous-loop.yml` |
-| **Failure Alchemy** | CI/驗證失敗時寫入防禦規則與案例 | `orchestrator/failure-learnings.jsonl` |
-| **Stall Check** | 72h 無迭代、PR 卡住、重複失敗時告警 | `npm run cto:stall-check` |
-| **Governance Gate** | 生產穩定 / GitHub 衛生未過則優先治理任務 | `npm run cto:governance` |
-
-完整對照與採用決策：[`docs/internal/automation/AI_COMPANY_ADOPTION.md`](docs/internal/automation/AI_COMPANY_ADOPTION.md)  
-工程 SSOT：[`docs/internal/automation/ORCHESTRATOR.md`](docs/internal/automation/ORCHESTRATOR.md)
 
 ---
 
 ## 系統架構
-
-### 產品層（客人與店員）
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -122,23 +103,6 @@
 │   PostgreSQL    雙 Bot 架構    監控 / Rate limit             │
 │                                                             │
 │  店內電腦 ── print-bridge (Node.js) ── 熱感印表機            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 工程層（持續改進）
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│              CTO Orchestrator (bash + JSON SSOT)             │
-│   discover → prioritize → plan → execute → verify → record   │
-│         │              │              │                     │
-│         ▼              ▼              ▼                     │
-│   task-catalog    task-wall.json   autonomous-loop.yml       │
-│   priority.json   stall.json       GitHub PR / merge         │
-│                   failure-learnings.jsonl                     │
-│         │                                                   │
-│         ▼                                                   │
-│   /admin/executive  ·  GET /api/admin/orchestrator         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -162,10 +126,9 @@
 | 面向 | LINE 人工 + 表格 | 通用訂位 SaaS | 昇昇系統 |
 |------|------------------|---------------|----------|
 | **台灣 LINE 訂金** | 截圖散落群組 | 多半不支援或需另接金流 | 雙 Bot + 審核佇列 + 話術資料庫驅動 |
-| **逾期釋放** | 店員不敢放 | 固定規則，難客製 | min(24h, 訂位開始) + 候補自動通知 |
+| **訂金逾期** | 靠店員記得追 | 固定規則，難客製 | 自動提醒，是否取消由店家決定 |
 | **多分店** | 每店一套群組 | 常見但 LINE 整合弱 | `branches.line_group_id` 各自推播 |
 | **後台 KPI** | 無 | 報表偏銷售 | Executive：訂金率、審核 SLA、部署/migration |
-| **工程演進** | 外包一次交件 | 平台方 roadmap | 自主 orchestrator + task wall + GHA loop |
 | **資料主權** | 分散在聊天室 | 平台託管 | 自架 Supabase + 可 fork 擴展 |
 
 產品定位與路線圖：[`docs/PRODUCT.md`](docs/PRODUCT.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md)
@@ -192,21 +155,12 @@ npm run dev
 # → http://localhost:3000
 ```
 
-### 工程指揮（可選）
-
-```bash
-npm run cto:orchestrator    # 發現信號 → 排序任務 → 產出 ORCHESTRATOR_PLAN.md
-npm run cto:task-wall       # 更新任務牆 JSON
-npm run cto:governance      # 治理 gate（PASS 才能衝功能）
-npm run cto:outcomes        # 擷取 Executive KPI 快照
-```
-
 ---
 
 ## 測試與品質
 
 ```bash
-npm test                  # Vitest 單元測試（180+）
+npm test                  # Vitest 單元測試
 npm run lint              # ESLint
 npm run design:audit      # Anti-AI-slop 掃描（Hallmark-inspired）
 npm run verify:migrations # DB migration 一致性
@@ -221,15 +175,12 @@ npm run build && npm run test:e2e   # Playwright E2E
 
 | 階段 | 說明 |
 |------|------|
-| PR | Lint → Unit tests → Migration verify → Build → Playwright |
-| Merge `main` | Vercel production deploy |
-| Post-deploy | `verify-production` 比對 `/api/version` SHA |
-| 每日 | `autonomous-loop.yml` 自主工程迭代（bounded） |
-| 每日 | `orchestrator.yml` 心跳 + plan artifact |
+| PR | GitHub Actions：lint、測試、型別、migration 檢查、build、發版核准清單、Playwright（[`ci.yml`](.github/workflows/ci.yml)） |
+| Merge `main` | 啟動 [Production code-only release](.github/workflows/production-code-only.yml)；變更與核准清單一致才建立正式部署。**合併不等於已上線** |
+| 上線後 | [Verify Production](.github/workflows/verify-production.yml) 唯讀核對；正式版本以 `GET /api/version` 為準 |
+| 每日 | `orchestrator.yml` 心跳與計畫產出 |
 
-```bash
-vercel --prod   # 手動部署（見 docs/RUNBOOK.md）
-```
+Vercel 的 Git 自動部署已對 `main` 停用（[`vercel.json`](vercel.json)），不要手動部署。資料庫變更另行處理（[`docs/MIGRATIONS.md`](docs/MIGRATIONS.md)）。
 
 環境變數：[`docs/ENV.md`](docs/ENV.md) · 初次部署：[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
@@ -267,22 +218,19 @@ vercel --prod   # 手動部署（見 docs/RUNBOOK.md）
 | [DECISIONS.md](docs/DECISIONS.md) | 技術決策 ADR |
 | [CHANGELOG.md](CHANGELOG.md) | 版本紀錄 |
 
-### 工程與自主運轉（內部）
+### 工程（內部）
 
 | 文件 | 說明 |
 |------|------|
-| [CLAUDE.md](CLAUDE.md) | Agent 工作手冊（架構地雷、LINE 雙 channel） |
+| [AGENTS.md](AGENTS.md) | Agent 工作規則（指令、領域紅線、LINE 雙 channel） |
 | [internal/README.md](docs/internal/README.md) | 內部文件總索引 |
-| [ORCHESTRATOR.md](docs/internal/automation/ORCHESTRATOR.md) | 工程編排 SSOT |
-| [AI_COMPANY_ADOPTION.md](docs/internal/automation/AI_COMPANY_ADOPTION.md) | AI-company 參考評估 |
-| [CTO_OS_V2.md](docs/internal/automation/CTO_OS_V2.md) | 公司級工程節奏 |
 
 ---
 
 ## 安全
 
 - Admin session 驗證 + RBAC（`owner` / `branch_manager` / `staff` / `finance`）
-- Rate limiting（Upstash；未設定時 fail-open）
+- Rate limiting（Upstash；未設定或逾時時改用單一執行個體的記憶體限流）
 - Sentry 錯誤追蹤
 - 漏洞回報：[`SECURITY.md`](SECURITY.md)
 

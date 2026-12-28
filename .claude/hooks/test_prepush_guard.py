@@ -100,4 +100,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # CI runs this file; the Stop hook's self-check rides along.
+    sys.exit(main() or subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_stop_gate.py")]))

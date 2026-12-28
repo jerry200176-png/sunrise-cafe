@@ -47,8 +47,10 @@ describe("booking-draft", () => {
       phone: "0912345678",
       email: "",
       guestCount: 4,
+      notes: "慶生",
     });
     const loaded = loadBookingDraft();
+    expect(loaded?.notes).toBe("慶生");
     expect(loaded?.step).toBe("form");
     expect(loaded?.phone).toBe("0912345678");
     clearBookingDraft();

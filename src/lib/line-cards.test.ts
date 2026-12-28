@@ -15,6 +15,7 @@ import {
   buildReminderDigestFlexChunks,
   buildReminderFlex,
   buildRescheduleGroupFlex,
+  buildGuestCancelledGroupFlex,
   buildReviewInviteFlex,
 } from "@/lib/line-cards";
 
@@ -155,6 +156,12 @@ describe("line-cards LINE API shape", () => {
       newStart: "2026-07-16T14:00:00+08:00",
       newEnd: "2026-07-16T16:00:00+08:00",
     }), "reschedule");
+    assertValidBubble(buildGuestCancelledGroupFlex({
+      customerName: "測試",
+      phone: "0912345678",
+      bookingCode: "ABC123",
+      ...times,
+    }), "guest-cancelled");
   });
 
   it("reminder Flex includes confirm attendance CTA when URL provided", () => {
