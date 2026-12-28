@@ -371,7 +371,7 @@ async function reschedule(
   // Re-price only when the stored total still equals the old slot's list price;
   // a hand-edited total (discount etc.) is kept. Deposit differences are not auto-settled.
   if (effects.roomPricing && snap.total_price != null) {
-    const pricing = await effects.roomPricing(snap.room_id);
+    const pricing = await effects.roomPricing(snap.room_id).catch(() => null); // best-effort: never block the reschedule
     if (pricing) {
       const oldList = computeReservationTotalPrice(pricing, snap.start_time, snap.end_time);
       if (oldList === Number(snap.total_price)) {
