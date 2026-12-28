@@ -62,6 +62,15 @@ describe("booking meals submit", () => {
     expect(mocks.sendLineFlexToBranchGroup).not.toHaveBeenCalled();
   });
 
+  it("rejects an oversized or non-string note before any write (#723)", async () => {
+    for (const notes of ["a".repeat(201), 123]) {
+      const response = await POST(request({ notes }));
+      expect(response.status).toBe(400);
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.insertReservationAdmin).not.toHaveBeenCalled();
+  });
+
   it("uses the atomic RPC and server-computed room price when meals are selected", async () => {
     const meals = [{ menu_item_id: "00000000-0000-0000-0000-000000000002", quantity: 2, option_ids: [] }];
     const response = await POST(request({ meal_items: meals }));

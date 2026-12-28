@@ -1,9 +1,14 @@
 {
-  "baseline": "54de8fde17b1dddba8271d2faa3fa748f78437c7",
+  "baseline": "c45cb88751f251c7f1232d08a1c6cbef617f8973",
   "approved_files": {
-    ".claude/hooks/stop_gate.py": "e535c95922f0af12ad8aa23ab4949e81f665226b",
-    ".claude/hooks/test_prepush_guard.py": "204e317c4ec0a911cdda0853af7c2ec49262feb3",
-    ".claude/hooks/test_stop_gate.py": "9453be831e9c21384382ce54c640f159c7984120",
-    ".claude/settings.json": "f544e353e5eb3f16f047048e83e8a57d2d071a57"
+    "src/app/admin/today/page.tsx": "d371bc96050ffcae96a9cfe929b5450d0f833638",
+    "src/app/api/reservations/route.test.ts": "c20558cbe2ca3e0530600110d3fddaabcf19527a",
+    "src/app/api/reservations/route.ts": "c22148563c1c8b208b996ecd725351497c0411e4",
+    "src/app/book/page.tsx": "1e7e5cb4c0fecfd007eb19596d48189a5739dae9",
+    "src/lib/admin-today.test.ts": "e6e6c31c15fa3e55062e972d7ac018640445ec12",
+    "src/lib/admin-today.ts": "d16c124a4b24b22f56744d9ff4ad6cdc5734d933",
+    "src/lib/booking-draft.test.ts": "3a8198fa353bf1958af5ffcad9c083886376ea76",
+    "src/lib/booking-draft.ts": "7bf6bad72c4f1adeac9ab3d363e0b504ae4f9824",
+    "src/lib/i18n/translations.ts": "2ba1ff0c82694c06a96fdfc1c69f07bf8a698a1d"
   }
 }
