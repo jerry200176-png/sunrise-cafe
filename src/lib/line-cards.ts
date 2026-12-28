@@ -618,12 +618,14 @@ export function buildRescheduleGroupFlex(params: {
   oldEnd: string;
   newStart: string;
   newEnd: string;
+  /** The change was made in the back office, not by the guest. */
+  byStaff?: boolean;
 }): LineFlexContainer {
   const oldRows = dateTimeRows(params.oldStart, params.oldEnd);
   const newRows = dateTimeRows(params.newStart, params.newEnd);
   return flexBubble({
     icon: "📅",
-    title: "客人自行改期",
+    title: params.byStaff ? "後台改期" : "客人自行改期",
     subtitle: params.bookingCode,
     accentColor: LINE_BRAND.caramel,
     rows: [

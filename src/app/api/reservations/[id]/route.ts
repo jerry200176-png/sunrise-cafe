@@ -125,15 +125,53 @@ export async function PATCH(
       if ("intent" in planned) intent = planned.intent;
     }
 
-    if (Object.keys(patch).length > 0) await updateReservationAdmin(id, patch);
+    // A time change on an upcoming booking goes through the lifecycle, like a guest's own reschedule: it
+    // checks the slot, records the old and new times, tells the guest and the staff group, and resets the
+    // reminders (#731). The rest of the edit rides in the same write, so a refused slot saves nothing.
+    // Seated or finished bookings, and edits that also move the booking out of the upcoming states
+    // (cancel, no-show…), keep the plain write: a "moved" notice there would only contradict the next one.
+    let reschedule: Extract<Intent, { type: "reschedule" }> | null = null;
+    if ((patch.start_time !== undefined || patch.end_time !== undefined) && (!intent || intent.type === "confirm")) {
+      const current = await loadReservation(id);
+      if (!current) return NextResponse.json({ error: "找不到訂位" }, { status: 404 });
+      const timeChanged =
+        (patch.start_time !== undefined && new Date(String(patch.start_time)).getTime() !== new Date(current.start_time).getTime()) ||
+        (patch.end_time !== undefined && new Date(String(patch.end_time)).getTime() !== new Date(current.end_time).getTime());
+      if (timeChanged && (current.status === "pending" || current.status === "confirmed")) {
+        const { start_time, end_time, room_id, guest_count, ...extra } = patch;
+        reschedule = {
+          type: "reschedule",
+          ...(start_time !== undefined ? { start: String(start_time) } : {}),
+          ...(end_time !== undefined ? { end: String(end_time) } : {}),
+          ...(guest_count != null ? { guestCount: guest_count } : {}),
+          ...(room_id !== undefined ? { roomId: room_id } : {}),
+          extra: guest_count === null ? { ...extra, guest_count: null } : extra,
+          ...(dep.paid === true ? { keepTotal: true } : {}),
+        };
+      } else if (!timeChanged) {
+        // The edit form always sends both times. Unchanged ones are not written back, so a notes-only
+        // save cannot undo a move someone else made in between.
+        delete patch.start_time;
+        delete patch.end_time;
+      }
+    }
 
     let paymentNotification: NotifyPaymentApprovedResult | null = null;
 
-    if (
-      patch.start_time !== undefined || patch.end_time !== undefined ||
-      patch.guest_count !== undefined || patch.room_id !== undefined
-    ) {
-      await requirePreorderReconfirmation(id, "admin_reservation_change", ctx.user_id ?? ctx.role);
+    if (reschedule) {
+      const moved = await transitionReservation(id, reschedule, { kind: "admin", userId: ctx.user_id, label: ctx.role });
+      if (!moved.ok) {
+        const { status, body } = transitionHttp(moved);
+        return NextResponse.json(body, { status });
+      }
+    } else {
+      if (Object.keys(patch).length > 0) await updateReservationAdmin(id, patch);
+      if (
+        patch.start_time !== undefined || patch.end_time !== undefined ||
+        patch.guest_count !== undefined || patch.room_id !== undefined
+      ) {
+        await requirePreorderReconfirmation(id, "admin_reservation_change", ctx.user_id ?? ctx.role);
+      }
     }
 
     let lineResult: string | null = null;
