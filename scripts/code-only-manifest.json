@@ -1,11 +1,7 @@
 {
-  "baseline": "a4cf007a532ea398360701022fe11f87d26661ec",
+  "baseline": "6f5e8130b6a17d393547f125008092dc1b6defc6",
   "approved_files": {
-    "CHANGELOG.md": "21f846783848738dc2ab4c9cb835dd405fffaaf3",
-    "docs/LINE.md": "5eacf91333c499a857d890baecdaec4d5ff5f4af",
-    "src/app/api/webhooks/line/route.test.ts": "48404418d705419af61dc723b2a9b2dcb182a86f",
-    "src/app/api/webhooks/line/route.ts": "dda16385d960197ef9bdf7072fd643d3df0a8140",
-    "src/lib/line-ai-assistant.test.ts": "1a15c68569e1f0488905492db6a30a6698a8e9d5",
-    "src/lib/line-ai-assistant.ts": "950ace4e6f354130bc16d0ba0f69039dea5b207d"
+    "scripts/sunrise-rebase-manifest.py": "a96174e5409ddd14d9040a8f9760fe7b39387c7e",
+    "scripts/test_code_only_rebase_manifest.py": "c825e892e6ca62e581583ae50fb6fbc84dfe580c"
   }
 }
