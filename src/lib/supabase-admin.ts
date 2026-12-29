@@ -6,6 +6,7 @@ import {
   isPostgresExclusionViolation,
   isPostgresUniqueViolation,
 } from "@/lib/slot-conflict";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 const BOOKING_CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -40,8 +41,7 @@ export const headersAdmin = () => {
   }
 
   return {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
+    ...supabaseKeyHeaders(serviceRoleKey),
     "Content-Type": "application/json",
   };
 };

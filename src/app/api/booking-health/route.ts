@@ -8,6 +8,7 @@ import { hasValidAdminSession } from "@/lib/admin-api-auth";
 import { getRateLimitMode } from "@/lib/rate-limit";
 import { isStripeEnabled } from "@/lib/stripe";
 import { isLookupSigningConfigured } from "@/lib/lookup-token";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 /**
  * 訂位後端健康檢查：確認 Vercel 上 SUPABASE_SERVICE_ROLE_KEY 與已訂時段查詢是否正常。
@@ -38,8 +39,7 @@ export async function GET(request: NextRequest) {
       {
         method: "GET",
         headers: {
-          apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-          Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+          ...supabaseKeyHeaders(process.env.SUPABASE_SERVICE_ROLE_KEY!),
           "Content-Type": "application/json",
         },
         cache: "no-store",

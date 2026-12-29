@@ -67,12 +67,12 @@
 
 ## 換客人 Bot（步驟）
 
-1. 取得新 Bot 的 Channel Access Token
-2. 更新 `.env.local`：`LINE_CUSTOMER_ACCESS_TOKEN`
-3. 更新 Vercel 環境變數 → Redeploy
-4. 確認客人訂位確認流程正常（訂金請求有發送）
+1. 取得新帳號的 Channel Access Token 與 Channel Secret（兩個要同一個 channel）
+2. 更新 Vercel 環境變數 `LINE_CUSTOMER_ACCESS_TOKEN` 與 `LINE_CHANNEL_SECRET`（本機 `.env.local` 同步）→ Redeploy
+3. LINE Developers → 該 channel：Webhook URL 設 `https://sunrise-cafe-six.vercel.app/api/webhooks/line`，開啟 Use webhook，按 Verify
+4. 確認客人訂位確認流程正常（訂金請求有發送、客人傳訊息有回應）
 
-> 客人 Bot 不需要在群組，也不需要設定 Webhook
+> 客人帳號不需要在群組裡，但**一定要設定 Webhook**，否則收不到客人的訊息和付款截圖
 
 ---
 
@@ -84,7 +84,7 @@
 驗證簽章（LINE_CHANNEL_SECRET）
   ↓
 偵測訂位代號？→ 綁定 line_user_id
-偵測付款關鍵字/截圖？→ 標記已付訂金 + 通知群組 + 回覆客人
+偵測付款關鍵字/截圖？→ 建立待審核紀錄 + 通知群組 + 回覆客人（核准後才算已付）
 其他訊息 → 靜默略過
 ```
 
