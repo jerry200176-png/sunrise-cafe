@@ -1,14 +1,14 @@
 {
-  "baseline": "c45cb88751f251c7f1232d08a1c6cbef617f8973",
+  "baseline": "e020e94686510c3775ad11971221e43f9da3a73f",
   "approved_files": {
-    "src/app/admin/today/page.tsx": "d371bc96050ffcae96a9cfe929b5450d0f833638",
-    "src/app/api/reservations/route.test.ts": "c20558cbe2ca3e0530600110d3fddaabcf19527a",
-    "src/app/api/reservations/route.ts": "c22148563c1c8b208b996ecd725351497c0411e4",
-    "src/app/book/page.tsx": "1e7e5cb4c0fecfd007eb19596d48189a5739dae9",
-    "src/lib/admin-today.test.ts": "e6e6c31c15fa3e55062e972d7ac018640445ec12",
-    "src/lib/admin-today.ts": "d16c124a4b24b22f56744d9ff4ad6cdc5734d933",
-    "src/lib/booking-draft.test.ts": "3a8198fa353bf1958af5ffcad9c083886376ea76",
-    "src/lib/booking-draft.ts": "7bf6bad72c4f1adeac9ab3d363e0b504ae4f9824",
-    "src/lib/i18n/translations.ts": "2ba1ff0c82694c06a96fdfc1c69f07bf8a698a1d"
+    "AGENTS.md": "51e82e24dab4fd7e29d796be92b7b23ce68b206a",
+    "docs/AI_DOMAIN_NOTES.md": "602d7cb202dcd8f8d9b7baa6616e5addc60e2bb4",
+    "docs/DEPLOYMENT.md": "ee1b88ecbe958aa1eaca7f5822d1ce8f49d3f9ae",
+    "docs/ENV.md": "5645d589895e2058d2f194534aff080b97eca777",
+    "docs/LINE.md": "db1d3e2870f598d547297ed4565bfc3c7c4c2f7a",
+    "docs/MIGRATIONS.md": "03f90ad3db68627aca552e5b6c68cada3731c1e5",
+    "docs/OPS_PAYMENT_SOP.md": "4945fe2ff38f821ac32950dba532a2119b1ad893",
+    "docs/RUNBOOK.md": "dd637f2e6f4d04f729566e256065ccd56c37c3bb",
+    "docs/agents/RULES_INDEX.yml": "8b97bbe59dc5e9dbef05cad40b165fa71d0ff6b4"
   }
 }

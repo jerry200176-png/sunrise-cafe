@@ -127,10 +127,10 @@
 2. 若第一次 Push 要登入 GitHub，依視窗指示完成驗證。
 3. Push 成功後，GitHub 上的專案已是最新程式碼。
 
-### 3.3 Vercel 自動更新
+### 3.3 正式站怎麼更新
 
-- Vercel 已和你的 GitHub 專案連動；**每次 `main` 分支有新的 Push**，Vercel 會自動觸發一次新的建置與部署。
-- 到 Vercel Dashboard → **Deployments** 可看到每次部署狀態；完成後線上網址就是新版本，無需手動按鈕。
+- Vercel **不會**因為推上 `main` 就部署（`vercel.json` 已關閉）。合併到 `main` 後，由 GitHub Actions 的 `Production code-only release` 檢查並啟動部署，做法見 [`docs/plans/2026-11-code-only-release.md`](plans/2026-11-code-only-release.md)。
+- 完成後看 `/api/version` 的 commit 是否等於 `main`；CI 綠或合併成功都不算上線。
 
 ### 3.4 簡短流程整理
 
@@ -138,7 +138,7 @@
 在 Cursor 改程式碼
   → Source Control：寫 Commit Message → Commit
   → Sync Changes / Push
-  → Vercel 自動建置並更新線上網站
+  → 開 PR、合併 → GitHub Actions 發版 → 看 /api/version
 ```
 
 ---

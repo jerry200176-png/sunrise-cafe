@@ -135,7 +135,6 @@ rules:
     never: "不要改 LINE_CHANNEL_SECRET"
     who_decides: owner
     source: "docs/LINE.md § 換群組 Bot（步驟）"
-    conflict: CON-005
 
   - id: SEC-007
     domain: security
@@ -231,7 +230,6 @@ rules:
     never: "不要把 migration 夾在程式發版裡"
     who_decides: agent
     source: "docs/plans/2026-11-code-only-release.md § Code-only production release"
-    conflict: CON-008
 
   - id: REL-005
     domain: release
@@ -288,7 +286,6 @@ rules:
     never: "不要自動標記已付訂金"
     who_decides: owner
     source: "docs/PAYMENT_STATE_MODEL.md § 資格函式"
-    conflict: CON-004
 
   - id: DAT-007
     domain: data
@@ -305,7 +302,6 @@ rules:
     never: "不要恢復舊的自動取消開關"
     who_decides: owner
     source: "docs/AI_DOMAIN_NOTES.md § 訂金到期（`src/lib/deposit-deadline.ts`）——預設不自動取消（ADR-012）"
-    conflict: CON-002
 
   - id: DAT-009
     domain: data
@@ -332,69 +328,6 @@ rules:
     source: "docs/SECURITY.md § 3. 已知待辦與風險清冊"
 
 conflicts:
-  - id: CON-001
-    topic: "取消訂位後要不要觸發候補（等位）通知"
-    a_source: "AGENTS.md § 領域紅線與地雷"
-    a_says: "取消訂位的兩個地方都要觸發等位通知"
-    b_source: "docs/AI_DOMAIN_NOTES.md § 候補已停用（#685）"
-    b_says: "候補已停用，取消、改期與釋放訂位都不再觸發候補通知"
-
-  - id: CON-002
-    topic: "未付訂金過期後，座位會不會自動釋放（對客人的說法）"
-    a_source: "docs/OPS_PAYMENT_SOP.md § 5. 逾期前提醒話術（營收挽回）"
-    a_says: "話術告訴客人：期限前沒付款，座位會自動釋放"
-    b_source: "AGENTS.md § 領域紅線與地雷"
-    b_says: "逾期不自動取消"
-
-  - id: CON-003
-    topic: "訂金排程會不會自動釋放訂位"
-    a_source: "docs/RUNBOOK.md § #55 訂金 Cron 營運檢視"
-    a_says: "每日排程會對未付訂金的訂位執行到期釋放"
-    b_source: "docs/AI_DOMAIN_NOTES.md § 訂金到期（`src/lib/deposit-deadline.ts`）——預設不自動取消（ADR-012）"
-    b_says: "超過期限不自動取消，排程只計數與提醒"
-
-  - id: CON-004
-    topic: "客人傳付款關鍵字後會不會自動標記已付"
-    a_source: "docs/AI_DOMAIN_NOTES.md § 付款自動化流程"
-    a_says: "偵測到關鍵字就把訂位標成已付訂金"
-    b_source: "docs/PAYMENT_STATE_MODEL.md § 資格函式"
-    b_says: "所有客人來源一律先進待審核，不改已付狀態"
-
-  - id: CON-005
-    topic: "換群組 Bot 時要不要設定 Webhook 與更換 LINE_CHANNEL_SECRET"
-    a_source: "docs/ENV.md § LINE — 群組 Bot"
-    a_says: "這個 secret 屬於群組 Bot，換 Bot 時要在新帳號設定 Webhook"
-    b_source: "docs/LINE.md § 換群組 Bot（步驟）"
-    b_says: "這個 secret 屬於客人帳號，不要改；群組 Bot 不需要 Webhook"
-
-  - id: CON-006
-    topic: "客人帳號需不需要設定 Webhook"
-    a_source: "docs/LINE.md § 換客人 Bot（步驟）"
-    a_says: "客人 Bot 不需要設定 Webhook"
-    b_source: "docs/LINE.md § 雙 Channel 架構（2026-09-29 依正式設定核對）"
-    b_says: "客人帳號要設定 Webhook，用來接收訊息"
-
-  - id: CON-007
-    topic: "推上 main 後由誰部署正式環境"
-    a_source: "docs/DEPLOYMENT.md § 3.3 Vercel 自動更新"
-    a_says: "Vercel 連動 GitHub，每次推上 main 就自動建置上線"
-    b_source: "docs/RUNBOOK.md § 部署責任與 Vercel 配額"
-    b_says: "只有一條 GitHub Actions 流程會啟動正式部署"
-
-  - id: CON-008
-    topic: "哪一條流程負責正式部署"
-    a_source: "docs/RUNBOOK.md § 部署責任與 Vercel 配額"
-    a_says: "由 Production deploy and migrate 負責，而且是唯一一條"
-    b_source: "docs/plans/2026-11-code-only-release.md § Code-only production release"
-    b_says: "舊的 migration 工作已暫停，改由另一條只發程式的流程負責"
-
-  - id: CON-009
-    topic: "推上 main 會不會自動執行資料庫 migration"
-    a_source: "docs/MIGRATIONS.md § Additive-only SQL gate (Gap #10, RULEBOOK F1)"
-    a_says: "每次推上 main 都會執行 migration 程式"
-    b_source: "docs/RUNBOOK.md § Pre-migration backup（Gap #4）"
-    b_says: "該流程的第一個工作已停用，不能當作 migration 有在跑"
-
   - id: CON-010
     topic: "誰可以在後台核准訂金截圖"
     a_source: "docs/OPS_PAYMENT_SOP.md § 2. 店員每日節奏"
