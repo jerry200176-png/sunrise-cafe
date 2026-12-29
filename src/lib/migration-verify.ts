@@ -15,6 +15,7 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import bundledContracts from "../../supabase/tracked-migration-contracts.json";
+import { supabaseKeyHeaders } from "@/lib/supabase-key-headers";
 
 export type EvidenceIntrospect = "rest" | "unsupported";
 
@@ -167,8 +168,7 @@ async function restGet<T>(
     try {
       const res = await fetch(`${base}/rest/v1/${pathAndQuery}`, {
         headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
+          ...supabaseKeyHeaders(key),
           Accept: "application/json",
         },
         signal: AbortSignal.timeout(15_000),

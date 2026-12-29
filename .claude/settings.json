@@ -1,5 +1,12 @@
 {
   "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_gate.py\"", "timeout": 90 }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

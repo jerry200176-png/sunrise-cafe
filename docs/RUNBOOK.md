@@ -29,7 +29,7 @@ gh pr merge <PR號> --squash
 
 ### 部署責任與 Vercel 配額
 
-- `Production deploy and migrate` 是唯一會從 GitHub Actions 啟動 production deploy 的 workflow，並以 concurrency group 序列化。
+- `Production code-only release`（`production-code-only.yml`）是目前唯一會啟動 production deploy 的 workflow；`vercel.json` 已關掉 `main` 的自動部署。舊的 `Production deploy and migrate` 第一個 job 已停用，不會部署也不會跑 migration。
 - `Verify Production` 只讀取 `/api/version`、health 與 migration drift；它不會 deploy、不會 retry deploy，也不會寫 production 資料。
 - Pull request preview 與只改文件／治理／workflow 的 commit 由 `scripts/vercel-ignored-build.sh` 跳過，避免消耗 Vercel build quota。
 - 同一個 GitHub repository 綁定多個 Vercel project 是帳號層級問題；請依 [Vercel deployment-cap checklist](./ops/VERCEL_DEPLOYMENT_CAP_CHECKLIST.md) 清理，勿以升級方案取代清理。
@@ -213,9 +213,9 @@ curl -s https://sunrise-cafe-six.vercel.app/api/admin/payments/migration-status 
 
 ### #55 訂金 Cron 營運檢視
 
-`GET /api/admin/payments/reconcile`（GET 部分）列出 **未付訂金且可能被 Cron 釋放** 的訂位，**不會自動取消**。
+`GET /api/admin/payments/reconcile`（GET 部分）列出**未付訂金**的訂位，**不會自動取消**。
 
-每日 20:00（台灣）Cron 會對 `pending` + `confirmed` 且未付訂金者執行到期釋放。部署 #55 前請先檢視此清單並手動處理歷史訂位。
+訂金排程每日 4 次，只提醒客人和計數，**逾期不自動取消**（Founder 2026-11-01）。要不要取消由店家看這份清單決定。細節見 `docs/AI_DOMAIN_NOTES.md`〈訂金到期〉。
 
 ---
 

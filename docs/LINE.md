@@ -67,12 +67,12 @@
 
 ## 換客人 Bot（步驟）
 
-1. 取得新 Bot 的 Channel Access Token
-2. 更新 `.env.local`：`LINE_CUSTOMER_ACCESS_TOKEN`
-3. 更新 Vercel 環境變數 → Redeploy
-4. 確認客人訂位確認流程正常（訂金請求有發送）
+1. 取得新帳號的 Channel Access Token 與 Channel Secret（兩個要同一個 channel）
+2. 更新 Vercel 環境變數 `LINE_CUSTOMER_ACCESS_TOKEN` 與 `LINE_CHANNEL_SECRET`（本機 `.env.local` 同步）→ Redeploy
+3. LINE Developers → 該 channel：Webhook URL 設 `https://sunrise-cafe-six.vercel.app/api/webhooks/line`，開啟 Use webhook，按 Verify
+4. 確認客人訂位確認流程正常（訂金請求有發送、客人傳訊息有回應）
 
-> 客人 Bot 不需要在群組，也不需要設定 Webhook
+> 客人帳號不需要在群組裡，但**一定要設定 Webhook**，否則收不到客人的訊息和付款截圖
 
 ---
 
@@ -84,7 +84,7 @@
 驗證簽章（LINE_CHANNEL_SECRET）
   ↓
 偵測訂位代號？→ 綁定 line_user_id
-偵測付款關鍵字/截圖？→ 標記已付訂金 + 通知群組 + 回覆客人
+偵測付款關鍵字/截圖？→ 建立待審核紀錄 + 通知群組 + 回覆客人（核准後才算已付）
 其他訊息 → 靜默略過
 ```
 
@@ -151,7 +151,7 @@ await (await fetch("/api/admin/line-richmenu", { method: "POST", headers: { "Con
 
 ## AI 客服（客人打字問問題）
 
-只採用完整的模型回答。模型拒答或中斷時回到店員與原選單。`webhook.event_handled` 和 `webhook.event_error` 的 `ai_assistant` 紀錄包含隨機編號、客服耗時與總耗時（毫秒）、產生結果、LINE 是否接受送出，以及模型回報的輸入、輸出、快取寫入與讀取 token 數。缺少的計費資料保留未知。紀錄不含對話、客人或店家識別碼。LINE 接受仍須與顧客完成訂位分開計算。
+只採用完整的模型回答。模型拒答、中斷或連線失敗時不回客人（紀錄為 `delivery: not_sent`），訊息留在聊天室由店員回覆。`webhook.event_handled` 和 `webhook.event_error` 的 `ai_assistant` 紀錄包含隨機編號、客服耗時與總耗時（毫秒）、產生結果、LINE 是否接受送出，以及模型回報的輸入、輸出、快取寫入與讀取 token 數。缺少的計費資料保留未知。紀錄不含對話、客人或店家識別碼。LINE 接受仍須與顧客完成訂位分開計算。
 
 預設**關閉**。打開後，客人在聊天室打字（不是訂位代號、也不是付款回報），由 Claude 依店裡的真實資料回答，回覆下方附「我要訂位／我的訂位／看菜單／店家資訊」按鈕。程式：`src/lib/line-ai-assistant.ts`。
 
