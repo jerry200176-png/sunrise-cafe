@@ -106,6 +106,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (notes != null && (typeof notes !== "string" || notes.length > 200)) {
+      return NextResponse.json({ error: "備註請在 200 字以內" }, { status: 400 });
+    }
+
     const room = await fetchRoom(roomId);
     if (!room) {
       return NextResponse.json({ error: "包廂不存在" }, { status: 404 });
