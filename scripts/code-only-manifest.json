@@ -1,14 +1,7 @@
 {
-  "baseline": "e020e94686510c3775ad11971221e43f9da3a73f",
+  "baseline": "9067c9bc8066159bbd50911a50fc849907e11982",
   "approved_files": {
-    "AGENTS.md": "51e82e24dab4fd7e29d796be92b7b23ce68b206a",
-    "docs/AI_DOMAIN_NOTES.md": "602d7cb202dcd8f8d9b7baa6616e5addc60e2bb4",
-    "docs/DEPLOYMENT.md": "ee1b88ecbe958aa1eaca7f5822d1ce8f49d3f9ae",
-    "docs/ENV.md": "5645d589895e2058d2f194534aff080b97eca777",
-    "docs/LINE.md": "db1d3e2870f598d547297ed4565bfc3c7c4c2f7a",
-    "docs/MIGRATIONS.md": "03f90ad3db68627aca552e5b6c68cada3731c1e5",
-    "docs/OPS_PAYMENT_SOP.md": "4945fe2ff38f821ac32950dba532a2119b1ad893",
-    "docs/RUNBOOK.md": "dd637f2e6f4d04f729566e256065ccd56c37c3bb",
-    "docs/agents/RULES_INDEX.yml": "8b97bbe59dc5e9dbef05cad40b165fa71d0ff6b4"
+    ".claude/settings.json": "1f30f98a2fffb57b5dc4877adbfb4fe8ffb51350",
+    "AGENTS.md": "43e494afad3af8aaa480dd237b384c2caf2582ae"
   }
 }
