@@ -36,7 +36,9 @@ import {
 } from "@/lib/job-runs";
 import {
   buildReminderRunEvidence,
+  classifyReminderFailure,
   mapTriggerToSource,
+  type ReminderFailureStage,
 } from "@/lib/reminder-run-evidence";
 import { reminderScheduleWindow } from "@/lib/reminder-schedule";
 import {
@@ -185,12 +187,16 @@ async function pushDigestToGroup(
   const handledRows: Record<string, unknown>[] = [];
   let messageCount = 0;
   let errorCount = 0;
+  let providerRejectedCount = 0;
+  let firstError: string | undefined;
+  let firstErrorClass: string | undefined;
   const recipientId = groupId ?? "legacy-group";
   const date = reminderDate(rows[0]!);
   for (let offset = 0; offset < rows.length; offset += REMINDER_DIGEST_CAROUSEL_MAX) {
     const rowChunk = rows.slice(offset, offset + REMINDER_DIGEST_CAROUSEL_MAX);
     let claimed: ClaimedRow[] = [];
     let accepted = false;
+    let stage: ReminderFailureStage = "pre_send";
     try {
       const claims = await claimRows(rowChunk, reminderType, date, "group", recipientId);
       handledRows.push(...claims.handledRows);
@@ -203,9 +209,11 @@ async function pushDigestToGroup(
         : "";
       const alt = `${labelPrefix}，共 ${rows.length} 筆${part}`;
       const [chunk] = buildReminderDigestFlexChunks(enriched);
+      stage = "provider_send";
       if (groupId) await sendLineFlexToGroup(alt, chunk!, groupId);
       else await sendLineFlex(alt, chunk!);
       accepted = true;
+      stage = "post_accept";
       messageCount++;
       await settleClaims(claimed, "sent");
       await Promise.all(
@@ -214,13 +222,27 @@ async function pushDigestToGroup(
       sentRows.push(...claimed.map((item) => item.row));
     } catch (error) {
       errorCount++;
+      const classified = classifyReminderFailure("staff", stage, error);
+      if (classified.provider_rejected) providerRejectedCount++;
+      if (!firstError) {
+        firstError = classified.safe_summary;
+        firstErrorClass = classified.error_class;
+      }
       if (claimed.length > 0) {
         await settleClaimsBestEffort(claimed, accepted ? "sent" : "failed", error);
       }
       console.error(`[send-line] 群組摘要傳送失敗: ${safeLineDeliveryError(error)}`);
     }
   }
-  return { sent: messageCount, errors: errorCount, rows: sentRows, handled: handledRows };
+  return {
+    sent: messageCount,
+    errors: errorCount,
+    providerRejected: providerRejectedCount,
+    firstError,
+    firstErrorClass,
+    rows: sentRows,
+    handled: handledRows,
+  };
 }
 
 async function sendInformationalMessage(
@@ -320,18 +342,21 @@ function finalizeObs(
       heartbeat_keys?: string[];
       duplicate: boolean;
       error?: string | null;
+      error_class?: string | null;
       accepted_count?: number;
       rejected_count?: number;
+      provider_rejected_count?: number;
     },
   started: Date
 ): ReminderRunObservability & { reminder_evidence: ReturnType<typeof buildReminderRunEvidence> } {
   const finished = new Date();
   const accepted_count = partial.accepted_count ?? (partial.result === "error" ? 0 : partial.sent_count);
   const rejected_count = partial.rejected_count ?? (partial.result === "error" ? 1 : 0);
+  const provider_rejected_count = partial.provider_rejected_count ?? rejected_count;
   const delivery_certainty: ReminderRunObservability["delivery_certainty"] =
     accepted_count > 0
       ? "delivery_unknown"
-      : rejected_count > 0
+      : provider_rejected_count > 0
         ? "rejected_by_line"
         : "not_attempted";
   const observability: ReminderRunObservability = {
@@ -361,6 +386,7 @@ function finalizeObs(
     message_attempt_count: accepted_count + rejected_count,
     accepted_count,
     rejected_count,
+    provider_rejected_count,
     duplicate_suppressed_count: observability.duplicate ? 1 : 0,
     result:
       observability.result === "error" && rejected_count > 0 && accepted_count > 0
@@ -381,6 +407,7 @@ function finalizeObs(
                   ? "partial"
                   : "sent",
     error: observability.error,
+    error_class: partial.error_class ?? null,
   });
   return { ...observability, reminder_evidence };
 }
@@ -484,7 +511,13 @@ export async function runSendLineReminder(
     }) : candidates;
     let totalSent = 0;
     let line_rejected = 0;
+    let provider_rejected = 0;
     let staffError: string | undefined;
+    let firstErrorClass: string | undefined;
+    const recordFailure = (errorSummary: string | undefined, errorClass: string | undefined) => {
+      if (!staffError && errorSummary) staffError = errorSummary;
+      if (!firstErrorClass && errorClass) firstErrorClass = errorClass;
+    };
     let heartbeat: ReminderHeartbeat = "none";
     const heartbeat_keys: string[] = [];
     let skipped_count = 0;
@@ -495,6 +528,7 @@ export async function runSendLineReminder(
     if (useLegacyMode) {
       if (!isLineConfigured()) {
         staffError = "未設定 LINE_CHANNEL_ACCESS_TOKEN 或 LINE_GROUP_ID";
+        firstErrorClass = "line_config_missing";
         if (!hasEligibleGuests) {
           const observability = finalizeObs(
             {
@@ -507,6 +541,8 @@ export async function runSendLineReminder(
               heartbeat: "none",
               duplicate: false,
               error: staffError,
+              error_class: firstErrorClass,
+              provider_rejected_count: 0,
             },
             started
           );
@@ -571,6 +607,8 @@ export async function runSendLineReminder(
         const result = await pushDigestToGroup(allRows, null, "📅 明日訂位提醒");
         totalSent = result.sent;
         line_rejected += result.errors;
+        provider_rejected += result.providerRejected;
+        recordFailure(result.firstError, result.firstErrorClass);
         heartbeat = result.sent > 0 ? "digest" : "none";
       }
     } else {
@@ -584,8 +622,9 @@ export async function runSendLineReminder(
             allTomorrow = (await fetchTomorrowsReservations()) as Record<string, unknown>[];
           } catch (error) {
             line_rejected += 1;
-            staffError = safeLineDeliveryError(error);
-            console.error(`[send-line] 空分店心跳查詢失敗，不影響訂位與客人提醒: ${staffError}`);
+            const classified = classifyReminderFailure("staff", "pre_send", error);
+            recordFailure(classified.safe_summary, classified.error_class);
+            console.error(`[send-line] 空分店心跳查詢失敗，不影響訂位與客人提醒: ${safeLineDeliveryError(error)}`);
           }
         }
       }
@@ -636,6 +675,8 @@ export async function runSendLineReminder(
         for (const r of branchRows) matchedIds.add(r.id as string);
         totalSent += result.sent;
         line_rejected += result.errors;
+        provider_rejected += result.providerRejected;
+        recordFailure(result.firstError, result.firstErrorClass);
         heartbeat = result.sent > 0 ? "digest" : heartbeat;
       }
 
@@ -645,6 +686,8 @@ export async function runSendLineReminder(
           const result = await pushDigestToGroup(unmatched, null, "📅 明日訂位提醒（未設定分店群組）");
           totalSent += result.sent;
           line_rejected += result.errors;
+          provider_rejected += result.providerRejected;
+          recordFailure(result.firstError, result.firstErrorClass);
           heartbeat = result.sent > 0 ? "digest" : heartbeat;
           console.warn(
             `[send-line] multi-branch: ${unmatched.length} row(s) fell back to LINE_GROUP_ID`
@@ -686,6 +729,7 @@ export async function runSendLineReminder(
         const rowChunk = rows.slice(offset, offset + REMINDER_DIGEST_CAROUSEL_MAX);
         let claimed: ClaimedRow[] = [];
         let accepted = false;
+        let stage: ReminderFailureStage = "pre_send";
         try {
           const claims = await claimRows(
             rowChunk,
@@ -714,8 +758,10 @@ export async function runSendLineReminder(
           const part = rows.length > REMINDER_DIGEST_CAROUSEL_MAX
             ? `（${Math.floor(offset / REMINDER_DIGEST_CAROUSEL_MAX) + 1}/${Math.ceil(rows.length / REMINDER_DIGEST_CAROUSEL_MAX)}）`
             : "";
+          stage = "provider_send";
           await sendLineFlexMessage(lineUserId, `明日訂位提醒${part}`, flex!, { reservationId: String(claimed[0]!.row.id) });
           accepted = true;
+          stage = "post_accept";
           guest_sent_count += 1;
           await settleClaims(claimed, "sent");
           await Promise.all(
@@ -727,6 +773,9 @@ export async function runSendLineReminder(
           );
         } catch (error) {
           guest_rejected += 1;
+          const classified = classifyReminderFailure("guest", stage, error);
+          if (classified.provider_rejected) provider_rejected += 1;
+          recordFailure(classified.safe_summary, classified.error_class);
           if (claimed.length > 0) {
             await settleClaimsBestEffort(claimed, accepted ? "sent" : "failed", error);
           }
@@ -765,7 +814,9 @@ export async function runSendLineReminder(
         accepted_count:
           totalMessages,
         rejected_count: totalRejected,
+        provider_rejected_count: provider_rejected,
         ...(staffError ? { error: staffError } : {}),
+        ...(firstErrorClass ? { error_class: firstErrorClass } : {}),
       },
       started
     );
@@ -804,8 +855,10 @@ export async function runSendLineReminder(
         heartbeat: "none",
         duplicate: false,
         error: message,
+        error_class: "runtime_error",
         accepted_count: 0,
         rejected_count: 1,
+        provider_rejected_count: 0,
       },
       started
     );
