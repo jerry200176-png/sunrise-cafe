@@ -100,6 +100,9 @@ function BookQueryContent() {
   const [linePayResult, setLinePayResult] = useState<"success" | "pending" | "failed" | "cancelled" | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [confirmingCancelId, setConfirmingCancelId] = useState<string | null>(null);
+  const [cancelledCode, setCancelledCode] = useState<string | null>(null);
+  const cancelRequest = useRef<symbol | null>(null);
+  const cancelStatusRef = useRef<HTMLDivElement>(null);
   const [pendingReschedule, setPendingReschedule] = useState<{ start: string; end: string } | null>(null);
   const reschedulePanelRef = useRef<HTMLDivElement | null>(null);
   const [reschedulingItem, setReschedulingItem] = useState<BookingItem | null>(null);
@@ -242,12 +245,22 @@ function BookQueryContent() {
     }
   }, [lookupToken, t, transferReports]);
 
+  const resetResults = useCallback(() => {
+    // A late response from the previous lookup must not change this result set.
+    cancelRequest.current = null;
+    setCancellingId(null);
+    setConfirmingCancelId(null);
+    setCancelledCode(null);
+    setHasSearched(false);
+    setError(null);
+    setList([]);
+  }, []);
+
   const runSearch = useCallback(
     async (phoneVal: string, codeOrDate: string, mode: "code" | "date") => {
       if (!phoneVal.trim() || !codeOrDate.trim()) return;
       setLoading(true);
-      setError(null);
-      setList([]);
+      resetResults();
       try {
         const body =
           mode === "code"
@@ -277,15 +290,14 @@ function BookQueryContent() {
         setHasSearched(true);
       }
     },
-    [t]
+    [resetResults, t]
   );
 
   const runTokenSearch = useCallback(
     async (tokenVal: string) => {
       if (!tokenVal.trim()) return;
       setLoading(true);
-      setError(null);
-      setList([]);
+      resetResults();
       try {
         const res = await fetchWithTimeout("/api/my-bookings", {
           method: "POST",
@@ -312,7 +324,7 @@ function BookQueryContent() {
         setHasSearched(true);
       }
     },
-    [t]
+    [resetResults, t]
   );
 
   useEffect(() => {
@@ -344,6 +356,7 @@ function BookQueryContent() {
 
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cancelRequest.current) return;
     if (forgotMode) {
       await runSearch(phone, bookingDate, "date");
     } else {
@@ -351,7 +364,15 @@ function BookQueryContent() {
     }
   };
 
+  useEffect(() => {
+    if (cancelledCode) scrollIntoViewForInteraction(cancelStatusRef.current, { block: "nearest" });
+  }, [cancelledCode]);
+
   const cancel = async (id: string, code: string) => {
+    if (cancelRequest.current) return;
+    const request = Symbol();
+    cancelRequest.current = request;
+    setCancelledCode(null);
     setCancellingId(id);
     setConfirmingCancelId(null);
     setError(null);
@@ -367,15 +388,20 @@ function BookQueryContent() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setError((data as { error?: string })?.error ?? t("query.cancelFailed"));
+      if (cancelRequest.current !== request) return;
+      if (!res.ok || data?.ok !== true) {
+        setError(data?.error ?? t("query.cancelFailed"));
         return;
       }
       setList((prev) => prev.filter((r) => r.id !== id));
+      setCancelledCode(code);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("query.connectionFailed"));
+      if (cancelRequest.current === request) setError(e instanceof Error ? e.message : t("query.connectionFailed"));
     } finally {
-      setCancellingId(null);
+      if (cancelRequest.current === request) {
+        cancelRequest.current = null;
+        setCancellingId(null);
+      }
     }
   };
 
@@ -615,7 +641,7 @@ function BookQueryContent() {
           )}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || cancellingId !== null}
             className="w-full rounded-lg bg-amber-600 px-4 py-2.5 text-white disabled:opacity-50"
           >
             {loading ? t("query.searching") : t("query.searchButton")}
@@ -626,11 +652,10 @@ function BookQueryContent() {
             </p>
             <button
               type="button"
+              disabled={loading || cancellingId !== null}
               onClick={() => {
                 setForgotMode((v) => !v);
-                setError(null);
-                setHasSearched(false);
-                setList([]);
+                resetResults();
               }}
               className="text-xs font-medium text-amber-700 underline-offset-2 hover:underline"
             >
@@ -648,7 +673,16 @@ function BookQueryContent() {
           </div>
         )}
 
+        <div ref={cancelStatusRef} role="status" aria-atomic="true">
+          {cancelledCode && (
+            <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+              {t("query.cancelSuccess", { code: cancelledCode })}
+            </p>
+          )}
+        </div>
+
         {hasSearched &&
+          !cancelledCode &&
           list.length === 0 &&
           !loading &&
           phone &&
@@ -1099,7 +1133,7 @@ function BookQueryContent() {
                           </button>
                           <button
                             type="button"
-                            disabled={cancellingId === item.id}
+                            disabled={cancellingId !== null}
                             onClick={() => cancel(item.id, item.booking_code)}
                             className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
                           >
@@ -1123,11 +1157,11 @@ function BookQueryContent() {
                       {canCancel(item) && confirmingCancelId !== item.id && (
                         <button
                           type="button"
-                          disabled={cancellingId === item.id}
+                          disabled={cancellingId !== null}
                           onClick={() => setConfirmingCancelId(item.id)}
                           className="flex-1 rounded-lg border border-red-200 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
-                          {t("query.cancelButton")}
+                          {cancellingId === item.id ? t("query.cancelling") : t("query.cancelButton")}
                         </button>
                       )}
                     </div>

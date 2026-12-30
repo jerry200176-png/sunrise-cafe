@@ -1,7 +1,7 @@
 {
-  "baseline": "9067c9bc8066159bbd50911a50fc849907e11982",
+  "baseline": "4eaeb8e4d5f899e608a5720dceae8e4cf49527ab",
   "approved_files": {
-    ".github/workflows/deploy-drift.yml": "83eb62eb7cf5e31158deaa29821b15b97280ab4b",
-    "src/lib/deploy-drift-workflow.test.ts": "079caf9db42b6e99acdfc4ed9c24de7944b77278"
+    ".claude/settings.json": "1f30f98a2fffb57b5dc4877adbfb4fe8ffb51350",
+    "AGENTS.md": "43e494afad3af8aaa480dd237b384c2caf2582ae"
   }
 }
