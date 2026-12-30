@@ -788,4 +788,27 @@ describe("runSendLineReminder — staff/guest fault isolation (#471)", () => {
     expect(json.reminder_evidence.error_class).toBe("post_accept_error");
     expect(json.reminder_evidence.safe_error_summary).toContain("staff:post_accept: db write timeout");
   });
+
+  it("preserves plain-object PostgREST error messages in safe_error_summary", async () => {
+    vi.setSystemTime(new Date("2026-09-04T13:15:00.000Z"));
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { id: "r1", start_time: "2026-09-05T02:00:00Z", room: { name: "A", branch_id: "b1", branch: { id: "b1", name: "大安店" } } },
+    ] as never);
+    vi.mocked(claimLineReminderDelivery).mockRejectedValueOnce({
+      code: "42P01",
+      message: "relation line_reminder_deliveries does not exist",
+    });
+
+    const res = await runSendLineReminder({ trigger_source: "github" });
+    const json = await res.json();
+
+    expect(json.ok).toBe(false);
+    expect(json.delivery_certainty).toBe("not_attempted");
+    expect(json.reminder_evidence.error_class).toBe("pre_send_error");
+    expect(json.reminder_evidence.safe_error_summary).toContain("relation line_reminder_deliveries does not exist [42P01]");
+    expect(json.reminder_evidence.safe_error_summary).not.toContain("[object Object]");
+  });
 });

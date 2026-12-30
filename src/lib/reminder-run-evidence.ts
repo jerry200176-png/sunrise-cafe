@@ -2,6 +2,8 @@
  * PII-free reminder run evidence contract (Phase 1).
  * Delivery certainty: LINE Messaging API has no end-user receipt → delivery_unknown.
  */
+import { errorToDetail } from "./cron-alert";
+
 export type LineDeliveryCertainty =
   | "accepted_by_line"
   | "rejected_by_line"
@@ -60,7 +62,7 @@ export function classifyReminderFailure(
   stage: ReminderFailureStage,
   error: unknown
 ): { error_class: string; safe_summary: string; provider_rejected: boolean } {
-  const raw = error instanceof Error ? error.message : String(error);
+  const raw = errorToDetail(error);
   const clean = sanitizeReminderErrorSummary(raw) || "unknown_error";
   const safe_summary = sanitizeReminderErrorSummary(`${channel}:${stage}: ${clean}`);
 

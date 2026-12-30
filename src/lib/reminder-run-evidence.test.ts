@@ -144,4 +144,20 @@ describe("reminder-run-evidence", () => {
     expect(evidence.error_class).toBe("pre_send_error");
     expect(evidence.safe_error_summary).toContain("staff:pre_send:");
   });
+
+  it("extracts and redacts messages from plain-object PostgREST errors", () => {
+    const pgErr = {
+      code: "PGRST116",
+      message: "ledger claim failed for user@example.com",
+      details: "line_user_id=U0123456789abcdef0123456789abcdef",
+    };
+    const res = classifyReminderFailure("staff", "pre_send", pgErr);
+    expect(res.error_class).toBe("pre_send_error");
+    expect(res.provider_rejected).toBe(false);
+    expect(res.safe_summary).toContain("ledger claim failed for [redacted_email]");
+    expect(res.safe_summary).toContain("[PGRST116]");
+    expect(res.safe_summary).toContain("[redacted_line_user]");
+    expect(res.safe_summary).not.toContain("[object Object]");
+    expect(res.safe_summary).not.toContain("user@example.com");
+  });
 });

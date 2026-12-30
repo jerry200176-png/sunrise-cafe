@@ -1,9 +1,9 @@
 {
   "baseline": "e26b2349ce59b87510b6d948b2571bd826d52537",
   "approved_files": {
-    "src/lib/reminder-run-evidence.test.ts": "3d203bd275415388abd1915dc6418995a04352a5",
-    "src/lib/reminder-run-evidence.ts": "9c15b958d077ea9352a216261f7d7b4106c65b16",
-    "src/lib/send-line-reminder.test.ts": "7b84853c7fe6156fd2c6a33e2cb87a5ca4eaa1e5",
+    "src/lib/reminder-run-evidence.test.ts": "05d6669723d5c1a960c0c3159a28a6f7926786e0",
+    "src/lib/reminder-run-evidence.ts": "c7fa524422de8117162016a0f6e3db35e882df48",
+    "src/lib/send-line-reminder.test.ts": "e09da572ee9179688b972c6664f48c743c2eea09",
     "src/lib/send-line-reminder.ts": "500005df6ffb20a5b380bdee42fe313428c27d14"
   }
 }
