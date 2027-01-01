@@ -31,3 +31,7 @@
 {"ts":"2027-01-01T23:43:08+0800","phase":"task_selected","run_id":"53159494726","sha":"0b3b277","data":{"task_id":"deploy-status-sync","deploy_mode":"LIVE"}}
 {"ts":"2027-01-01T23:43:09+0800","phase":"executed","run_id":"53159494726","sha":"0b3b277","data":{"task_id":"deploy-status-sync"}}
 {"ts":"2027-01-01T23:45:21+0800","phase":"validated","run_id":"53159494726","sha":"0b3b277","data":{"tests":"pass"}}
+{"ts":"2027-01-01T23:45:21+0800","phase":"review_pass","run_id":"53159494726","sha":"8668c87","data":{}}
+{"ts":"2027-01-01T23:45:21+0800","phase":"adversarial_pass","run_id":"53159494726","sha":"8668c87","data":{}}
+{"ts":"2027-01-01T23:45:22+0800","phase":"pushed","run_id":"53159494726","sha":"8668c87","data":{"branch":"cursor/auto-deploy-status-sync-0b3b277-3a90"}}
+{"ts":"2027-01-01T23:45:23+0800","phase":"pr_create_blocked","run_id":"53159494726","sha":"8668c87","data":{"branch":"cursor/auto-deploy-status-sync-0b3b277-3a90","reason":"gha_policy","output":"pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)\n"}}

@@ -47,5 +47,11 @@
     "role": "documenter",
     "owner": "agent",
     "score": 105
+  },
+  "pending_pr": {
+    "branch": "cursor/auto-deploy-status-sync-0b3b277-3a90",
+    "task_id": "deploy-status-sync",
+    "run_id": "53159494726",
+    "reason": "gha_pr_create_blocked"
   }
 }
