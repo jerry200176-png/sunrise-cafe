@@ -1,8 +1,8 @@
 # Governance Status (auto-generated)
 
-**Last run:** 2026-07-13 06:53 CST  
+**Last run:** 2027-01-01 23:36 CST  
 **Gate:** BLOCK  
-**main:** `278837c`
+**main:** `0b3b277`
 
 > Regenerate: `npm run cto:governance`  
 > Policy: [`ENGINEERING_GOVERNANCE.md`](./ENGINEERING_GOVERNANCE.md)
@@ -13,13 +13,13 @@
 
 | Metric | Value | Threshold |
 |--------|------:|-----------|
-| Overall health | 82 | ≥ 70 |
-| GitHub governance | 90 | ≥ 60 |
-| Production stability | 100 | ≥ 50 |
-| Open issues | 1 | triage weekly |
-| Open PRs (non-dep) | 2 | ≤ 3 |
-| Draft PRs | 2 | 0 |
-| cursor/* branches | 21 | ≤ 2 |
+| Overall health | 83 | ≥ 70 |
+| GitHub governance | 82 | ≥ 60 |
+| Production stability | 85 | ≥ 50 |
+| Open issues | 24 | triage weekly |
+| Open PRs (non-dep) | 1 | ≤ 3 |
+| Draft PRs | 1 | 0 |
+| cursor/* branches | 0 | ≤ 2 |
 | Doc drift failures | 0 | 0 |
 
 ## Gate verdict
@@ -27,8 +27,7 @@
 🛑 Governance iteration required before feature work
 
 ### Blocking reasons
-- Draft PRs: 2 (phase ghosts should be closed)
-- cursor/* branches: 21 > 2
+- Draft PRs: 1 (phase ghosts should be closed)
 
 ## Next actions
 

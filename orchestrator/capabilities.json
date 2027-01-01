@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-11T18:57:28+0800",
+  "generated_at": "2027-01-01T23:34:54+0800",
   "in_github_actions": true,
   "codex": {
     "cli": true,
@@ -7,8 +7,8 @@
     "mode": "degraded_handlers"
   },
   "vercel": {
-    "token_set": false,
-    "deploy": "founder_only"
+    "token_set": true,
+    "deploy": "available"
   },
   "cursor": {
     "cli": false,

@@ -20,23 +20,32 @@
     }
   ],
   "signals": {
-    "gate": "PASS",
-    "overall_health": 85,
-    "github_score": 97
+    "gate": "BLOCK",
+    "overall_health": 83,
+    "github_score": 82
   },
-  "operational_mode": "STANDBY",
+  "operational_mode": "LIVE",
   "deploy": {
-    "status": "blocked",
-    "reason": "sha_mismatch",
-    "main_sha": "dc00592",
-    "prod_sha": "2248d24",
-    "main_full": "dc00592787ea729649016992a3d3ec9ae14fd697",
-    "prod_full": "2248d240efc62e249b4e6001e961384657e2a9c5",
-    "checked_at": "2026-07-13T15:22:42+0800"
+    "status": "synced",
+    "reason": null,
+    "main_sha": "0b3b277",
+    "prod_sha": "0b3b277",
+    "main_full": "0b3b27742a4488e610c51ebddb8a24f43f740bd2",
+    "prod_full": "0b3b27742a4488e610c51ebddb8a24f43f740bd2",
+    "checked_at": "2027-01-01T23:43:08+0800"
   },
   "next_candidates": [
     "OPS-004b",
     "payment-review-images",
     "ADM-002e-admin-page-dialogs"
-  ]
+  ],
+  "planned_iteration": {
+    "id": "iter-027",
+    "at": "2027-01-01T23:43:08+0800",
+    "task_id": "doc-drift-fix",
+    "title": "Fix documentation drift (IMPLEMENTATION_TRUTH, inbox, stale refs)",
+    "role": "documenter",
+    "owner": "agent",
+    "score": 105
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-13T14:21:57+0800",
+  "generated_at": "2027-01-01T23:43:08+0800",
   "source": "sunrise-orchestrator",
   "reference": "AI-company task_wall pattern (lightweight port)",
   "next_task": {
@@ -9,7 +9,7 @@
     "type": "governance",
     "owner": "agent",
     "novel": false,
-    "score": 85,
+    "score": 105,
     "executable": true,
     "blocked_reason": null,
     "evidence": "cto-doc-drift.sh warnings",
@@ -23,24 +23,24 @@
       "type": "governance",
       "owner": "agent",
       "novel": false,
-      "score": 85,
+      "score": 105,
       "executable": true,
       "blocked_reason": null,
       "evidence": "cto-doc-drift.sh warnings",
       "verify": "DOC_DRIFT_WARNINGS=0 or documented founder-blocked"
     },
     {
-      "id": "payment-review-images",
-      "title": "Persist LINE payment screenshots for staff review UI",
+      "id": "ops-log-cron-extend",
+      "title": "Extend structured ops-log to all cron routes (#60)",
       "role": "implementer",
-      "type": "product",
+      "type": "observability",
       "owner": "agent",
       "novel": false,
       "score": 80,
       "executable": true,
       "blocked_reason": null,
-      "evidence": "EXECUTIVE_INBOX staff friction",
-      "verify": "payment review UI shows stored image URL"
+      "evidence": "issue #60, partial ops-log.ts",
+      "verify": "all cron routes call opsLog"
     },
     {
       "id": "webhook-ops-log",
@@ -56,26 +56,13 @@
       "verify": "grep webhook.event_ok src/lib/ops-log.ts && npm test"
     },
     {
-      "id": "ops-log-cron-extend",
-      "title": "Extend structured ops-log to all cron routes (#60)",
-      "role": "implementer",
-      "type": "observability",
-      "owner": "agent",
-      "novel": false,
-      "score": 65,
-      "executable": true,
-      "blocked_reason": null,
-      "evidence": "issue #60, partial ops-log.ts",
-      "verify": "all cron routes call opsLog"
-    },
-    {
       "id": "capability-gap-close",
       "title": "Close top evidence-based capability gap from CAPABILITY_GAPS.md",
       "role": "planner",
       "type": "platform",
       "owner": "agent",
       "novel": false,
-      "score": 60,
+      "score": 65,
       "executable": true,
       "blocked_reason": null,
       "evidence": "docs/CAPABILITY_GAPS.md rank 1 open",
@@ -109,10 +96,10 @@
     }
   ],
   "top_blocked": [],
-  "gate_block": false,
+  "gate_block": true,
   "state": {
     "iteration_count": 26,
-    "operational_mode": "ACTIVE_LOOP",
+    "operational_mode": "LIVE",
     "current_task": null,
     "last_iteration": {
       "id": "iter-026",
@@ -132,15 +119,17 @@
       }
     ],
     "deploy": {
-      "status": "deployed",
-      "reason": "sha_match",
-      "main_sha": "3bb16dc",
-      "prod_sha": "3bb16dc",
-      "checked_at": "2026-07-12T23:00:00+00:00"
+      "status": "synced",
+      "reason": null,
+      "main_sha": "0b3b277",
+      "prod_sha": "0b3b277",
+      "main_full": "0b3b27742a4488e610c51ebddb8a24f43f740bd2",
+      "prod_full": "0b3b27742a4488e610c51ebddb8a24f43f740bd2",
+      "checked_at": "2027-01-01T23:34:57+0800"
     }
   },
   "stall": {
-    "checked_at": "2026-07-13T14:21:57+0800",
+    "checked_at": "2027-01-01T23:43:08+0800",
     "stalled": false,
     "warnings": []
   },

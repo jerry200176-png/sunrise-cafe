@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-07-11T10:58:04Z",
-  "gate_block": false,
+  "generated_at": "2027-01-01T15:43:08Z",
+  "gate_block": true,
   "ranked": [
     {
       "id": "doc-drift-fix",
@@ -9,24 +9,24 @@
       "type": "governance",
       "owner": "agent",
       "novel": false,
-      "score": 85,
+      "score": 105,
       "executable": true,
       "blocked_reason": null,
       "evidence": "cto-doc-drift.sh warnings",
       "verify": "DOC_DRIFT_WARNINGS=0 or documented founder-blocked"
     },
     {
-      "id": "payment-review-images",
-      "title": "Persist LINE payment screenshots for staff review UI",
+      "id": "ops-log-cron-extend",
+      "title": "Extend structured ops-log to all cron routes (#60)",
       "role": "implementer",
-      "type": "product",
+      "type": "observability",
       "owner": "agent",
       "novel": false,
       "score": 80,
       "executable": true,
       "blocked_reason": null,
-      "evidence": "EXECUTIVE_INBOX staff friction",
-      "verify": "payment review UI shows stored image URL"
+      "evidence": "issue #60, partial ops-log.ts",
+      "verify": "all cron routes call opsLog"
     },
     {
       "id": "webhook-ops-log",
@@ -42,26 +42,13 @@
       "verify": "grep webhook.event_ok src/lib/ops-log.ts && npm test"
     },
     {
-      "id": "ops-log-cron-extend",
-      "title": "Extend structured ops-log to all cron routes (#60)",
-      "role": "implementer",
-      "type": "observability",
-      "owner": "agent",
-      "novel": false,
-      "score": 65,
-      "executable": true,
-      "blocked_reason": null,
-      "evidence": "issue #60, partial ops-log.ts",
-      "verify": "all cron routes call opsLog"
-    },
-    {
       "id": "capability-gap-close",
       "title": "Close top evidence-based capability gap from CAPABILITY_GAPS.md",
       "role": "planner",
       "type": "platform",
       "owner": "agent",
       "novel": false,
-      "score": 60,
+      "score": 65,
       "executable": true,
       "blocked_reason": null,
       "evidence": "docs/CAPABILITY_GAPS.md rank 1 open",
@@ -128,7 +115,7 @@
       "novel": false,
       "score": 0,
       "executable": false,
-      "blocked_reason": "completed_last_iteration",
+      "blocked_reason": "canary_already_shipped",
       "evidence": "docs/internal/automation/AUTONOMY_AUDIT.md",
       "verify": "orchestrator/autonomy-evidence.jsonl has complete phase"
     },
@@ -159,6 +146,19 @@
       "verify": "GITHUB_CURSOR_BRANCH_COUNT <= 2"
     },
     {
+      "id": "payment-review-images",
+      "title": "Persist LINE payment screenshots for staff review UI",
+      "role": "implementer",
+      "type": "product",
+      "owner": "agent",
+      "novel": false,
+      "score": 0,
+      "executable": false,
+      "blocked_reason": "requires_gate_pass",
+      "evidence": "EXECUTIVE_INBOX staff friction",
+      "verify": "payment review UI shows stored image URL"
+    },
+    {
       "id": "outcome-baseline",
       "title": "Record first OUTCOME_LOG measured baseline via /admin/executive",
       "role": "operator",
@@ -179,7 +179,7 @@
     "type": "governance",
     "owner": "agent",
     "novel": false,
-    "score": 85,
+    "score": 105,
     "executable": true,
     "blocked_reason": null,
     "evidence": "cto-doc-drift.sh warnings",

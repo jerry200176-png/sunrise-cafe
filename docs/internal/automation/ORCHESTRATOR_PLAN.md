@@ -1,8 +1,8 @@
 # Orchestrator Plan (auto-generated)
 
-**Iteration:** iter-014  
-**Generated:** 2026-07-11 18:58 CST  
-**main:** `73d33f4`  
+**Iteration:** iter-027  
+**Generated:** 2027-01-01 23:43 CST  
+**main:** `0b3b277`  
 **Policy:** [`ORCHESTRATOR.md`](./ORCHESTRATOR.md)
 
 > Regenerate: `npm run cto:orchestrator`  
@@ -14,11 +14,11 @@
 
 | Signal | Value |
 |--------|------:|
-| Gate | **PASS** (exit 0) |
-| Overall health | 70 |
-| GitHub score | 97 |
-| Doc drift (fail/warn) | 0 / 2 |
-| Production SHA match | 0 (`b516013` vs `73d33f4`) |
+| Gate | **BLOCK** (exit 2) |
+| Overall health | 83 |
+| GitHub score | 82 |
+| Doc drift (fail/warn) | 0 / 1 |
+| Production SHA match | 1 (`0b3b277` vs `0b3b277`) |
 | Bot can close GitHub | 1 |
 
 ---
@@ -31,7 +31,7 @@
 | **Title** | Fix documentation drift (IMPLEMENTATION_TRUTH, inbox, stale refs) |
 | **Role** | [documenter](../orchestrator/roles/documenter.md) |
 | **Owner** | agent |
-| **Score** | 85 |
+| **Score** | 105 |
 | **Evidence** | cto-doc-drift.sh warnings |
 
 ### Execution checklist

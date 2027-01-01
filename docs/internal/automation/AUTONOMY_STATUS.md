@@ -10,3 +10,6 @@
 Doc drift sync completed. Production deploy remains Founder-only until SHA matches.
 
 Evidence: `orchestrator/autonomy-evidence.jsonl`
+
+---
+**Auto-sync:** 2027-01-01 23:43 CST · mode=`LIVE` · main=`0b3b277` prod=`0b3b277` (none)
