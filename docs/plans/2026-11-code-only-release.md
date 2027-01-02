@@ -304,3 +304,7 @@ Founder 2026-12-12 同意每週備份。不改 app 行為，沒有資料庫變�
 ## #728 兩個遷移 workflow 改用 Node 22
 
 本次只改兩個 workflow 的 Node 版本，並把開發用套件 js-yaml 升到 4.3.3（GHSA-2xrw-5p2q-h55j）。停用的工作維持停用，沒有觸發任何遷移；app 行為、預約、付款、資料庫、權限都不變。2026-12-31 線上與主線同為 `eb3d81a5302ad7ee7cd2c9f185d27b6dea2560cb`，基準與清單綁定該版本。回退：revert 該 PR。
+
+## #728 剩餘三個 workflow 改用 Node 22
+
+本次將剩餘三個 workflow（`production-deploy-migrate.yml`、`apply-migration-line-reminder-deliveries.yml`、`send-line-reminder-backup.yml`）的 `node-version` 由 `"20"` 改為 `"22"`，全庫不再有 Node 20 workflow。未啟用任何停用工作、未觸發任何遷移；app 行為、預約、付款、資料庫、權限都不變。2027-01-02 線上與主線同為 `0b3b27742a4488e610c51ebddb8a24f43f740bd2`，基準與清單綁定該版本。回退：revert 該 PR。
