@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useLayoutEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
@@ -141,6 +142,20 @@ describe("guest copy feedback", () => {
     expect((await screen.findByRole("textbox") as HTMLTextAreaElement).value).toBe("OLD123");
     view.rerender(<LocaleProvider><CopyBookingCodeButton code="NEW456" /></LocaleProvider>);
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("does not stay pending when clicked before passive effects have run", async () => {
+    clipboard(undefined);
+    execCommand(vi.fn(() => false));
+    // Layout effects run after the button is in the page but before its passive mount effect.
+    function ClickOnCommit() {
+      useLayoutEffect(() => { document.querySelector("button")?.click(); }, []);
+      return <GuestCopyButton identity="early" getText={() => "synthetic early click"} label="複製資料" copiedLabel="複製成功" />;
+    }
+    show(<ClickOnCommit />);
+    const field = await screen.findByRole("textbox", { name: "可手動複製的文字" }) as HTMLTextAreaElement;
+    expect(field.value).toBe("synthetic early click");
+    expect((screen.getByRole("button", { name: "複製資料" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("ignores a late result after unmount", async () => {
