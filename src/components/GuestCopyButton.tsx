@@ -25,7 +25,8 @@ function GuestCopyButtonInstance({ getText, label, copiedLabel, ariaLabel, class
   const [state, setState] = useState<"idle" | "pending" | "copied" | "error">("idle");
   const [manualText, setManualText] = useState("");
   const busy = useRef(false);
-  const mounted = useRef(false);
+  // Starts true: a click can land after the button appears but before the effect below runs.
+  const mounted = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {

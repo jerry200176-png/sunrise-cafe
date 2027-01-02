@@ -4,6 +4,8 @@
     "docs/ops/BACKUP_READONLY_ROLE.md": "f66c4a59953d4c0819d07061476f61e0cb1603d9",
     "scripts/backup/backup-ro-role.rollback.sql": "af2600a94b181a62d5b0e3a185df7fd6e5b370a0",
     "scripts/backup/backup-ro-role.sql": "b30095d556cbf206c610de285f0c70c6d08a98fd",
+    "src/components/GuestCopyButton.test.tsx": "dca49ac47a9fa58bf63a39538c617501625d35a3",
+    "src/components/GuestCopyButton.tsx": "3b992fbd7d1611ff0ca67ae829d3bbb7da9a8b0d",
     "src/lib/backup-ro-role.test.ts": "62440ef6a4f9c6395a287b8ae9576c97662bf1c2"
   }
 }
