@@ -1,5 +1,5 @@
 {
-  "baseline": "e020e94686510c3775ad11971221e43f9da3a73f",
+  "baseline": "0b3b27742a4488e610c51ebddb8a24f43f740bd2",
   "approved_files": {
     "docs/ops/BACKUP_READONLY_ROLE.md": "f66c4a59953d4c0819d07061476f61e0cb1603d9",
     "scripts/backup/backup-ro-role.rollback.sql": "af2600a94b181a62d5b0e3a185df7fd6e5b370a0",

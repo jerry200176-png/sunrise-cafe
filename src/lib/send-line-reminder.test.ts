@@ -723,4 +723,92 @@ describe("runSendLineReminder — staff/guest fault isolation (#471)", () => {
     expect(sendLineFlexToGroup).toHaveBeenCalledTimes(1);
     expect(sendLineFlexMessage).toHaveBeenCalledTimes(1);
   });
+
+  it("populates error_class and safe_error_summary on LINE HTTP 429 provider rejection", async () => {
+    vi.setSystemTime(new Date("2026-09-04T13:15:00.000Z"));
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { id: "r1", start_time: "2026-09-05T02:00:00Z", room: { name: "A", branch_id: "b1", branch: { id: "b1", name: "大安店" } } },
+    ] as never);
+    vi.mocked(sendLineFlexToGroup).mockRejectedValueOnce(
+      new Error("LINE API 錯誤 (429): You have reached your monthly limit.")
+    );
+
+    const res = await runSendLineReminder({ trigger_source: "github" });
+    const json = await res.json();
+
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("error");
+    expect(json.delivery_certainty).toBe("rejected_by_line");
+    expect(json.reminder_evidence.error_class).toBe("line_http_429");
+    expect(json.reminder_evidence.safe_error_summary).toContain("staff:provider_send:");
+    expect(json.reminder_evidence.safe_error_summary).toContain("429");
+  });
+
+  it("reports pre_send_error and not_attempted instead of rejected_by_line when ledger claim throws", async () => {
+    vi.setSystemTime(new Date("2026-09-04T13:15:00.000Z"));
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { id: "r1", start_time: "2026-09-05T02:00:00Z", room: { name: "A", branch_id: "b1", branch: { id: "b1", name: "大安店" } } },
+    ] as never);
+    vi.mocked(claimLineReminderDelivery).mockRejectedValueOnce(new Error("supabase rpc timeout"));
+
+    const res = await runSendLineReminder({ trigger_source: "github" });
+    const json = await res.json();
+
+    expect(json.ok).toBe(false);
+    expect(json.result).toBe("error");
+    expect(json.delivery_certainty).toBe("not_attempted");
+    expect(json.reminder_evidence.delivery_certainty).toBe("not_attempted");
+    expect(json.reminder_evidence.error_class).toBe("pre_send_error");
+    expect(json.reminder_evidence.safe_error_summary).toContain("staff:pre_send: supabase rpc timeout");
+  });
+
+  it("reports post_accept_error and delivery_unknown when DB update throws after LINE accepts", async () => {
+    vi.setSystemTime(new Date("2026-09-04T13:15:00.000Z"));
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { id: "r1", start_time: "2026-09-05T02:00:00Z", room: { name: "A", branch_id: "b1", branch: { id: "b1", name: "大安店" } } },
+    ] as never);
+    vi.mocked(updateReservationAdmin).mockRejectedValueOnce(new Error("db write timeout"));
+
+    const res = await runSendLineReminder({ trigger_source: "github" });
+    const json = await res.json();
+
+    expect(json.ok).toBe(false);
+    expect(json.accepted_count).toBe(1);
+    expect(json.delivery_certainty).toBe("delivery_unknown");
+    expect(json.reminder_evidence.delivery_certainty).toBe("delivery_unknown");
+    expect(json.reminder_evidence.error_class).toBe("post_accept_error");
+    expect(json.reminder_evidence.safe_error_summary).toContain("staff:post_accept: db write timeout");
+  });
+
+  it("preserves plain-object PostgREST error messages in safe_error_summary", async () => {
+    vi.setSystemTime(new Date("2026-09-04T13:15:00.000Z"));
+    vi.mocked(fetchBranches).mockResolvedValue([
+      { id: "b1", name: "大安店", line_group_id: "G123" },
+    ] as never);
+    vi.mocked(fetchReservationsForReminder).mockResolvedValue([
+      { id: "r1", start_time: "2026-09-05T02:00:00Z", room: { name: "A", branch_id: "b1", branch: { id: "b1", name: "大安店" } } },
+    ] as never);
+    vi.mocked(claimLineReminderDelivery).mockRejectedValueOnce({
+      code: "42P01",
+      message: "relation line_reminder_deliveries does not exist",
+    });
+
+    const res = await runSendLineReminder({ trigger_source: "github" });
+    const json = await res.json();
+
+    expect(json.ok).toBe(false);
+    expect(json.delivery_certainty).toBe("not_attempted");
+    expect(json.reminder_evidence.error_class).toBe("pre_send_error");
+    expect(json.reminder_evidence.safe_error_summary).toContain("relation line_reminder_deliveries does not exist [42P01]");
+    expect(json.reminder_evidence.safe_error_summary).not.toContain("[object Object]");
+  });
 });
